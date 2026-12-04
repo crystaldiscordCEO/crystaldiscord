@@ -7,7 +7,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
   try { ipcRenderer.send('crystaldiscord:log', 'preload running on ' + location.hostname); } catch {}
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.16.2';
+  const VERSION = '1.16.3';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -2510,6 +2510,26 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     const FAMILIES = ['premium', 'guild_booster', 'game_variety', 'game_time', 'streaming', 'account_age', 'gifting', 'orb_void', 'orb_profile', 'hypesquad_house', 'bug_hunter'];
     function badgeFamily(id) { id = String(id || ''); return FAMILIES.find((f) => id === f || id.startsWith(f + '_') || id.startsWith(f)) || null; }
 
+    // Discord перерисовывает часть интерфейса (например, панель аккаунта слева снизу) только когда получает НОВЫЙ объект
+    // пользователя. Подмена меняет старый объект на месте, поэтому для изменённых пользователей отдаём копию,
+    // которая обновляется только при изменении косметики — тогда панель перерисовывается с косметикой из меню.
+    const CLONES = new WeakMap(), CLONE_SRC = new WeakMap();
+    let cloneBroken = false;
+    function fresh(u) {
+      if (!u || typeof u !== 'object' || !ORIG.has(u)) return u;
+      const c = CLONES.get(u);
+      if (c && c.ver === ver) return c.obj;
+      let obj;
+      if (cloneBroken) return u;
+      try {
+        obj = Object.create(Object.getPrototypeOf(u), Object.getOwnPropertyDescriptors(u));
+        // проверка: методы Discord должны работать и на копии (если нет — больше не копируем)
+        if (typeof obj.getAvatarURL === 'function') obj.getAvatarURL(null, 80, false);
+        if (typeof obj.toString === 'function') String(obj);
+      } catch (e) { cloneBroken = true; log('копия пользователя не работает, панель слева может не обновляться', e); return u; }
+      CLONES.set(u, { ver, obj }); CLONE_SRC.set(obj, u);
+      return obj;
+    }
     function wrap(obj, key, after) {
       const orig = obj && obj[key];
       if (typeof orig !== 'function' || orig.__crystal) return;
@@ -2525,6 +2545,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
 
     // Синхронизация с друзьями (запросы делает loader.js)
     const sync = { last: '', error: '', count: 0 };
+    let lastSig = '';
     async function pull() {
       if (!server() || typeof CD.cosSync !== 'function') return;
       try {
@@ -2534,12 +2555,15 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
         const vipNow = Array.isArray(r.data && r.data.vip) && r.data.vip.map(String).includes(meId);
         if (vipNow !== isVip) { isVip = vipNow; log('VIP', isVip); applyRpc(); }
         try { CD.vipChanged && CD.vipChanged(isVip); } catch {}
-        others.clear();
-        for (const id of Object.keys(prof).slice(0, 500)) if (RE.id.test(id) && id !== meId) { const c = clean(prof[id]); if (!isEmpty(c)) others.set(id, c); }
+        const next = new Map();
+        for (const id of Object.keys(prof).slice(0, 500)) if (RE.id.test(id) && id !== meId) { const c = clean(prof[id]); if (!isEmpty(c)) next.set(id, c); }
+        const sig = JSON.stringify([...next]);
+        const changed = sig !== lastSig; lastSig = sig;
+        others.clear(); for (const [k, v] of next) others.set(k, v);
         sync.error = ''; sync.count = others.size; sync.last = new Date().toLocaleTimeString();
         // Бесплатный сервер теряет данные, когда засыпает: если нашего профиля там нет, отправляем заново
         if (meId && S.enabled && !isEmpty(S.me) && !prof[meId]) pushSoon();
-        refresh();
+        if (changed) refresh(); // без изменений Discord ничего не перерисовывает — экономия процессора
       } catch (e) { sync.error = String((e && e.message) || e); }
       render();
     }
@@ -3351,7 +3375,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       });
     }
     // настоящее значение поля (без подмены мода)
-    function s0(u, k) { const s = ORIG.get(u); return s && s.vals[k] ? s.vals[k].v : u[k]; }
+    function s0(u, k) { const o = CLONE_SRC.get(u) || u; const s = ORIG.get(o); return s && s.vals[k] ? s.vals[k].v : o[k]; }
 
     window.__crystalRC = {
       mountProfile(id) { pfHost = document.getElementById(id); renderProfile(); },
@@ -3379,8 +3403,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
         meId = cur.id;
         ProfileStore = findStore('UserProfileStore');
         MessageStore = findStore('MessageStore');
-        wrap(UserStore, 'getUser', (r) => patchUser(r));
-        wrap(UserStore, 'getCurrentUser', (r) => patchUser(r));
+        wrap(UserStore, 'getUser', (r) => fresh(patchUser(r)));
+        wrap(UserStore, 'getCurrentUser', (r) => fresh(patchUser(r)));
         if (ProfileStore) wrap(ProfileStore, 'getUserProfile', (r, a) => patchProfile(r, a[0]));
         if (MessageStore) wrap(MessageStore, 'getMessages', (r) => { try { r && typeof r.forEach === 'function' && r.forEach((m) => m && m.author && patchUser(m.author)); } catch {} return r; });
         ready = true;
