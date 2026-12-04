@@ -1,12 +1,12 @@
 {
-  "version": "1.19.3",
-  "notes": "Исправлен мутный экран поверх игры: мод больше не красит оверлей Discord в игре и всплывающие окна.",
+  "version": "1.20.0",
+  "notes": "Оптимизация заменена на оригинальные плагины Vencord: NoTrack, NoTypingAnimation, ConsoleJanitor и BetterSettings. Старая экономия в фоне удалена. Мод теперь под лицензией GPL-3.0.",
   "files": {
     "loader.js": {
-      "sha256": "4d714b0c0bdb8242f54b75553f1d15af2dccb40c1b0e8774a73f968a67faed22"
+      "sha256": "0bc1afba1a3ddd42d8ef1bb23afe61d9a3d3bcadfdf6f8844cdc83a9a9219163"
     },
     "preload.js": {
-      "sha256": "675ef5e03b8dbba0f6798da3783af6b54d2a3759b418ea54e6053757865ba259"
+      "sha256": "c480f172a45c1971929e6a14a37e53a841de937179528c5fc02d24c74f501cd8"
     }
   }
 }

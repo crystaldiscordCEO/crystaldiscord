@@ -12,7 +12,6 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const DIR = __dirname; // %APPDATA%\CrystalDiscord
   const CFG = path.join(DIR, 'config.json');
   const PLUG = path.join(DIR, 'plugins');
-  let ecoHook = null; // подключается ниже, после запуска фонового режима
 
   const trusted = (e) => {
     try {
@@ -26,13 +25,25 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     return fn(e, ...a);
   };
 
+  // Настройки плагинов Vencord нужны preload синхронно, до загрузки Discord
+  const VENCORD_DEFAULT = {
+    NoTrack: { enabled: true, disableAnalytics: true, allowBadgeTracking: true },
+    NoTypingAnimation: { enabled: true },
+    ConsoleJanitor: { enabled: true, disableLoggers: false, disableSpotifyLogger: true, whitelistedLoggers: 'GatewaySocket; Routing/Utils' },
+    BetterSettings: { enabled: true, disableFade: true, eagerLoad: true },
+  };
+  ipcMain.on('crystaldiscord:get-vencord', (e) => {
+    let v = {};
+    try { const c = readCfg().vencord || {}; for (const k of Object.keys(VENCORD_DEFAULT)) v[k] = Object.assign({}, VENCORD_DEFAULT[k], c[k] || {}); v.NoTrack.enabled = true; }
+    catch { v = VENCORD_DEFAULT; }
+    e.returnValue = v;
+  });
   ipcMain.handle('crystaldiscord:get-config', guard(() => {
     try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch { return {}; }
   }));
 
   ipcMain.handle('crystaldiscord:set-config', guard((_e, data) => {
     if (data && typeof data === 'object') fs.writeFileSync(CFG, JSON.stringify(data, null, 2));
-    if (ecoHook) { try { ecoHook(); } catch {} }
     return true;
   }));
 
@@ -290,313 +301,9 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   ipcMain.on('crystaldiscord:log', (e, msg) => { if (trusted(e)) log('[page]', String(msg).slice(0, 500)); });
 
 
-  // ---------- Фоновый режим: экономия ресурсов, пока Discord свёрнут или спрятан в трей ----------
-  // Лёгкий режим: замедляет страницу, чистит память, понижает приоритет процессов. Уведомления приходят сразу.
-  // Заморозка: страница полностью останавливается и просыпается раз в N секунд, чтобы принять уведомления и не отключиться от сервера.
-  // Во время звонка или трансляции экрана заморозка и замедление не включаются.
-  const ECO_DEFAULT = { freeze: false, mode: 'light', delay: 15, wake: 10, lowPriority: true, gc: true, throttle: 6, ultra: false, voiceHard: false };
-
-  // ---------- Сверхэкономия: Windows выносит неиспользуемую память Discord из оперативки ----------
-  // Небольшой постоянный помощник на PowerShell вызывает системную функцию EmptyWorkingSet для процессов Discord.
-  // Это то же, что делают «очистители памяти»: данные не теряются, Windows просто вернёт их, когда понадобятся.
-  let trimProc = null;
-  function trimmer() {
-    if (process.platform !== 'win32') return null;
-    if (trimProc && trimProc.exitCode === null && !trimProc.killed) return trimProc;
-    try {
-      const ps1 = path.join(DIR, 'crystal-trim.ps1');
-      fs.writeFileSync(ps1, '\ufeff' + [
-        "$ErrorActionPreference = 'SilentlyContinue'",
-        'Add-Type -TypeDefinition @"',
-        'using System; using System.Runtime.InteropServices;',
-        'public static class CrystalTrim {',
-        '  [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(int access, bool inherit, int pid);',
-        '  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);',
-        '  [DllImport("psapi.dll")] public static extern bool EmptyWorkingSet(IntPtr h);',
-        '}',
-        '"@',
-        '# читает ID процессов Discord (через запятую) и освобождает их неиспользуемую память',
-        'while ($true) {',
-        '  $line = [Console]::In.ReadLine(); if ($line -eq $null) { break }',
-        "  foreach ($x in $line.Split(',')) { $p = 0; if ([int]::TryParse($x, [ref]$p)) {",
-        '    $h = [CrystalTrim]::OpenProcess(0x0500, $false, $p)',
-        '    if ($h -ne [IntPtr]::Zero) { [void][CrystalTrim]::EmptyWorkingSet($h); [void][CrystalTrim]::CloseHandle($h) } } }',
-        '}',
-      ].join('\r\n'));
-      const { spawn } = require('child_process');
-      trimProc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps1],
-        { windowsHide: true, stdio: ['pipe', 'ignore', 'ignore'] });
-      trimProc.on('exit', () => { trimProc = null; });
-      trimProc.on('error', (e) => { ecoLog('помощник памяти не запустился: ' + (e && e.message)); trimProc = null; });
-      try { os.setPriority(trimProc.pid, os.constants.priority.PRIORITY_LOW); } catch {}
-      return trimProc;
-    } catch (e) { ecoLog('помощник памяти: ' + (e && e.message)); return null; }
-  }
-  function trimMemory(exceptPid) {
-    const t = trimmer();
-    if (!t || !t.stdin || t.stdin.destroyed) return;
-    try {
-      const pids = app.getAppMetrics().map((m) => m.pid).filter((p) => p && p !== exceptPid);
-      if (pids.length) {
-        const before = ecoMem();
-        t.stdin.write(pids.join(',') + '\n');
-        setTimeout(() => ecoLog('память после очистки: ' + before + ' → ' + ecoMem() + ' МБ'), 4000);
-      }
-    } catch {}
-  }
-  app.on('before-quit', () => { try { if (trimProc) trimProc.kill(); } catch {} });
-  const ecoCfg = () => {
-    const e = Object.assign({}, ECO_DEFAULT, (readCfg().eco) || {});
-    e.delay = Math.min(600, Math.max(0, Number(e.delay) || 0));
-    e.wake = Math.min(30, Math.max(0.2, Number(e.wake) || 10));
-    e.throttle = Math.min(20, Math.max(1, Number(e.throttle) || 6));
-    return e;
-  };
-  const ECO_LOG = [];
-  const ecoLog = (m) => { ECO_LOG.push(new Date().toTimeString().slice(0, 8) + ' ' + m); if (ECO_LOG.length > 40) ECO_LOG.shift(); log('eco:', m); };
-  const ecoSleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const ecoWith = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-  const ECO_STATS = { lightMs: 0, frozenMs: 0, cycles: 0 };
-  const ecoWins = new Map(); // win -> { phase, gen, timer, since, noFreeze }
-
-  // Есть ли сейчас звонок / трансляция: если не уверены, считаем, что есть (тогда ничего не замораживаем)
-  const CALL_JS = `(()=>{try{
-    if(window.__crystalMedia&&window.__crystalMedia()>0)return true;
-    if(document.querySelector('[class*="rtcConnectionStatus"],[class*="voiceConnection"],[class*="rtcConnection"]'))return true;
-    if(document.querySelector('button[aria-label="Disconnect"],button[aria-label="Отключиться"],[aria-label="Disconnect from Voice"]'))return true;
-    const p=document.querySelector('[class*="panels"]');
-    if(p&&/(Voice Connected|RTC Connected|Stream|Голосовая связь|Голосовой чат|Подключено к голосовому|Трансляция)/i.test(p.innerText))return true;
-    return false;}catch(e){return true}})()`;
-
-  // Идёт ли трансляция экрана/игры или камера. Если не уверены — считаем, что идёт (тогда ничего не трогаем).
-  const STREAM_JS = `(()=>{try{
-    if(window.__crystalStreaming&&window.__crystalStreaming())return true;
-    const p=document.querySelector('[class*="panels"]');
-    if(p&&/(Screen|Go Live|Streaming|Демонстрац|Трансляц)/i.test(p.innerText||''))return true;
-    return false;}catch(e){return true}})()`;
-  async function ecoStreaming(win) {
-    try { return !!(await ecoWith(win.webContents.executeJavaScript(STREAM_JS), 2500)); } catch { return true; }
-  }
-  // Во время трансляции снимаем всё: замедление, низкий приоритет, очистку памяти.
-  async function ecoStreamGuard(win, s) {
-    if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; }
-    try { await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: 1 }); } catch {}
-    try { await cdp(win, 'Page.setWebLifecycleState', { state: 'active' }); } catch {}
-    ecoPrio(false);
-    if (!s.streaming) { s.streaming = true; ecoLog('идёт трансляция или камера: экономия полностью выключена, чтобы картинка передавалась'); }
-  }
-
-  const isMainWin = (win) => {
-    try { return !win.isDestroyed() && /discord(app)?\.com\/(app|channels|login|activity)/.test(win.webContents.getURL()); } catch { return false; }
-  };
-  const isHidden = (win) => { try { return win.isMinimized() || !win.isVisible(); } catch { return false; } };
-  const ecoState = (win) => {
-    let s = ecoWins.get(win);
-    if (!s) { s = { phase: 'idle', gen: 0, timer: null, since: 0, noFreeze: false, seen: false }; ecoWins.set(win, s); }
-    return s;
-  };
-  const cdp = async (win, method, params) => {
-    const d = win.webContents.debugger;
-    if (!d.isAttached()) d.attach('1.3');
-    return ecoWith(d.sendCommand(method, params || {}), 4000);
-  };
-  const ecoPrio = (low, lowest) => {
-    try {
-      const pr = os.constants.priority;
-      for (const m of app.getAppMetrics()) { try { os.setPriority(m.pid, low ? (lowest ? pr.PRIORITY_LOW : pr.PRIORITY_BELOW_NORMAL) : pr.PRIORITY_NORMAL); } catch {} }
-    } catch {}
-  };
-  const ecoMem = () => { try { return Math.round(app.getAppMetrics().reduce((a, m) => a + ((m.memory && m.memory.workingSetSize) || 0), 0) / 1024); } catch { return 0; } };
-  const setPhase = (s, phase) => {
-    const now = Date.now();
-    if (s.since) { const d = now - s.since; if (s.phase === 'frozen') ECO_STATS.frozenMs += d; else if (s.phase === 'light' || s.phase === 'voice') ECO_STATS.lightMs += d; }
-    s.phase = phase; s.since = now;
-  };
-
-  // Умная очистка памяти: чистим не по таймеру вслепую, а только когда память снова выросла.
-  // Каждая очистка заставляет Windows потом подгружать страницы обратно, а сборка мусора нагружает процессор,
-  // поэтому частая очистка «впустую» тратит процессор. Здесь: проверка раз в минуту, очистка — только при росте на 100+ МБ,
-  // полная сборка мусора — не чаще раза в 5 минут.
-  async function ecoClean(win, s, exceptPid, force) {
-    const now = Date.now(), mem = ecoMem();
-    if (!force && s.cleanBase && mem < s.cleanBase + (s.cleanStep || 100)) return;
-    try { await cdp(win, 'Memory.simulatePressureNotification', { level: 'critical' }); } catch {} // Chromium сам выбрасывает кэши картинок и шрифтов
-    if (force || !s.lastGc || now - s.lastGc > 300000) { s.lastGc = now; try { await cdp(win, 'HeapProfiler.collectGarbage'); } catch {} }
-    trimMemory(exceptPid);
-    setTimeout(() => { s.cleanBase = ecoMem(); }, 5000);
-  }
-
-  async function ecoRelease(win) {
-    const s = ecoState(win);
-    if (s.timer) { clearTimeout(s.timer); s.timer = null; }
-    if (s.phase === 'idle') return;
-    s.gen++;
-    const was = s.phase;
-    setPhase(s, 'idle'); s.since = 0;
-    if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; }
-    s.cleanBase = 0;
-    try { if (!win.isDestroyed() && s.bgPrev !== undefined) { win.webContents.setBackgroundThrottling(s.bgPrev); } } catch {}
-    s.bgPrev = undefined;
-    try { if (!win.isDestroyed()) {
-      try { await cdp(win, 'Page.setWebLifecycleState', { state: 'active' }); } catch {}
-      try { await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: 1 }); } catch {}
-      try { const d = win.webContents.debugger; if (d.isAttached()) d.detach(); } catch {}
-    } } catch {}
-    ecoPrio(false);
-    ecoLog('окно снова активно (было: ' + was + ')');
-  }
-
-  async function ecoInCall(win) {
-    try {
-      if (win.webContents.isCurrentlyAudible()) return true;
-      return !!(await ecoWith(win.webContents.executeJavaScript(CALL_JS), 2500));
-    } catch { return true; }
-  }
-
-  async function ecoEnter(win) {
-    const s = ecoState(win);
-    if (s.phase !== 'waiting') return;
-    s.timer = null;
-    if (win.isDestroyed() || !isHidden(win)) return ecoRelease(win);
-    const c = ecoCfg();
-    const gen = ++s.gen;
-    // Звонок уже идёт: голос не трогаем. Со сверхэкономией — только мягкие меры, без влияния на микрофон
-    if (await ecoInCall(win)) {
-      setPhase(s, 'voice');
-      s.streaming = false;
-      if (await ecoStreaming(win)) { await ecoStreamGuard(win, s); return ecoWatchVoice(win, gen); }
-      if (c.ultra) {
-        let mainPid = 0; try { mainPid = win.webContents.getOSProcessId(); } catch {}
-        // «Сильнее во время звонка»: интерфейс медленнее в 5 раз, память проверяется раз в 30 с и чистится при росте на 50 МБ.
-        // Голос и трансляция работают в своих потоках и от замедления интерфейса не зависят.
-        try { await cdp(win, 'Page.enable'); await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: c.voiceHard ? 5 : 2 }); } catch {}
-        if (c.voiceHard) { ecoPrio(true); try { win.webContents.send('crystaldiscord:clear-render-cache'); } catch {} }
-        s.cleanStep = c.voiceHard ? 50 : 100;
-        setTimeout(() => { if (s.gen === gen) ecoClean(win, s, mainPid, true); }, 2000);
-        if (s.trimTimer) clearInterval(s.trimTimer);
-        s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, mainPid, false); }, c.voiceHard ? 30000 : 60000);
-        ecoLog('сверхэкономия во время звонка: мягкий режим, память ' + ecoMem() + ' МБ');
-      } else ecoLog('идёт звонок или трансляция, фоновый режим пропущен');
-      return ecoWatchVoice(win, gen);
-    }
-    if (c.ultra) {
-      // Сверхэкономия (усиленная в 1.16): окно не рисуется, интерфейс замедлен в 20 раз, процессы Discord получают самый
-      // низкий приоритет, память выносится из оперативки каждые 30 секунд, а страница между проверками сообщений
-      // замораживается целиком (как «Заморозка»), просыпаясь раз в несколько секунд за уведомлениями.
-      setPhase(s, 'light');
-      try { s.bgPrev = typeof win.webContents.getBackgroundThrottling === 'function' ? win.webContents.getBackgroundThrottling() : false; win.webContents.setBackgroundThrottling(true); } catch {}
-      try { await cdp(win, 'Page.enable'); await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: 20 }); } catch (e) { ecoLog('отладчик недоступен: ' + (e && e.message)); }
-      try { win.webContents.send('crystaldiscord:clear-render-cache'); } catch {}
-      try { await session.defaultSession.clearCache(); } catch {}
-      ecoPrio(true, true);
-      setTimeout(() => { if (s.gen === gen) ecoClean(win, s, 0, true); }, 2500);
-      if (s.trimTimer) clearInterval(s.trimTimer);
-      s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, 0, false); }, 60000);
-      s.cleanStep = 50;
-      ecoLog('сверхэкономия: окно не рисуется, интерфейс замедлен в 20 раз, заморозка между проверками, память ' + ecoMem() + ' МБ');
-      if (!s.noFreeze) ecoLoop(win, gen);
-      return;
-    }
-    setPhase(s, 'light');
-    try {
-      await cdp(win, 'Page.enable');
-      await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: c.mode === 'freeze' ? 1 : c.throttle });
-      if (c.gc) { try { await cdp(win, 'HeapProfiler.collectGarbage'); } catch {} }
-    } catch (e) { ecoLog('отладчик недоступен: ' + (e && e.message)); }
-    if (c.lowPriority) ecoPrio(true);
-    ecoLog('фоновый режим: ' + (c.mode === 'freeze' ? 'заморозка' : 'лёгкий') + ', память ' + ecoMem() + ' МБ');
-    if (c.mode === 'freeze' && !s.noFreeze) ecoLoop(win, gen);
-  }
-
-  async function ecoWatchVoice(win, gen) {
-    const s = ecoState(win);
-    while (s.gen === gen && !win.isDestroyed() && isHidden(win)) {
-      await ecoSleep(4000);
-      if (s.gen !== gen) return;
-      if (!(await ecoInCall(win))) { if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; } s.streaming = false; s.phase = 'waiting'; return ecoEnter(win); }
-      if (s.gen !== gen) return;
-      const live = await ecoStreaming(win);
-      if (s.gen !== gen) return;
-      if (live) await ecoStreamGuard(win, s);
-      else if (s.streaming) { s.streaming = false; s.phase = 'waiting'; ecoLog('трансляция закончилась'); return ecoEnter(win); }
-    }
-  }
-
-  async function ecoLoop(win, gen) {
-    const s = ecoState(win);
-    while (s.gen === gen && !win.isDestroyed() && isHidden(win)) {
-      const c = ecoCfg();
-      try { await cdp(win, 'Page.setWebLifecycleState', { state: 'active' }); } catch {}
-      if (s.phase !== 'light') setPhase(s, 'light');
-      await ecoSleep(Math.min(2000, c.wake * 500));          // страница просыпается и принимает накопленное
-      if (s.gen !== gen || !isHidden(win)) return;
-      if (await ecoInCall(win)) {
-        setPhase(s, 'voice'); ecoPrio(false); s.streaming = false;
-        if (await ecoStreaming(win)) { await ecoStreamGuard(win, s); return ecoWatchVoice(win, gen); }
-        try { await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: c.ultra ? (c.voiceHard ? 5 : 2) : 1 }); } catch {} // голос и микрофон не должны тормозить
-        if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; }
-        if (c.ultra) { let mp = 0; try { mp = win.webContents.getOSProcessId(); } catch {} s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, mp, false); }, 60000); }
-        ecoLog('начался звонок, заморозка отключена'); return ecoWatchVoice(win, gen);
-      }
-      try {
-        await cdp(win, 'Page.setWebLifecycleState', { state: 'frozen' });
-        if (s.gen !== gen) { try { await cdp(win, 'Page.setWebLifecycleState', { state: 'active' }); } catch {} return; }
-        setPhase(s, 'frozen'); ECO_STATS.cycles++;
-      } catch (e) {
-        s.noFreeze = true; ecoLog('заморозка не поддерживается: ' + (e && e.message) + ', остаюсь в лёгком режиме');
-        return;
-      }
-      await ecoSleep(c.wake * 1000);
-    }
-  }
-
-  function ecoEvaluate(win) {
-    if (!isMainWin(win)) return;
-    const c = ecoCfg();
-    // Экономия только для главного окна Discord: оверлей в игре и всплывающие окна не трогаем.
-    if (!isMainWin(win)) { const st = ecoWins.get(win); if (st && st.phase !== 'idle') ecoRelease(win); return; }
-    const s = ecoState(win);
-    // При запуске главное окно скрыто, пока Discord грузится за заставкой. Его нельзя замораживать:
-    // иначе загрузка никогда не закончится. Экономия включается только после того, как окно хоть раз показали.
-    try { if (!s.seen && win.isVisible() && !win.isMinimized()) s.seen = true; } catch {}
-    if (!s.seen || !(c.freeze || c.ultra) || !isHidden(win)) { ecoRelease(win); return; }
-    if (s.phase !== 'idle') return;
-    setPhase(s, 'waiting'); s.since = 0;
-    s.timer = setTimeout(() => { ecoEnter(win).catch((e) => ecoLog('ошибка: ' + (e && e.message))); }, c.delay * 1000);
-    ecoLog('окно скрыто, жду ' + c.delay + ' с');
-  }
-
-  function ecoHookWin(win) {
-    if (ecoWins.has(win)) return;
-    ecoState(win);
-    for (const ev of ['show', 'focus', 'restore']) win.on(ev, () => { ecoState(win).seen = true; });
-    for (const ev of ['minimize', 'hide', 'restore', 'show', 'focus']) win.on(ev, () => ecoEvaluate(win));
-    win.on('closed', () => { ecoWins.delete(win); });
-  }
-
-  const ecoAll = () => { for (const w of BrowserWindow.getAllWindows()) { ecoHookWin(w); ecoEvaluate(w); } };
-  ecoHook = ecoAll;
-  const ecoStart = () => {
-    ecoAll();
-    app.on('browser-window-created', (_e, w) => { ecoHookWin(w); });
-    app.on('before-quit', () => { for (const w of ecoWins.keys()) ecoRelease(w); });
-    // страховка: если какое-то событие окна пропущено
-    setInterval(() => {
-      for (const [w, s] of ecoWins) {
-        if (w.isDestroyed()) { ecoWins.delete(w); continue; }
-        if (!isMainWin(w)) continue;
-        if (s.phase !== 'idle' && !isHidden(w)) ecoRelease(w);
-        else if (s.phase === 'idle' && isHidden(w) && (ecoCfg().freeze || ecoCfg().ultra)) ecoEvaluate(w);
-      }
-    }, 20000).unref();
-  };
-  if (app.isReady()) ecoStart(); else app.whenReady().then(ecoStart);
-
-  ipcMain.handle('crystaldiscord:eco-status', guard(() => {
-    let phase = 'idle', since = 0;
-    for (const s of ecoWins.values()) if (s.phase !== 'idle') { phase = s.phase; since = s.since; }
-    return { phase, mem: ecoMem(), lightMin: Math.round(ECO_STATS.lightMs / 6000) / 10, frozenMin: Math.round(ECO_STATS.frozenMs / 6000) / 10, cycles: ECO_STATS.cycles, log: ECO_LOG.slice(-8) };
-  }));
+  // Оптимизация теперь из Vencord (см. preload.js, crystalVencordMain). Старая экономия в фоне удалена в 1.20.0.
+  // Если от старых версий остался запущенный помощник памяти или файл, они больше не используются.
+  try { fs.unlinkSync(path.join(DIR, 'crystal-trim.ps1')); } catch {}
 
   // Память и процессор всех процессов Discord, как в диспетчере задач Windows
   ipcMain.handle('crystaldiscord:mem-usage', guard(() => {
@@ -611,16 +318,6 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       const cores = Math.max(1, (os.cpus() || []).length);
       return { mb: Math.round(kb / 1024), cpu: Math.round((cpu / cores) * 10) / 10, procs: ms.length };
     } catch { return { mb: 0, cpu: 0, procs: 0 }; }
-  }));
-
-  ipcMain.handle('crystaldiscord:free-memory', guard(async (e) => {
-    const before = ecoMem();
-    const win = BrowserWindow.fromWebContents(e.sender);
-    try { if (win) await cdp(win, 'HeapProfiler.collectGarbage'); } catch {}
-    try { await session.defaultSession.clearCache(); } catch {}
-    try { if (win) { const d = win.webContents.debugger; if (d.isAttached() && ecoState(win).phase === 'idle') d.detach(); } } catch {}
-    await ecoSleep(500);
-    return { before, after: ecoMem() };
   }));
 
   const PRELOAD = path.join(DIR, 'preload.js');

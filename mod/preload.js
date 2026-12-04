@@ -12,8 +12,353 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
   }
 
   try { ipcRenderer.send('crystaldiscord:log', 'preload running on ' + location.hostname); } catch {}
+
+  // ===================================================================================================
+  // Оптимизация из Vencord (https://github.com/Vendicated/Vencord), перенесена в CrystalDiscord.
+  //
+  // Vencord, a modification for Discord's desktop app
+  // Copyright (c) 2022 Vendicated and contributors
+  //
+  // This program is free software: you can redistribute it and/or modify
+  // it under the terms of the GNU General Public License as published by
+  // the Free Software Foundation, either version 3 of the License, or
+  // (at your option) any later version.
+  //
+  // This program is distributed in the hope that it will be useful,
+  // but WITHOUT ANY WARRANTY; without even the implied warranty of
+  // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  // GNU General Public License for more details.
+  //
+  // You should have received a copy of the GNU General Public License
+  // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  //
+  // Плагины: NoTrack (Cyn, Ven, Nuckyz, Arrow, Cramber), NoTypingAnimation (AutumnVN),
+  // ConsoleJanitor (Nuckyz, sadan), BetterSettings (Kyuuhachi). Патчи и логика взяты из исходников Vencord
+  // без изменений; движок патчей повторяет src/webpack/patchWebpack.ts и src/utils/patches.ts Vencord
+  // в упрощённом виде (без React-компонентов, которых в CrystalDiscord нет).
+  // ===================================================================================================
+  function crystalVencordMain(CFG) {
+    if (window.__crystalVC) return;
+    const VC = window.__crystalVC = { p: {}, report: [], applied: {}, failed: {} };
+    const say = (m) => { VC.report.push(m); if (VC.report.length > 200) VC.report.shift(); };
+    const on = (name) => !!(CFG[name] && CFG[name].enabled);
+    const S = (name) => CFG[name] || {};
+
+    // ---------- utils/patches.ts ----------
+    function wrapFactorySource(source) {
+      const isArrowFunction = source.startsWith('(');
+      const functionKeyword = isArrowFunction ? '' : 'function';
+      return '0,' + functionKeyword + source.slice(source.indexOf('('));
+    }
+    function canonicalizeMatch(match) {
+      if (typeof match === 'string') return match;
+      const canonSource = match.source.replaceAll(/(\\*)\\i/g, (m, leadingEscapes) =>
+        leadingEscapes.length % 2 === 0 ? leadingEscapes + '(?:[A-Za-z_$][\\w$]*)' : m.slice(1));
+      return new RegExp(canonSource, match.flags);
+    }
+    function canonicalizeReplace(replace, pluginPath) {
+      if (typeof replace !== 'function') return replace.replaceAll('$self', pluginPath);
+      return (...args) => replace(...args).replaceAll('$self', pluginPath);
+    }
+
+    // ---------- Плагины ----------
+    const Noop = () => { };
+    const NoopLogger = { logDangerously: Noop, log: Noop, verboseDangerously: Noop, verbose: Noop, info: Noop, warn: Noop, error: Noop, trace: Noop, time: Noop, fileOnly: Noop };
+
+    const gameEvents = new Set(['launch_game', 'running_game_heartbeat']);
+    const streamEvents = new Set(['media_session_joined', 'video_stream_started', 'video_stream_ended']);
+
+    const PLUGINS = [
+      {
+        name: 'NoTrack',
+        settings: { disableAnalytics: true, allowBadgeTracking: true },
+        patches: [
+          {
+            find: '"AnalyticsTrackingStore"',
+            predicate: (s) => s.disableAnalytics && s.allowBadgeTracking,
+            group: true,
+            replacement: [
+              { match: /handleTrack=function\((\i)\){/, replace: '$&if(!$self.isBadgeEvent($1.event,$1.properties))return false;' },
+              { match: /function \i\((\i),\i\){(?=let \i=Date\.now\(\))/, replace: '$&$1=$1.filter(e=>$self.isBadgeEvent(e.type,e.properties));if(!$1.length)return Promise.resolve();' },
+            ],
+          },
+          {
+            find: '.METRICS_V2',
+            replacement: [
+              { match: /this\._intervalId=/, replace: 'this._intervalId=void 0&&' },
+              { match: /(?:increment|distribution)\(\i(?:,\i)?\){/g, replace: '$&return;' },
+            ],
+          },
+          {
+            find: '.BetterDiscord||null!=',
+            // Make hasClientMods return false
+            replacement: { match: /(?=let \i=window;)/, replace: 'return false;' },
+          },
+        ],
+        flux: { TRACK(event) { event?.resolve?.(); } },
+        start() {
+          // Sentry is initialized in its own WebpackInstance. To disable it we hook when wreq.d of its WebpackInstance
+          // is set and forcefully throw an error to abort everything (same as Vencord NoTrack).
+          Object.defineProperty(Function.prototype, 'd', {
+            configurable: true,
+            set(esmDeclareFunc) {
+              Object.defineProperty(this, 'd', { value: esmDeclareFunc, configurable: true, enumerable: true, writable: true });
+              const { stack } = new Error();
+              if (this.c != null || !stack?.includes('http') || !String(this).includes('exports:{}')) return;
+              const assetPath = stack.match(/http.+?(?=:\d+?:\d+?$)/m)?.[0];
+              if (!assetPath) return;
+              const srcRequest = new XMLHttpRequest();
+              srcRequest.open('GET', assetPath, false);
+              srcRequest.send();
+              if (!srcRequest.responseText.includes('.DiscordSentry=')) return;
+              say('NoTrack: Sentry отключён');
+              Reflect.deleteProperty(Function.prototype, 'd');
+              Reflect.deleteProperty(window, 'DiscordSentry');
+              throw new Error('Sentry successfully disabled');
+            },
+          });
+          Object.defineProperty(window, 'DiscordSentry', {
+            configurable: true,
+            set() {
+              say('NoTrack: не удалось отключить Sentry, удаляю window.DiscordSentry');
+              Reflect.deleteProperty(Function.prototype, 'd');
+              Reflect.deleteProperty(window, 'DiscordSentry');
+            },
+          });
+        },
+        isBadgeEvent(type, properties) {
+          if (gameEvents.has(type)) return true;
+          return streamEvents.has(type) && properties?.context === 'stream' && properties.participant_type !== 'receiver';
+        },
+      },
+      {
+        name: 'NoTypingAnimation',
+        patches: [
+          { find: 'dotCycle', replacement: { match: /focused:(\i)/g, replace: (_, focused) => `_focused:${focused}=false` } },
+        ],
+      },
+      {
+        name: 'ConsoleJanitor',
+        settings: {
+          disableLoggers: false, disableSpotifyLogger: true, whitelistedLoggers: 'GatewaySocket; Routing/Utils',
+          allowLevel: { error: true, warn: false, trace: false, log: false, info: false, debug: false },
+        },
+        logAllow: new Set(),
+        start() {
+          this.logAllow.clear();
+          String(S('ConsoleJanitor').whitelistedLoggers ?? this.settings.whitelistedLoggers).split(';').map((x) => x.trim()).forEach((x) => this.logAllow.add(x));
+        },
+        Noop,
+        NoopLogger: () => NoopLogger,
+        shouldLog(logger, level) {
+          const allow = Object.assign({}, this.settings.allowLevel, S('ConsoleJanitor').allowLevel || {});
+          return this.logAllow.has(logger) || allow[level] === true;
+        },
+        patches: [
+          { find: 'The "interpolate" function is deprecated in v10 (use "to" instead)', replacement: { match: /,console.warn\('react-spring: The "interpolate" function is deprecated in v10 \(use "to" instead\)'\)/, replace: '' } },
+          { find: 'console.warn("Window state not initialized"', replacement: { match: /console\.warn\("Window state not initialized",\i\),/, replace: '' } },
+          { find: 'is not a valid locale.', replacement: [{ match: /\i\.error(?=\(`\$\{\i\} is not a valid locale.`)/, replace: '$self.Noop' }] },
+          { find: '"AppCrashedFatalReport: getLastCrash not supported."', replacement: { match: /console\.log(?=\("AppCrashedFatalReport: getLastCrash not supported\."\))/, replace: '$self.Noop' } },
+          { find: 'RPCServer:WSS', replacement: { match: /\i\.error\(`Error: \$\{(\i)\.message\}/, replace: '!$1.message.includes("EADDRINUSE")&&$&' } },
+          { find: 'Tried getting Dispatch instance before instantiated', replacement: { match: /null==\i&&\i\.warn\("Tried getting Dispatch instance before instantiated"\),/, replace: '' } },
+          { find: 'Unable to determine render window for element', replacement: { match: /console\.warn\("Unable to determine render window for element",\i\),/, replace: '' } },
+          { find: 'failed to send analytics events', replacement: [{ match: /console\.error\(`\[analytics\] failed to send analytics events query: \$\{\i\}`\)/, replace: '' }] },
+          { find: 'Slow dispatch on', replacement: [{ match: /\i\.totalTime>\d+?&&\i\.verbose\([`"]Slow dispatch on.{0,55}\);/, replace: '' }] },
+          // Patches Discord generic logger function
+          { find: '"file-only"!==', predicate: (s) => s.disableLoggers, replacement: { match: /(?<=&&)(?=console)/, replace: '$self.shouldLog(arguments[0],arguments[1])&&' } },
+          { find: '("Spotify")', predicate: (s) => s.disableSpotifyLogger, replacement: { match: /new \i\.\i\("Spotify"\)/, replace: '$self.NoopLogger()' } },
+        ],
+      },
+      {
+        // Из BetterSettings перенесены отключение анимаций/задержек и ранняя загрузка. Замена слоя настроек (Layer)
+        // и сортировка меню требуют React-компонентов Vencord и не переносились.
+        name: 'BetterSettings',
+        settings: { disableFade: true, eagerLoad: true },
+        patches: [
+          {
+            find: 'this.renderArtisanalHack()',
+            replacement: [
+              { match: /createPromise:\(\)=>([^:}]*?),webpackId:"?\d+"?,name:(?!="CollectiblesShop")"[^"]+"/g, replace: '$&,_:$1', predicate: (s) => s.eagerLoad },
+            ],
+          },
+          {
+            find: 'minimal:"contentColumnMinimal"',
+            replacement: [
+              { match: /(?=\(0,\i\.\i\)\((\i),\{from:\{position:"absolute")/, replace: '(_cb=>_cb(void 0,$1))||' },
+              { match: /\i\.animated\.div/, replace: '"div"' },
+            ],
+            predicate: (s) => s.disableFade,
+          },
+          {
+            find: '"data-mana-component":"layer-modal"',
+            replacement: [
+              { match: /(\i)\.animated\.div(?=,\{"data-mana-component":"layer-modal")/, replace: '"div"' },
+              { match: /(?<="data-mana-component":"layer-modal"[^}]*?)style:\i,/, replace: 'style:{},' },
+            ],
+            predicate: (s) => s.disableFade,
+          },
+          {
+            find: '||"replace"===',
+            replacement: [
+              { match: /300(?=\*!\i)/g, replace: '0' },
+              { match: /(?<=setTimeout\(\(\)=>\i\(\),)300(?=\))/, replace: '0' },
+            ],
+            predicate: (s) => s.disableFade,
+          },
+          {
+            find: 'handleOpenSettingsContextMenu=',
+            replacement: { match: /(?=handleOpenSettingsContextMenu=.{0,100}?null!=\i&&.{0,100}?(await [^};]*?\)\)))/, replace: '_vencordBetterSettingsEagerLoad=(async ()=>$1)();' },
+            predicate: (s) => s.eagerLoad,
+          },
+        ],
+      },
+    ];
+
+    // NoTrack обязателен в Vencord (required: true) — он включён всегда.
+    const enabled = PLUGINS.filter((p) => p.name === 'NoTrack' || on(p.name));
+    const patches = [];
+    for (const p of enabled) {
+      p.settings = Object.assign({}, p.settings || {}, S(p.name));
+      VC.p[p.name] = p;
+      const path = 'window.__crystalVC.p.' + p.name;
+      for (const patch of p.patches || []) {
+        if (patch.predicate && !patch.predicate(p.settings)) continue;
+        const reps = (Array.isArray(patch.replacement) ? patch.replacement : [patch.replacement])
+          .filter((r) => !r.predicate || r.predicate(p.settings))
+          .map((r) => ({ match: canonicalizeMatch(r.match), replace: canonicalizeReplace(r.replace, path) }));
+        if (reps.length) patches.push({ plugin: p.name, find: canonicalizeMatch(patch.find), group: !!patch.group, all: !!patch.all, replacement: reps });
+      }
+    }
+    VC.pending = () => patches.map((x) => x.plugin + ': ' + x.find);
+
+    // ---------- src/webpack/patchWebpack.ts: patchFactory ----------
+    function patchFactory(moduleId, originalFactory) {
+      if (typeof originalFactory !== 'function' || !patches.length) return originalFactory;
+      const originalFactoryCode = String(originalFactory);
+      let patchedCode = wrapFactorySource(originalFactoryCode);
+      let patchedFactory = originalFactory;
+      const patchedBy = new Set();
+      for (let i = 0; i < patches.length; i++) {
+        const patch = patches[i];
+        const moduleMatches = typeof patch.find === 'string'
+          ? originalFactoryCode.includes(patch.find)
+          : (patch.find.global && (patch.find.lastIndex = 0), patch.find.test(originalFactoryCode));
+        if (!moduleMatches) continue;
+        const previousPatchedCode = patchedCode, previousPatchedFactory = patchedFactory;
+        let shouldRestorePrevious = false;
+        for (const replacement of patch.replacement) {
+          try {
+            if (typeof replacement.match !== 'string' && replacement.match.global) replacement.match.lastIndex = 0;
+            const newPatchedCode = patchedCode.replace(replacement.match, replacement.replace);
+            if (newPatchedCode === patchedCode) {
+              say(patch.plugin + ': замена не сработала (модуль ' + String(moduleId) + '): ' + replacement.match);
+              if (patch.group) { shouldRestorePrevious = true; break; }
+              continue;
+            }
+            const pluginsList = [...patchedBy]; if (!patchedBy.has(patch.plugin)) pluginsList.push(patch.plugin);
+            const newPatchedSource = '// Webpack Module ' + String(moduleId) + ' - Patched by ' + pluginsList.join(', ') + ' (CrystalDiscord / Vencord)\n' + newPatchedCode + '\n//# sourceURL=file:///WebpackModule' + String(moduleId);
+            const newPatchedFactory = (0, eval)(newPatchedSource);
+            patchedBy.add(patch.plugin);
+            patchedCode = newPatchedCode; patchedFactory = newPatchedFactory;
+          } catch (err) {
+            say(patch.plugin + ': ошибка замены (модуль ' + String(moduleId) + '): ' + (err && err.message));
+            if (patch.group) { shouldRestorePrevious = true; break; }
+          }
+        }
+        if (shouldRestorePrevious) { patchedCode = previousPatchedCode; patchedFactory = previousPatchedFactory; patchedBy.delete(patch.plugin); VC.failed[patch.plugin] = (VC.failed[patch.plugin] || 0) + 1; }
+        else if (patchedBy.has(patch.plugin)) VC.applied[patch.plugin] = (VC.applied[patch.plugin] || 0) + 1;
+        if (!patch.all) patches.splice(i--, 1);
+      }
+      if (patchedBy.size) say('пропатчен модуль ' + String(moduleId) + ': ' + [...patchedBy].join(', '));
+      return patchedFactory;
+    }
+
+    // ---------- Перехват webpack: как в Vencord, через сеттер Function.prototype.m ----------
+    const define = (target, p, attributes) => {
+      if (Object.hasOwn(attributes, 'value')) attributes.writable = true;
+      return Reflect.defineProperty(target, p, Object.assign({ configurable: true, enumerable: true }, attributes));
+    };
+    let wreq = null;
+    define(Function.prototype, 'm', {
+      enumerable: false,
+      set(originalModules) {
+        define(this, 'm', { value: originalModules });
+        const { stack } = new Error();
+        if (!stack?.includes('http') || stack.match(/at \d+? \(/) || !String(this).includes('exports:{}')) return;
+        const fileName = stack.match(/\/assets\/(.+?\.js)/)?.[1];
+        if (['sentry', 'libdiscore', 'fast-connect'].some((name) => fileName?.toLowerCase()?.includes(name))) return;
+        const instance = this;
+        define(this, 'p', {
+          enumerable: false,
+          set(bundlePath) {
+            define(this, 'p', { value: bundlePath });
+            if (bundlePath !== '/assets/' || /(?:=>|{return)"[^"]+?"[^=]/.exec(String(this.u))) return;
+            if (wreq == null && this.c != null) { wreq = this; VC.wreq = this; say('найден основной webpack Discord'); }
+            // уже объявленные модули
+            for (const id of Object.keys(originalModules)) {
+              try { originalModules[id] = patchFactory(id, originalModules[id]); } catch (e) { say('ошибка модуля ' + id + ': ' + (e && e.message)); }
+            }
+            // новые модули из подгружаемых чанков
+            define(instance, 'm', {
+              value: new Proxy(originalModules, {
+                set(target, id, factory, receiver) {
+                  let f = factory;
+                  try { f = patchFactory(id, factory); } catch (e) { say('ошибка модуля ' + String(id) + ': ' + (e && e.message)); }
+                  return Reflect.set(target, id, f, receiver);
+                },
+              }),
+            });
+          },
+        });
+      },
+    });
+
+    // ---------- startAt: Init ----------
+    for (const p of enabled) { try { if (p.start) p.start(); } catch (e) { say(p.name + ': ошибка запуска: ' + (e && e.message)); } }
+
+    // ---------- flux: подписка на события Discord ----------
+    const fluxPlugins = enabled.filter((p) => p.flux);
+    if (fluxPlugins.length) {
+      let tries = 0;
+      const t = setInterval(() => {
+        if (++tries > 240) { clearInterval(t); say('flux: FluxDispatcher не найден'); return; }
+        if (!wreq || !wreq.c) return;
+        let disp = null;
+        for (const id in wreq.c) {
+          const ex = wreq.c[id] && wreq.c[id].exports;
+          if (!ex || typeof ex !== 'object') continue;
+          for (const v of [ex, ex.default, ex.Z, ex.h, ...Object.values(ex)]) {
+            if (v && typeof v === 'object' && typeof v.dispatch === 'function' && typeof v.subscribe === 'function' && v._subscriptions) { disp = v; break; }
+          }
+          if (disp) break;
+        }
+        if (!disp) return;
+        clearInterval(t);
+        for (const p of fluxPlugins) for (const [ev, fn] of Object.entries(p.flux)) {
+          try { disp.subscribe(ev, fn.bind(p)); } catch (e) { say(p.name + ': flux ' + ev + ': ' + (e && e.message)); }
+        }
+        say('flux: подписки подключены');
+      }, 250);
+    }
+    say('движок Vencord запущен: ' + enabled.map((p) => p.name).join(', '));
+  }
+
+  // Запуск оптимизации Vencord до загрузки кода Discord: настройки читаем синхронно, иначе патчи не успеют встать.
+  try {
+    const vcCfg = ipcRenderer.sendSync('crystaldiscord:get-vencord') || {};
+    webFrame.executeJavaScript('(' + crystalVencordMain.toString() + ')(' + JSON.stringify(vcCfg) + ')').catch((e) => { try { ipcRenderer.send('crystaldiscord:log', 'vencord inject failed: ' + (e && e.message)); } catch {} });
+    // отчёт о патчах — в журнал мода
+    let vcSent = 0;
+    const vcFlush = () => webFrame.executeJavaScript('(()=>{const v=window.__crystalVC;return v?{r:v.report.slice(),a:v.applied,f:v.failed,p:v.pending()}:null})()').then((v) => {
+      if (!v) return;
+      for (const line of v.r.slice(vcSent)) ipcRenderer.send('crystaldiscord:log', '[vencord] ' + line);
+      vcSent = v.r.length;
+      window.__crystalVCState = v;
+    }).catch(() => {});
+    setTimeout(vcFlush, 8000); setTimeout(vcFlush, 30000); setInterval(vcFlush, 120000);
+  } catch (e) { try { ipcRenderer.send('crystaldiscord:log', 'vencord start failed: ' + (e && e.message)); } catch {} }
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.19.3';
+  const VERSION = '1.20.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -122,7 +467,6 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
   try { webFrame.executeJavaScript('(' + netPatch.toString() + ')()').catch(() => {}); } catch {}
 
   // Сверхэкономия: по сигналу загрузчика очищаем кэш картинок и стилей страницы
-  try { ipcRenderer.on('crystaldiscord:clear-render-cache', () => { try { webFrame.clearCache(); } catch {} }); } catch {}
   let modUpdated = '';
   try {
     ipcRenderer.on('crystaldiscord:mod-updated', (_e, ver) => {
@@ -460,48 +804,6 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       css: '[class*="scroller"]{scroll-behavior:smooth!important}',
     },
   ];
-  const OPTS = [
-    {
-      id: 'noAnimations', name: 'Отключить анимации', desc: 'Убирает переходы и анимации интерфейса',
-      css: '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}',
-    },
-    {
-      id: 'noBlur', name: 'Отключить размытие', desc: 'Выключает backdrop-filter: сильно разгружает видеокарту',
-      css: '*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
-    },
-    {
-      id: 'noShadows', name: 'Отключить тени', desc: 'Убирает box-shadow у элементов',
-      css: '*{box-shadow:none!important}',
-    },
-    {
-      id: 'lazyMessages', name: 'Ленивая отрисовка сообщений', desc: 'Не рисует сообщения вне экрана: длинные чаты листаются плавнее. Экспериментально.',
-      css: 'li[class*="messageListItem"]{content-visibility:auto;contain-intrinsic-size:auto 56px}',
-    },
-    {
-      id: 'noProfileFx', name: 'Без эффектов профиля', desc: 'Убирает анимированные эффекты и рамки аватаров. Экспериментально.',
-      css: '[class*="profileEffects"],[class*="profileEffect_"],[class*="avatarDecoration"]{display:none!important}',
-    },
-    {
-      id: 'noTextShadow', name: 'Без свечения текста', desc: 'Убирает text-shadow и drop-shadow у текста и значков.',
-      css: '*{text-shadow:none!important}[class*="icon"],[class*="Icon"]{filter:none!important}',
-    },
-    {
-      id: 'hideActiveNow', name: 'Скрыть панель «Активность»', desc: 'Правая колонка на главной странице',
-      css: '[class*="nowPlayingColumn"]{display:none!important}',
-    },
-    {
-      id: 'pauseUnfocused', name: 'Пауза анимаций вне фокуса', desc: 'Когда ты в игре или в другом окне, анимации интерфейса Discord стоят на паузе и не грузят видеокарту. Вернулся — продолжают. GIF-аватарки это не останавливает.',
-      css: 'html.ec-unfocused *,html.ec-unfocused *::before,html.ec-unfocused *::after{animation-play-state:paused!important}',
-    },
-    {
-      id: 'noHoverFx', name: 'Без анимаций при наведении', desc: 'Убирает плавные переходы при наведении мыши: меньше перерисовок при движении курсора.',
-      css: '*:hover,*:hover *{transition:none!important}',
-    },
-    {
-      id: 'fastText', name: 'Быстрый вывод текста', desc: 'Упрощённая отрисовка шрифтов: чуть меньше нагрузки на слабых видеокартах.',
-      css: '*{text-rendering:optimizeSpeed!important}',
-    },
-  ];
   // для «Паузы анимаций вне фокуса»: отмечаем, когда окно Discord не в фокусе
   window.addEventListener('blur', () => { try { document.documentElement.classList.add('ec-unfocused'); } catch {} });
   window.addEventListener('focus', () => { try { document.documentElement.classList.remove('ec-unfocused'); } catch {} });
@@ -726,7 +1028,8 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
   function applyStyles() {
     const off = !!cfg.safeMode;
     for (const m of MODS) setStyle('mod-' + m.id, !off && cfg.mods[m.id] ? m.css : '');
-    for (const o of OPTS) setStyle('opt-' + o.id, !off && cfg.opt[o.id] ? o.css : '');
+    // старые CSS-переключатели оптимизации удалены в 1.20.0
+    for (const k of ['noAnimations', 'noBlur', 'noShadows', 'lazyMessages']) setStyle('opt-' + k, '');
     setStyle('profile', ''); // старое оформление панели профиля убрано
     for (const t of THEMES_BUILTIN) setStyle('theme-' + t.id, !off && cfg.themes[t.id] ? t.css : '');
     for (const t of themes) setStyle('theme-file-' + t.file, !off && cfg.themes[t.file] ? t.source : '');
@@ -1541,83 +1844,42 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
   }
 
   function tabOpt() {
-    const heap = h('div', { class: 'ec-stat' }, '…');
-    const cpuEl = h('div', { class: 'ec-stat' }, '…');
-    const upd = async () => {
-      if (!heap.isConnected) { clearInterval(heapTimer); return; }
-      if (document.hidden) return;
-      try { const r = await inv('mem-usage'); heap.textContent = r.mb + ' ' + tx('МБ', 'MB'); cpuEl.textContent = r.cpu + ' %'; }
-      catch { heap.textContent = tx('обнови loader.js', 'update loader.js'); cpuEl.textContent = '—'; }
+    // Оптимизация из Vencord: NoTrack, NoTypingAnimation, ConsoleJanitor, BetterSettings. Настройки применяются после перезапуска Discord.
+    const V = cfg.vencord || (cfg.vencord = {});
+    const get = (pl, k, def) => { const o = V[pl] || {}; return o[k] === undefined ? def : o[k]; };
+    const set = (pl, k, v) => { V[pl] = Object.assign({}, V[pl], { [k]: v }); save(); restartNote.style.display = ''; };
+    const restartNote = h('div', { class: 'ec-note', style: 'display:none;color:#ffb86b' }, tx('Изменения вступят в силу после перезапуска Discord.', 'Changes take effect after restarting Discord.'));
+    const st = window.__crystalVCState || null;
+    const status = (pl) => {
+      if (!st) return '';
+      const a = (st.a || {})[pl] || 0, f = (st.f || {})[pl] || 0;
+      return a ? tx('работает, изменено модулей: ', 'active, modules patched: ') + a : (f ? tx('не сработал на этой версии Discord', 'did not apply on this Discord version') : '');
     };
-    clearInterval(heapTimer);
-    heapTimer = setInterval(upd, 1000);
-    setTimeout(upd, 0);
-    const status = h('span', { class: 'ec-note' }, '');
-    const E = cfg.eco || (cfg.eco = { freeze: false, mode: 'light', delay: 15, wake: 10, lowPriority: true, gc: true, throttle: 6 });
-    const setE = (k, v) => { E[k] = v; save(); };
-    const sel = (opts, key, num) => {
-      const el = h('select', { class: 'ec-sel' }, ...opts.map(([v, t]) => h('option', { value: String(v) }, t)));
-      el.value = String(E[key]);
-      el.onchange = () => setE(key, num ? Number(el.value) : el.value);
-      return el;
-    };
-    const ecoInfo = h('div', { class: 'ec-note', style: 'white-space:pre-line' }, '');
-    const refreshEco = async () => {
-      try {
-        const r = await inv('eco-status');
-        const names = {
-          idle: tx('Окно открыто, всё работает как обычно', 'Window is open, everything works as usual'),
-          waiting: tx('Окно скрыто, жду перед включением', 'Window is hidden, waiting before turning on'),
-          light: tx('В фоне: лёгкий режим', 'In background: light mode'),
-          voice: tx('В фоне: идёт звонок, экономия не мешает', 'In background: a call is on, saving stays out of the way'),
-          frozen: tx('В фоне: заморожен', 'In background: frozen'),
-        };
-        ecoInfo.textContent = (names[r.phase] || r.phase) + '\n' +
-          tx('Память всех процессов Discord: ', 'Memory of all Discord processes: ') + r.mem + ' ' + tx('МБ', 'MB') + '\n' +
-          tx('За эту сессию: в лёгком режиме ', 'This session: light mode ') + r.lightMin + tx(' мин, заморожен ', ' min, frozen ') + r.frozenMin + tx(' мин, циклов заморозки ', ' min, freeze cycles ') + r.cycles +
-          (r.log && r.log.length ? '\n\n' + r.log.join('\n') : '');
-      } catch { ecoInfo.textContent = tx('Фоновый режим недоступен: обнови loader.js (нужна версия 1.9.0).', 'Background mode is unavailable: update loader.js (version 1.9.0 needed).'); }
-    };
-    refreshEco();
+    const plugin = (pl, title, desc, required) => [
+      h('div', { class: 'ec-sec' }, title),
+      row(tx('Включён', 'Enabled'), desc + (status(pl) ? ' · ' + status(pl) : ''),
+        required ? h('b', {}, tx('всегда', 'always')) : toggle(() => get(pl, 'enabled', true), (v) => set(pl, 'enabled', v))),
+    ];
+    const opt = (pl, k, def, title, desc) => row(title, desc, toggle(() => get(pl, k, def), (v) => set(pl, k, v)));
     return [
       h('h2', {}, labelOf('opt')),
-      h('p', { class: 'ec-sub' }, 'Снижают нагрузку на видеокарту и процессор, особенно на слабых ПК.'),
-      h('div', { class: 'ec-ultra' + (E.ultra ? ' on' : '') },
-        h('div', { class: 'ec-ultra-t' },
-          h('b', {}, 'Сверхэкономия в фоне'),
-          h('span', {}, 'Когда Discord свёрнут, окно перестаёт рисоваться, интерфейс замедляется в 20 раз, страница замораживается между проверками сообщений, Discord получает самый низкий приоритет, а неиспользуемая память выносится из оперативки каждые 30 секунд. Уведомления приходят с задержкой до «Просыпаться каждые» (по умолчанию 10 секунд).'),
-          h('span', {}, 'В звонке режим мягче: голос не трогается, поэтому ни твой микрофон, ни голоса друзей не лагают. Развернул окно — всё сразу вернулось.')),
-        toggle(() => !!E.ultra, (v) => { setE('ultra', v); render(); })),
-      row('Сильнее во время звонка', 'Сверхэкономия во время звонка или трансляции: интерфейс замедляется в 5 раз вместо 2, низкий приоритет, память чистится чаще. Голос и трансляция работают отдельно и не страдают, но интерфейс после разворота может «догонять» секунду.',
-        toggle(() => !!E.voiceHard, (v) => setE('voiceHard', v))),
-      h('div', { class: 'ec-sec' }, 'Фоновый режим (когда Discord свёрнут)'),
-      row('Экономия в фоне', 'Когда Discord свёрнут или спрятан в трей, он остаётся работать, но тратит гораздо меньше. Уведомления приходят, а во время звонка ничего не останавливается, так что ты слышишь друзей и они слышат тебя.',
-        toggle(() => !!E.freeze, (v) => setE('freeze', v))),
-      row('Режим', 'Лёгкий: страница замедляется, уведомления приходят сразу. Заморозка: страница стоит почти всё время и просыпается на пару секунд.',
-        sel([['light', 'Лёгкий'], ['freeze', 'Заморозка']], 'mode')),
-      row('Включать через', 'Сколько ждать после сворачивания.', sel([[0, 'Сразу'], [5, '5 секунд'], [15, '15 секунд'], [30, '30 секунд'], [60, '1 минута'], [120, '2 минуты']], 'delay', true)),
-      row('Просыпаться каждые', 'Только для заморозки. Так приходят уведомления и не пропадает соединение. Уведомление может задержаться на это время.',
-        sel([[5, '5 секунд'], [10, '10 секунд'], [15, '15 секунд'], [20, '20 секунд']], 'wake', true)),
-      row('Замедление в лёгком режиме', 'Во сколько раз замедлить страницу, пока она свёрнута.', sel([[2, '2 раза'], [4, '4 раза'], [6, '6 раз'], [10, '10 раз']], 'throttle', true)),
-      row('Низкий приоритет в фоне', 'Игры и другие программы получают больше процессора, пока Discord свёрнут.', toggle(() => E.lowPriority !== false, (v) => setE('lowPriority', v))),
-      row('Очистка памяти при сворачивании', 'Освобождает неиспользуемую память страницы, когда окно уходит в фон.', toggle(() => E.gc !== false, (v) => setE('gc', v))),
-      h('div', { class: 'ec-sec' }, 'Состояние фонового режима'),
-      ecoInfo,
-      btn('Обновить состояние', refreshEco, true),
-      btn('Освободить память сейчас', async () => {
-        try { const r = await inv('free-memory'); status.textContent = tx('Память: ', 'Memory: ') + r.before + ' → ' + r.after + ' ' + tx('МБ', 'MB'); refreshEco(); }
-        catch { status.textContent = tx('Не удалось: обнови loader.js.', 'Failed: update loader.js.'); }
-      }),
-      h('div', { class: 'ec-note' }, 'Режим «Заморозка» использует отладочный интерфейс Chromium. Если он не поддерживается, мод сам останется в лёгком режиме. Что именно произошло, видно в состоянии выше.'),
-      h('div', { class: 'ec-sec' }, 'Discord сейчас'),
-      row('Память', 'Все процессы Discord, как в диспетчере задач. Обновляется каждую секунду.', heap),
-      row('Процессор', 'Нагрузка Discord на процессор, как в диспетчере задач.', cpuEl),
-      h('div', { class: 'ec-sec' }, 'Настройки'),
-      OPTS.map((o) => row(o.name, o.desc, toggle(() => !!cfg.opt[o.id], (v) => { cfg.opt[o.id] = v; applyStyles(); save(); }))),
-      h('div', { class: 'ec-sec' }, 'Обслуживание'),
-      btn('Очистить кэш', async () => { await ipcRenderer.invoke('crystaldiscord:clear-cache'); status.textContent = 'Кэш очищен.'; }),
-      btn('Перезагрузить Discord', () => location.reload(), true),
-      status,
+      h('p', { class: 'ec-sub' }, tx('Оригинальная оптимизация из Vencord. Плагины меняют код Discord при запуске, поэтому любые изменения здесь вступают в силу после перезапуска Discord.',
+        'Original optimization from Vencord. The plugins change Discord’s code at startup, so any change here takes effect after restarting Discord.')),
+      ...plugin('NoTrack', 'NoTrack', tx('Отключает слежку Discord (аналитику), метрики и отчёты об ошибках Sentry. В Vencord этот плагин обязательный.', 'Disables Discord’s tracking (analytics), metrics and Sentry crash reporting. Required in Vencord.'), true),
+      opt('NoTrack', 'disableAnalytics', true, tx('Блокировать аналитику Discord', 'Block Discord’s tracking analytics'), tx('Перестаёт отправлять события в Discord.', 'Stops sending tracking events to Discord.')),
+      row(tx('Оставить события для значков', 'Still send badge events'), tx('События, нужные для значков «Время игры» и «Стриминг», всё равно отправляются (как в Vencord по умолчанию).', 'Events needed for the “Play time” and “Streaming” badges are still sent (Vencord default).'), h('b', {}, tx('всегда', 'always'))),
+      ...plugin('NoTypingAnimation', 'NoTypingAnimation', tx('Убирает анимацию точек «печатает…», которая нагружает процессор.', 'Disables the CPU-intensive typing dots animation.')),
+      ...plugin('ConsoleJanitor', 'ConsoleJanitor', tx('Убирает лишние сообщения и ошибки Discord в консоли.', 'Disables annoying console messages/errors.')),
+      opt('ConsoleJanitor', 'disableLoggers', false, tx('Отключить логгеры Discord', 'Disable Discord’s loggers'), tx('Глушит журналы Discord, кроме ошибок и логгеров GatewaySocket и Routing/Utils.', 'Silences Discord’s loggers except errors and the GatewaySocket and Routing/Utils loggers.')),
+      opt('ConsoleJanitor', 'disableSpotifyLogger', true, tx('Отключить логгер Spotify', 'Disable the Spotify logger'), tx('Он раскрывает данные аккаунта и токен доступа Spotify.', 'It leaks account information and the access token.')),
+      ...plugin('BetterSettings', 'BetterSettings', tx('Ускоряет открытие настроек Discord.', 'Enhances your settings-menu-opening experience.')),
+      opt('BetterSettings', 'disableFade', true, tx('Без анимации перехода', 'Disable the crossfade animation'), tx('Настройки открываются и закрываются без плавных переходов и задержек.', 'Settings open and close without fades or delays.')),
+      opt('BetterSettings', 'eagerLoad', true, tx('Без задержки при первом открытии', 'Remove the first-open delay'), tx('Убирает задержку загрузки, когда открываешь настройки в первый раз.', 'Removes the loading delay when opening the menu for the first time.')),
+      restartNote,
+      btn(tx('Перезапустить Discord сейчас', 'Restart Discord now'), () => location.reload(), true),
+      h('div', { class: 'ec-sec' }, tx('Обслуживание', 'Maintenance')),
+      btn(tx('Очистить кэш', 'Clear cache'), async () => { await ipcRenderer.invoke('crystaldiscord:clear-cache'); }),
+      h('div', { class: 'ec-note' }, tx('Код плагинов взят из Vencord (GPL-3.0), © Vendicated and contributors. CrystalDiscord распространяется по той же лицензии.', 'Plugin code is taken from Vencord (GPL-3.0), © Vendicated and contributors. CrystalDiscord is distributed under the same license.')),
     ];
   }
 
@@ -1669,8 +1931,6 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     applyStyles(); save(); render();
   }
 
-  const gameModeOn = () => !!(cfg.opt.noAnimations && cfg.opt.noBlur && cfg.opt.noShadows);
-  const setGameMode = (v) => { for (const k of ['noAnimations', 'noBlur', 'noShadows']) cfg.opt[k] = v; applyStyles(); save(); };
   let memTimer;
 
   function tabHome() {
@@ -1700,7 +1960,6 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       updateInfo && updateInfo.newer
         ? row('Доступно обновление ' + updateInfo.version, updateInfo.notes || 'Открой Updater, чтобы узнать подробности', btn('Открыть Updater', () => { tab = 'updater'; render(); }))
         : null,
-      quick('game', 'Игровой режим', gameModeOn, (v) => setGameMode(v)),
       quick('safe', 'Безопасный режим', () => !!cfg.safeMode, (v) => { cfg.safeMode = v; applyStyles(); save(); }),
       quick('star', 'Значки VIP и Owner', () => (((cfg.pluginData || {}).RealCosmetics || {}).vipBadges !== false), (v) => {
         try { cfg.pluginData = cfg.pluginData || {}; cfg.pluginData.RealCosmetics = Object.assign({}, cfg.pluginData.RealCosmetics, { vipBadges: !!v }); } catch {}
