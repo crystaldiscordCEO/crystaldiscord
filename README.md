@@ -14,4 +14,4 @@
 
 CrystalDiscord распространяется по лицензии [GNU GPL v3](LICENSE).
 
-Раздел «Оптимизация» содержит код из [Vencord](https://github.com/Vendicated/Vencord) — плагины NoTrack, NoTypingAnimation, ConsoleJanitor и BetterSettings и движок патчей webpack (© Vendicated and contributors, GPL-3.0).
+Мод подключает [Vencord](https://github.com/Vendicated/Vencord) (© Vendicated and contributors, GPL-3.0): скачивает официальную сборку из выпуска devbuild и включает плагины NoTrack, NoTypingAnimation, ConsoleJanitor, BetterSettings, ReadAllNotificationsButton, ShowHiddenChannels, MessageLogger, ViewRaw, NoBlockedMessages и FakeNitro. Если сборка недоступна, работает перенесённый из Vencord движок патчей с первыми четырьмя плагинами.

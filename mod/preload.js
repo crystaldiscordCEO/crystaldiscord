@@ -372,10 +372,74 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     say('движок Vencord запущен: ' + enabled.map((p) => p.name).join(', '));
   }
 
-  // Запуск оптимизации Vencord до загрузки кода Discord: настройки читаем синхронно, иначе патчи не успеют встать.
+  // Код в основной мир страницы — синхронно, чтобы он встал раньше кода Discord.
+  // webFrame.executeJavaScript асинхронный и может опоздать, поэтому он только запасной вариант.
+  const runMain = (code) => {
+    if (contextBridge.executeInMainWorld) { contextBridge.executeInMainWorld({ func: (c) => { (0, eval)(c); }, args: [code] }); return Promise.resolve(); }
+    return webFrame.executeJavaScript(code);
+  };
+  // ---------- Запуск Vencord до загрузки кода Discord ----------
+  // Сначала пробуем настоящий Vencord (официальная сборка, скачанная loader.js). Если её ещё нет —
+  // работает перенесённая выше оптимизация (crystalVencordMain).
+  let vcReal = false;
   try {
+    const boot = ipcRenderer.sendSync('crystaldiscord:vc-boot');
+    if (boot && boot.js) {
+      const inv = (ch, ...a) => ipcRenderer.invoke('crystaldiscord:' + ch, ...a);
+      // VencordNative — тот же набор функций, что даёт preload самого Vencord (src/VencordNative.ts)
+      contextBridge.exposeInMainWorld('VencordNative', {
+        themes: {
+          uploadTheme: async () => { throw new Error('uploadTheme is WEB only'); },
+          deleteTheme: async () => { throw new Error('deleteTheme is WEB only'); },
+          getThemesList: async () => [],
+          getThemeData: async () => undefined,
+          getSystemValues: async () => ({}),
+          openFolder: () => inv('vc-open-folder'),
+        },
+        updater: {
+          getRepo: async () => ({ ok: true, value: 'https://github.com/Vendicated/Vencord' }),
+          getUpdates: async () => ({ ok: true, value: [] }),
+          fetchUpdate: async () => ({ ok: true, value: false }),
+          applyUpdate: async () => ({ ok: true, value: false }),
+        },
+        settings: {
+          get: () => ipcRenderer.sendSync('crystaldiscord:vc-settings-get'),
+          set: (settings) => inv('vc-settings-set', settings),
+          openFolder: () => inv('vc-open-folder'),
+        },
+        quickCss: {
+          get: () => inv('vc-quickcss-get'),
+          set: (css) => inv('vc-quickcss-set', css),
+          addChangeListener: () => {},
+          addThemeChangeListener: () => {},
+          openFile: () => inv('vc-open-folder'),
+          openEditor: () => inv('vc-open-folder'),
+          getEditorTheme: () => 'vs-dark',
+        },
+        native: {
+          getVersions: () => ({ ...process.versions }),
+          supportsWindowsMaterial: () => false,
+          openExternal: (url) => inv('vc-open-external', url),
+          getRendererCss: () => inv('vc-css'),
+          onRendererCssUpdate: () => {},
+        },
+        csp: {
+          isDomainAllowed: async () => false,
+          removeOverride: async () => false,
+          requestAddOverride: async () => 'cancelled',
+        },
+        pluginHelpers: {},
+      });
+      try { runMain(boot.js + '\n//# sourceURL=CrystalDiscord/Vencord/renderer.js'); }
+      catch (e) { try { ipcRenderer.send('crystaldiscord:log', 'vencord: ошибка запуска: ' + (e && e.message)); } catch {} }
+      vcReal = true;
+      try { ipcRenderer.send('crystaldiscord:log', 'vencord: запущена официальная сборка'); } catch {}
+    }
+  } catch (e) { try { ipcRenderer.send('crystaldiscord:log', 'vencord: мост не создан: ' + (e && e.message)); } catch {} }
+  if (!vcReal) try {
     const vcCfg = ipcRenderer.sendSync('crystaldiscord:get-vencord') || {};
-    webFrame.executeJavaScript('(' + crystalVencordMain.toString() + ')(' + JSON.stringify(vcCfg) + ')').catch((e) => { try { ipcRenderer.send('crystaldiscord:log', 'vencord inject failed: ' + (e && e.message)); } catch {} });
+    try { runMain('(' + crystalVencordMain.toString() + ')(' + JSON.stringify(vcCfg) + ')'); }
+    catch (e) { try { ipcRenderer.send('crystaldiscord:log', 'vencord inject failed: ' + (e && e.message)); } catch {} }
     // отчёт о патчах — в журнал мода
     let vcSent = 0;
     const vcFlush = () => webFrame.executeJavaScript('(()=>{const v=window.__crystalVC;return v?{r:v.report.slice(),a:v.applied,f:v.failed,p:v.pending()}:null})()').then((v) => {
@@ -386,8 +450,13 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     }).catch(() => {});
     setTimeout(vcFlush, 8000); setTimeout(vcFlush, 30000); setInterval(vcFlush, 120000);
   } catch (e) { try { ipcRenderer.send('crystaldiscord:log', 'vencord start failed: ' + (e && e.message)); } catch {} }
+  // Состояние настоящего Vencord — в журнал через 15 с
+  if (vcReal) setTimeout(() => {
+    webFrame.executeJavaScript('(()=>{try{const V=window.Vencord;if(!V)return "window.Vencord нет";const P=V.Plugins&&V.Plugins.plugins||{};const on=Object.keys(P).filter(n=>V.Plugins.isPluginEnabled&&V.Plugins.isPluginEnabled(n));return "работает, включено плагинов: "+on.length+" ("+on.join(", ")+")"}catch(e){return "ошибка: "+e.message}})()')
+      .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
+  }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.20.2';
+  const VERSION = '1.21.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -511,10 +580,14 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     if (window.__crystalWreqs) return;
     const list = (window.__crystalWreqs = []);
     try {
+      // Если перехват уже поставил Vencord, не затираем его, а вызываем следом (иначе Vencord не увидит модули Discord).
+      const prev = Object.getOwnPropertyDescriptor(Function.prototype, 'm');
       Object.defineProperty(Function.prototype, 'm', {
         configurable: true,
+        enumerable: false,
         set(v) {
-          Object.defineProperty(this, 'm', { value: v, configurable: true, enumerable: true, writable: true });
+          if (prev && typeof prev.set === 'function') prev.set.call(this, v);
+          else Object.defineProperty(this, 'm', { value: v, configurable: true, enumerable: true, writable: true });
           try { if (v && typeof v === 'object' && /exports/.test(Function.prototype.toString.call(this))) list.push(this); } catch (e) {}
         },
       });
@@ -578,7 +651,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
   function applyFeatures() {
     const off = !!cfg.safeMode;
-    const on = (id) => !off && !!cfg.mods[id];
+    const on = (id) => !off && MODS.some((m) => m.id === id) && !!cfg.mods[id];
     viewOn = on('viewIcons'); linkOn = on('emojiLink'); copyOn = on('quickCopy');
     try {
       webFrame.executeJavaScript('window.__crystalFlags=Object.assign(window.__crystalFlags||{},' + JSON.stringify({
@@ -647,192 +720,8 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
   });
 
   // ---------- Встроенные моды и оптимизации ----------
-  const MODS = [
-    {
-      id: 'compactChat', name: 'Компактный чат', desc: 'Меньше отступов между сообщениями', tag: 'Чат', pop: true,
-      css: 'li[class*="messageListItem"]{margin:0!important}[class*="cozyMessage"]{margin-top:0!important;padding-top:1px!important;padding-bottom:1px!important}',
-    },
-    {
-      id: 'hideNitro', name: 'Скрыть Nitro / Магазин', desc: 'Убирает вкладки Nitro и Магазин из списка ЛС', tag: 'Интерфейс',
-      css: 'a[href="/store"],a[href="/shop"]{display:none!important}',
-    },
-    {
-      id: 'thinScroll', name: 'Тонкие скроллбары', desc: 'Узкие полосы прокрутки', tag: 'Внешний вид', pop: true,
-      css: '*::-webkit-scrollbar{width:6px!important;height:6px!important}',
-    },
-    {
-      id: 'hideGift', name: 'Скрыть кнопку подарка', desc: 'Убирает кнопку подарка в поле ввода сообщений', tag: 'Чат',
-      css: '[class*="giftButton"]{display:none!important}',
-    },
-    {
-      id: 'hideMembers', name: 'Скрыть список участников', desc: 'Освобождает место справа на серверах', tag: 'Интерфейс', pop: true,
-      css: '[class*="membersWrap"]{display:none!important}',
-    },
-    {
-      id: 'viewIcons', name: 'ViewIcons + ImageZoom', tag: 'Утилиты', pop: true,
-      desc: 'Alt + клик по аватару, баннеру, иконке сервера или картинке открывает её крупно, с зумом колесом. По мотивам Vencord ViewIcons и ImageZoom.',
-    },
-    {
-      id: 'silentTyping', name: 'Тихий набор', tag: 'Приватность', pop: true,
-      desc: 'Другие не видят, что ты печатаешь. По мотивам Vencord SilentTyping.',
-    },
-    {
-      id: 'noTrack', name: 'Без телеметрии', tag: 'Приватность', pop: true,
-      desc: 'Блокирует запросы аналитики Discord (science, track). Экспериментально. По мотивам Vencord NoTrack.',
-    },
-    {
-      id: 'hideLockedEmoji', name: 'Скрыть недоступные эмодзи', tag: 'Чат',
-      desc: 'Убирает из выбора эмодзи те, которыми нельзя пользоваться. Экспериментально. По мотивам BetterDiscord HideDisabledEmojis.',
-      css: '[class*="emojiItemDisabled"],[class*="emojiLocked"],[class*="lockedEmoji"]{display:none!important}',
-    },
-    {
-      id: "streamerMode", name: "Режим стримера", tag: "Приватность", pop: true,
-      desc: "Размывает сообщения, ники и аватары, при наведении показывает. Экспериментально.",
-      css: "[id^=\"message-content-\"],[class*=\"username\"],[class*=\"avatarWrapper\"] img,[class*=\"embedWrapper\"],[class*=\"messageAttachment\"] img{filter:blur(7px)!important;transition:filter .12s}[id^=\"message-content-\"]:hover,[class*=\"username\"]:hover,[class*=\"avatarWrapper\"] img:hover,[class*=\"embedWrapper\"]:hover,[class*=\"messageAttachment\"] img:hover{filter:none!important}",
-    },
-    {
-      id: "hideStickerBtn", name: "Скрыть кнопку стикеров", tag: "Чат",
-      desc: "Убирает кнопку стикеров в поле ввода. Экспериментально.",
-      css: "[class*=\"stickerButton\"],button[aria-label=\"Open sticker picker\"],button[aria-label=\"Открыть выбор стикеров\"]{display:none!important}",
-    },
-    {
-      id: "hideGifBtn", name: "Скрыть кнопку GIF", tag: "Чат",
-      desc: "Убирает кнопку GIF в поле ввода. Экспериментально.",
-      css: "[class*=\"gifButton\"],button[aria-label=\"Open GIF picker\"],button[aria-label=\"Открыть выбор GIF-анимаций\"]{display:none!important}",
-    },
-    {
-      id: "hideEmojiBtn", name: "Скрыть кнопку эмодзи", tag: "Чат",
-      desc: "Убирает кнопку эмодзи в поле ввода. Экспериментально.",
-      css: "[class*=\"channelTextArea\"] [class*=\"emojiButton\"]{display:none!important}",
-    },
-    {
-      id: "hideAppLauncher", name: "Скрыть кнопку приложений", tag: "Интерфейс",
-      desc: "Убирает кнопку запуска приложений в поле ввода. Экспериментально.",
-      css: "[class*=\"channelAppLauncher\"],[aria-label=\"Apps\"],[aria-label=\"Приложения\"]{display:none!important}",
-    },
-    {
-      id: "hideHelp", name: "Скрыть Входящие и Справку", tag: "Интерфейс",
-      desc: "Убирает кнопки «Входящие» и «Справка» в верхней панели. Экспериментально.",
-      css: "a[href*=\"support.discord.com\"],[aria-label=\"Inbox\"],[aria-label=\"Входящие\"]{display:none!important}",
-    },
-    {
-      id: "hideAvatarDecor", name: "Скрыть рамки аватаров", tag: "Внешний вид",
-      desc: "Убирает декоративные рамки вокруг аватаров. Экспериментально.",
-      css: "[class*=\"avatarDecoration\"]{display:none!important}",
-    },
-    {
-      id: "hideClanTags", name: "Скрыть теги серверов", tag: "Внешний вид",
-      desc: "Убирает значки с тегами серверов рядом с ником. Экспериментально.",
-      css: "[class*=\"clanTag\"],[class*=\"guildTag\"]{display:none!important}",
-    },
-    {
-      id: "hideBotTag", name: "Скрыть метки BOT", tag: "Внешний вид",
-      desc: "Убирает метки BOT и APP рядом с ником. Экспериментально.",
-      css: "[class*=\"botTag\"]{display:none!important}",
-    },
-    {
-      id: "hideEmbeds", name: "Скрыть превью ссылок", tag: "Чат",
-      desc: "Не показывает встроенные карточки ссылок в чате. Экспериментально.",
-      css: "[class*=\"embedWrapper\"],[class*=\"embedFull\"]{display:none!important}",
-    },
-    {
-      id: "hideAttachments", name: "Скрыть вложения", tag: "Чат",
-      desc: "Прячет картинки и файлы в сообщениях. По мотивам Vencord HideAttachments. Экспериментально.",
-      css: "[class*=\"messageAttachment\"],[class*=\"mediaAttachmentsContainer\"]{display:none!important}",
-    },
-    {
-      id: "alwaysTimestamps", name: "Время всегда видно", tag: "Чат",
-      desc: "Показывает время у каждого сообщения без наведения. Экспериментально.",
-      css: "[class*=\"timestampVisibleOnHover\"]{opacity:1!important;visibility:visible!important}",
-    },
-    {
-      id: "squareAvatars", name: "Квадратные аватары", tag: "Внешний вид",
-      desc: "Скругляет аватары как плитки вместо кругов. Экспериментально.",
-      css: "img[class*=\"avatar\"],[class*=\"avatar\"] img{border-radius:6px!important}",
-    },
-    {
-      id: "bigText", name: "Крупный текст чата", tag: "Чат",
-      desc: "Увеличивает шрифт сообщений.",
-      css: "[id^=\"message-content-\"]{font-size:17px!important;line-height:1.45!important}",
-    },
-    {
-      id: "bigEmoji", name: "Крупные эмодзи", tag: "Чат",
-      desc: "Делает эмодзи в сообщениях больше.",
-      css: "img.emoji{width:1.5em!important;height:1.5em!important}",
-    },
-    {
-      id: "hideReactions", name: "Скрыть реакции", tag: "Чат",
-      desc: "Прячет реакции под сообщениями.",
-      css: "[id^=\"message-reactions-\"]{display:none!important}",
-    },
-    {
-      id: "hideTypingBar", name: "Скрыть «кто-то печатает»", tag: "Чат",
-      desc: "Убирает строку с индикатором набора. Экспериментально.",
-      css: "[class*=\"typingDots\"],[class*=\"typing_\"]{visibility:hidden!important}",
-    },
-    {
-      id: "hideBlocked", name: "Скрыть сообщения заблокированных", tag: "Чат",
-      desc: "Убирает серые плашки «заблокированные сообщения». Экспериментально.",
-      css: "[class*=\"blockedSystemMessage\"]{display:none!important}",
-    },
-    {
-      id: "rubyAccent", name: "Рубиновый акцент", tag: "Внешний вид", pop: true,
-      desc: "Перекрашивает фирменный цвет Discord в рубиновый. Экспериментально.",
-      css: ":root,.theme-dark,.theme-light{--brand-experiment:#e0115f!important;--brand-500:#e0115f!important;--brand-560:#c40e52!important;--brand-600:#a60b44!important;--text-link:#ff5c8a!important}",
-    },
-    {
-      id: "msgHover", name: "Подсветка сообщения", tag: "Внешний вид",
-      desc: "Мягкая рубиновая подсветка сообщения под курсором. Экспериментально.",
-      css: "li[class*=\"messageListItem\"]>div:hover{background:rgba(224,17,95,.07)!important}",
-    },
-    {
-      id: "hideCallBtns", name: "Скрыть кнопки звонков", tag: "Интерфейс",
-      desc: "Убирает кнопки голосового и видеозвонка в личных сообщениях. Экспериментально.",
-      css: "[aria-label=\"Start Voice Call\"],[aria-label=\"Start Video Call\"],[aria-label=\"Начать голосовой звонок\"],[aria-label=\"Начать видеозвонок\"]{display:none!important}",
-    },
-    {
-      id: "noMentionBg", name: "Без подсветки упоминаний", tag: "Чат",
-      desc: "Убирает цветной фон у сообщений с упоминанием. Экспериментально.",
-      css: "[class*=\"mentioned\"]{background:none!important}",
-    },
-    {
-      id: "hideServerAdd", name: "Скрыть «Добавить сервер» и «Найти»", tag: "Интерфейс",
-      desc: "Убирает две кнопки внизу списка серверов. Экспериментально.",
-      css: "[data-list-item-id=\"guildsnav___create-join-button\"],[data-list-item-id=\"guildsnav___guild-discover-button\"]{display:none!important}",
-    },
-    {
-      id: "noCrashReports", name: "Без отчётов об ошибках", tag: "Приватность",
-      desc: "Блокирует отправку отчётов об ошибках в Sentry. Экспериментально.",
-    },
-    {
-      id: "textReplace", name: "Автозамена текста", tag: "Утилиты", pop: true,
-      desc: "Заменяет слова в отправляемых сообщениях по твоим правилам (внизу страницы). По мотивам Vencord TextReplace. Экспериментально.",
-    },
-    {
-      id: "clearUrls", name: "Чистые ссылки", tag: "Утилиты",
-      desc: "Вырезает трекеры (utm, fbclid, gclid) из ссылок в отправляемых сообщениях. По мотивам Vencord ClearURLs. Экспериментально.",
-    },
-    {
-      id: "noReplyPing", name: "Ответ без пинга", tag: "Приватность",
-      desc: "Ответы по умолчанию не упоминают автора. По мотивам Vencord NoReplyMention. Экспериментально.",
-    },
-    {
-      id: "emojiLink", name: "Эмодзи ссылкой", tag: "Утилиты", pop: true,
-      desc: "Alt + Shift + клик по эмодзи или стикеру в чате копирует ссылку на картинку. Вставь её в сообщение, и Discord покажет картинку (идея FakeNitro). Экспериментально.",
-    },
-    {
-      id: "quickCopy", name: "Быстрое копирование текста", tag: "Утилиты",
-      desc: "Ctrl + Alt + клик по сообщению копирует его текст. Экспериментально.",
-    },
-    {
-      id: "clock", name: "Часы в углу", tag: "Утилиты",
-      desc: "Маленькие часы в правом нижнем углу окна.",
-    },
-    {
-      id: 'smoothScroll', name: 'Плавная прокрутка', desc: 'Мягкая прокрутка списков и чата', tag: 'Внешний вид',
-      css: '[class*="scroller"]{scroll-behavior:smooth!important}',
-    },
-  ];
+  // 40 встроенных плагинов удалены в 1.21.0: вместо них — плагины Vencord (VC_PLUGINS ниже).
+  const MODS = [];
   // для «Паузы анимаций вне фокуса»: отмечаем, когда окно Discord не в фокусе
   window.addEventListener('blur', () => { try { document.documentElement.classList.add('ec-unfocused'); } catch {} });
   window.addEventListener('focus', () => { try { document.documentElement.classList.remove('ec-unfocused'); } catch {} });
@@ -1735,16 +1624,44 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
   const PAGES = () => ({ home: tabHome, plugins: tabMods, themes: tabThemes, opt: tabOpt, profile: tabProfile, cosmetics: tabCosmetics, updater: tabUpdater, backup: tabBackup, patch: tabPatch, news: tabNews });
 
   const plugUi = { q: '', filter: 'all', tag: '', form: false, sets: false, name: '' };
-  const STARTER_SETS = {
-    'Минимальный': ['compactChat', 'thinScroll'],
-    'Чистый интерфейс': ['hideNitro', 'hideGift', 'hideMembers'],
-    'Приватность': ['silentTyping', 'noTrack', 'noCrashReports', 'noReplyPing'],
-    'Стример': ['streamerMode', 'silentTyping', 'noTrack', 'noCrashReports', 'hideEmbeds'],
-    'Чистый чат': ['hideGift', 'hideStickerBtn', 'hideGifBtn', 'hideAppLauncher', 'hideBotTag', 'hideClanTags'],
-    'Выключить всё': [],
+  const STARTER_SETS = {};
+
+  // ---------- Плагины Vencord ----------
+  const VC_PLUGINS = [
+    ['ReadAllNotificationsButton', 'Прочитать всё', 'Read all', 'Кнопка над списком серверов: одним нажатием отмечает прочитанными все сообщения на всех серверах.', 'A button above the server list that marks every message on every server as read in one click.'],
+    ['ShowHiddenChannels', 'Скрытые каналы', 'Show hidden channels', 'Показывает каналы, к которым у тебя нет доступа, с замком: видно название, тему и кто может их читать. Сами сообщения не видны.', 'Shows channels you cannot access with a lock icon: you see the name, topic and who can read them. The messages themselves stay hidden.'],
+    ['MessageLogger', 'Журнал сообщений', 'Message logger', 'Сохраняет удалённые и изменённые сообщения: удалённые остаются в чате с красной подсветкой, у изменённых видна история правок.', 'Keeps deleted and edited messages: deleted ones stay in chat highlighted in red, edited ones show their edit history.'],
+    ['ViewRaw', 'Исходный текст', 'View raw', 'Показывает и копирует исходный текст сообщения (Markdown) и его данные в JSON.', 'Shows and copies the raw content of a message (Markdown) and its JSON data.'],
+    ['NoBlockedMessages', 'Без сообщений заблокированных', 'No blocked messages', 'Полностью скрывает сообщения от заблокированных пользователей, без строки «Заблокированное сообщение».', 'Completely hides messages from blocked users, without the “Blocked message” line.'],
+    ['FakeNitro', 'FakeNitro', 'FakeNitro', 'Эмодзи и стикеры Nitro без подписки (отправляются ссылкой), стрим в высоком качестве и другие функции Nitro, которые работают на стороне клиента.', 'Nitro emojis and stickers without a subscription (sent as links), high-quality streaming and other client-side Nitro features.'],
+  ];
+  let vcState = {};
+  try { vcState = ((ipcRenderer.sendSync('crystaldiscord:vc-settings-get') || {}).plugins) || {}; } catch {}
+  let vcRestart = false;
+  // Значение настройки плагина Vencord. Если запущен настоящий Vencord — меняем через него, иначе — через файл настроек.
+  const vcGet = (pl, k, def) => { const o = vcState[pl] || {}; return o[k] === undefined ? def : o[k]; };
+  const vcSet = (pl, k, v) => {
+    vcState[pl] = Object.assign({}, vcState[pl], { [k]: v });
+    vcRestart = true;
+    if (vcReal) {
+      webFrame.executeJavaScript('(()=>{try{const S=window.Vencord.Settings.plugins;S[' + JSON.stringify(pl) + '][' + JSON.stringify(k) + ']=' + JSON.stringify(v) + ';return true}catch(e){return e.message}})()')
+        .then((r) => { if (r !== true) L('vencord: не удалось сохранить ' + pl + '.' + k + ': ' + r); }).catch(() => {});
+    } else {
+      try {
+        const st = ipcRenderer.sendSync('crystaldiscord:vc-settings-get') || {};
+        st.plugins = st.plugins || {}; st.plugins[pl] = Object.assign({}, st.plugins[pl], { [k]: v });
+        ipcRenderer.invoke('crystaldiscord:vc-settings-set', st).catch(() => {});
+      } catch {}
+      // запасной движок читает настройки из cfg.vencord
+      cfg.vencord = cfg.vencord || {}; cfg.vencord[pl] = Object.assign({}, cfg.vencord[pl], { [k]: v }); save();
+    }
   };
 
   function pluginItems() {
+    const vc = VC_PLUGINS.map(([id, ru, en, dru, den]) => ({
+      key: 'v:' + id, name: tx(ru, en), desc: tx(dru, den) + ' (' + id + ')', tag: 'Vencord', pop: false,
+      get: () => vcGet(id, 'enabled', false) === true, set: (v) => { vcSet(id, 'enabled', !!v); render(); },
+    }));
     const b = MODS.map((m) => ({
       key: 'b:' + m.id, name: m.name, desc: m.desc, tag: m.tag || 'Интерфейс', pop: !!m.pop,
       get: () => !!cfg.mods[m.id], set: (v) => { cfg.mods[m.id] = v; applyStyles(); save(); },
@@ -1753,7 +1670,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       key: 'p:' + p.file, name: p.name, desc: p.desc || p.file, tag: 'Свои', pop: false, own: true,
       get: () => !!cfg.plugins[p.file], set: (v) => { cfg.plugins[p.file] = v; save(); if (v) runPlugin(p); },
     }));
-    return [...b, ...f];
+    return [...vc, ...b, ...f];
   }
 
   function applyPluginSet(builtinIds, fileNames) {
@@ -1849,6 +1766,9 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     updateStats(); renderGrid();
     return [
       h('h2', {}, labelOf('plugins')),
+      h('div', { class: 'ec-note', style: 'margin:0 2px 10px' + (vcRestart ? ';color:#ffb86b' : '') }, vcRestart
+        ? tx('Перезапусти Discord, чтобы изменения плагинов Vencord вступили в силу.', 'Restart Discord to apply Vencord plugin changes.')
+        : tx('Плагины Vencord включаются и выключаются после перезапуска Discord. Остальные ~300 плагинов Vencord — в настройках Discord → Vencord → Plugins.', 'Vencord plugins turn on and off after restarting Discord. The other ~300 Vencord plugins are in Discord settings → Vencord → Plugins.')),
       h('div', { class: 'ec-stats' },
         h('div', { class: 'ec-stat-c g' }, h('small', {}, iconFor('power'), 'Включено'), nums.on, h('div', { class: 'ec-bar' }, bar)),
         h('div', { class: 'ec-stat-c' }, h('small', {}, iconFor('sleep'), 'Выключено'), nums.off),
@@ -1856,7 +1776,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       h('div', { class: 'ec-prof-h' }, h('span', {}, 'Профили'),
         h('span', {},
           h('button', { class: 'ec-link', onclick: () => { plugUi.form = !plugUi.form; render(); } }, 'Сохранить текущие как профиль'),
-          h('button', { class: 'ec-link', onclick: () => { plugUi.sets = !plugUi.sets; render(); } }, 'Стартовые наборы'))),
+          Object.keys(STARTER_SETS).length ? h('button', { class: 'ec-link', onclick: () => { plugUi.sets = !plugUi.sets; render(); } }, 'Стартовые наборы') : null)),
       h('div', { class: 'ec-note', style: 'margin:0 2px 6px' }, 'Сохрани включённые плагины как профиль, например «Игры» или «Работа», и переключайся между ними в один клик.'),
       Object.keys(profs).length ? chips : null,
       ...extra,
@@ -1874,9 +1794,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
 
   function tabOpt() {
     // Оптимизация из Vencord: NoTrack, NoTypingAnimation, ConsoleJanitor, BetterSettings. Настройки применяются после перезапуска Discord.
-    const V = cfg.vencord || (cfg.vencord = {});
-    const get = (pl, k, def) => { const o = V[pl] || {}; return o[k] === undefined ? def : o[k]; };
-    const set = (pl, k, v) => { V[pl] = Object.assign({}, V[pl], { [k]: v }); save(); restartNote.style.display = ''; };
+    const get = (pl, k, def) => vcGet(pl, k, def);
+    const set = (pl, k, v) => { vcSet(pl, k, v); restartNote.style.display = ''; };
     const restartNote = h('div', { class: 'ec-note', style: 'display:none;color:#ffb86b' }, tx('Изменения вступят в силу после перезапуска Discord.', 'Changes take effect after restarting Discord.'));
     const st = window.__crystalVCState || null;
     const status = (pl) => {
@@ -1894,6 +1813,9 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       h('h2', {}, labelOf('opt')),
       h('p', { class: 'ec-sub' }, tx('Оригинальная оптимизация из Vencord. Плагины меняют код Discord при запуске, поэтому любые изменения здесь вступают в силу после перезапуска Discord.',
         'Original optimization from Vencord. The plugins change Discord’s code at startup, so any change here takes effect after restarting Discord.')),
+      h('div', { class: 'ec-note' }, vcReal
+        ? tx('Работает настоящий Vencord (официальная сборка). Все его плагины — в настройках Discord → Vencord → Plugins.', 'Real Vencord is running (official build). All its plugins are in Discord settings → Vencord → Plugins.')
+        : tx('Сборка Vencord ещё скачивается или недоступна — пока работает перенесённая версия этих четырёх плагинов. Перезапусти Discord через минуту.', 'The Vencord build is still downloading or unavailable — a ported version of these four plugins is running for now. Restart Discord in a minute.')),
       ...plugin('NoTrack', 'NoTrack', tx('Отключает слежку Discord (аналитику), метрики и отчёты об ошибках Sentry. В Vencord этот плагин обязательный.', 'Disables Discord’s tracking (analytics), metrics and Sentry crash reporting. Required in Vencord.'), true),
       opt('NoTrack', 'disableAnalytics', true, tx('Блокировать аналитику Discord', 'Block Discord’s tracking analytics'), tx('Перестаёт отправлять события в Discord.', 'Stops sending tracking events to Discord.')),
       row(tx('Оставить события для значков', 'Still send badge events'), tx('События, нужные для значков «Время игры» и «Стриминг», всё равно отправляются (как в Vencord по умолчанию).', 'Events needed for the “Play time” and “Streaming” badges are still sent (Vencord default).'), h('b', {}, tx('всегда', 'always'))),
@@ -1994,7 +1916,6 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
         try { cfg.pluginData = cfg.pluginData || {}; cfg.pluginData.RealCosmetics = Object.assign({}, cfg.pluginData.RealCosmetics, { vipBadges: !!v }); } catch {}
         webFrame.executeJavaScript('window.__crystalRC&&window.__crystalRC.setBadges(' + (v ? 'true' : 'false') + ')').catch(() => {});
       }),
-      quick('compact', 'Компактный чат', () => !!cfg.mods.compactChat, (v) => { cfg.mods.compactChat = v; applyStyles(); save(); }),
       quick('game', isVip ? 'Активность «Играет в CrystalDiscord» · VIP' : 'Активность «Играет в CrystalDiscord» · выключить можно с VIP',
         () => (isVip ? cfg.rpc !== false : true),
         (v) => {

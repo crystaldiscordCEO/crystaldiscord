@@ -1,12 +1,12 @@
 {
-  "version": "1.20.2",
-  "notes": "Значок Owner есть только у владельца мода и не выключается, переключатель скрывает только VIP. Оптимизация Vencord надёжнее находит код Discord.",
+  "version": "1.21.0",
+  "notes": "Подключён настоящий Vencord (официальная сборка): плагины «Прочитать всё», ShowHiddenChannels, MessageLogger, ViewRaw, NoBlockedMessages и FakeNitro. 40 старых встроенных плагинов удалены. После обновления перезапусти Discord, подожди минуту и перезапусти ещё раз — Vencord скачается в первый раз.",
   "files": {
     "loader.js": {
-      "sha256": "0bc1afba1a3ddd42d8ef1bb23afe61d9a3d3bcadfdf6f8844cdc83a9a9219163"
+      "sha256": "d71146b4717799207a97386262516211c71e5cbd0de4c573ab750a52ca48df61"
     },
     "preload.js": {
-      "sha256": "a6c5e56f0f95dd9b334c5facf3d87190ac50cb2bf38481e6022ca9cedcba351d"
+      "sha256": "568051196c241000e2934d3f7765869d29cbb368f71341ad02288ef84d47f8c2"
     }
   }
 }

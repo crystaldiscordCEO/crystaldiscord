@@ -38,6 +38,89 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     catch { v = VENCORD_DEFAULT; }
     e.returnValue = v;
   });
+  // ---------- Настоящий Vencord (официальная сборка с GitHub) ----------
+  // Vencord: © Vendicated and contributors, GPL-3.0, https://github.com/Vendicated/Vencord
+  // Мод скачивает renderer.js и renderer.css из выпуска devbuild, хранит их в %APPDATA%\CrystalDiscord\vencord
+  // и подключает к Discord (см. preload.js). Настройки Vencord лежат в vencord\settings.json.
+  const VC_DIR = path.join(DIR, 'vencord');
+  const VC_BASE = 'https://github.com/Vendicated/Vencord/releases/download/devbuild/';
+  const VC_JS = path.join(VC_DIR, 'renderer.js');
+  const VC_CSS = path.join(VC_DIR, 'renderer.css');
+  const VC_SETTINGS = path.join(VC_DIR, 'settings.json');
+  const VC_QUICKCSS = path.join(VC_DIR, 'quickCss.css');
+  const VC_META = path.join(VC_DIR, 'meta.json');
+  // Плагины, которые CrystalDiscord включает при первом запуске
+  const VC_START_PLUGINS = ['NoTrack', 'NoTypingAnimation', 'ConsoleJanitor', 'BetterSettings',
+    'ReadAllNotificationsButton', 'ShowHiddenChannels', 'MessageLogger', 'ViewRaw', 'NoBlockedMessages', 'FakeNitro'];
+  try { fs.mkdirSync(VC_DIR, { recursive: true }); } catch {}
+  const vcRead = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
+  const vcWrite = (f, data) => { const tmp = f + '.tmp'; fs.writeFileSync(tmp, data); fs.renameSync(tmp, f); };
+  function vcSettings() {
+    let st = null;
+    try { st = JSON.parse(vcRead(VC_SETTINGS) || 'null'); } catch {}
+    if (!st || typeof st !== 'object') {
+      // первый запуск: переносим выбор из старого раздела «Оптимизация»
+      const old = readCfg().vencord || {};
+      st = { autoUpdate: false, autoUpdateNotification: false, notifyAboutUpdates: false, plugins: {} };
+      for (const n of VC_START_PLUGINS) st.plugins[n] = { enabled: old[n] && old[n].enabled === false ? false : true };
+      try { vcWrite(VC_SETTINGS, JSON.stringify(st, null, 4)); } catch {}
+    }
+    return st;
+  }
+  let vcBusy = null;
+  function vcDownload(reason) {
+    if (vcBusy) return vcBusy;
+    vcBusy = (async () => {
+      try {
+        const got = {};
+        for (const f of ['renderer.js', 'renderer.css']) {
+          const res = await net.fetch(VC_BASE + f, { signal: AbortSignal.timeout(60000) });
+          if (!res.ok) throw new Error(f + ': HTTP ' + res.status);
+          got[f] = await res.text();
+        }
+        if (got['renderer.js'].length < 100000 || !/Vencord/.test(got['renderer.js'])) throw new Error('файл не похож на сборку Vencord');
+        const changed = vcRead(VC_JS) !== got['renderer.js'];
+        vcWrite(VC_JS, got['renderer.js']); vcWrite(VC_CSS, got['renderer.css']);
+        vcWrite(VC_META, JSON.stringify({ at: new Date().toISOString(), bytes: got['renderer.js'].length }));
+        log('vencord: ' + (changed ? 'скачана новая сборка' : 'сборка не изменилась') + ' (' + reason + '), ' + got['renderer.js'].length + ' байт');
+        return true;
+      } catch (e) { log('vencord: не удалось скачать (' + reason + '): ' + (e && e.message)); return false; }
+      finally { vcBusy = null; }
+    })();
+    return vcBusy;
+  }
+  const vcStart = () => {
+    let meta = {}; try { meta = JSON.parse(vcRead(VC_META) || '{}'); } catch {}
+    const age = meta.at ? Date.now() - Date.parse(meta.at) : Infinity;
+    if (!fs.existsSync(VC_JS)) vcDownload('первая загрузка');
+    else if (age > 24 * 3600 * 1000) vcDownload('ежедневное обновление');
+    setInterval(() => vcDownload('ежедневное обновление'), 24 * 3600 * 1000).unref();
+  };
+  if (app.isReady()) vcStart(); else app.whenReady().then(vcStart);
+
+  // Запуск: preload синхронно забирает код Vencord и настройки, чтобы успеть до загрузки Discord
+  ipcMain.on('crystaldiscord:vc-boot', (e) => {
+    try {
+      if (!trusted(e) || readCfg().vencordOff) { e.returnValue = null; return; }
+      const js = vcRead(VC_JS);
+      e.returnValue = js ? { js, settings: vcSettings() } : null;
+    } catch { e.returnValue = null; }
+  });
+  ipcMain.on('crystaldiscord:vc-settings-get', (e) => { try { e.returnValue = trusted(e) ? vcSettings() : {}; } catch { e.returnValue = {}; } });
+  ipcMain.handle('crystaldiscord:vc-settings-set', guard((_e, st) => { if (st && typeof st === 'object') vcWrite(VC_SETTINGS, JSON.stringify(st, null, 4)); }));
+  ipcMain.handle('crystaldiscord:vc-css', guard(() => vcRead(VC_CSS) || ''));
+  ipcMain.handle('crystaldiscord:vc-quickcss-get', guard(() => vcRead(VC_QUICKCSS) || ''));
+  ipcMain.handle('crystaldiscord:vc-quickcss-set', guard((_e, css) => { vcWrite(VC_QUICKCSS, String(css || '')); }));
+  ipcMain.handle('crystaldiscord:vc-open-external', guard((_e, url) => {
+    try { const u = new URL(String(url)); if (u.protocol === 'https:' || u.protocol === 'http:') return shell.openExternal(u.href); } catch {}
+  }));
+  ipcMain.handle('crystaldiscord:vc-open-folder', guard(() => shell.openPath(VC_DIR)));
+  ipcMain.handle('crystaldiscord:vc-status', guard(() => {
+    let meta = {}; try { meta = JSON.parse(vcRead(VC_META) || '{}'); } catch {}
+    return { installed: fs.existsSync(VC_JS), at: meta.at || null, bytes: meta.bytes || 0, off: !!readCfg().vencordOff };
+  }));
+  ipcMain.handle('crystaldiscord:vc-update-now', guard(() => vcDownload('по кнопке')));
+
   ipcMain.handle('crystaldiscord:get-config', guard(() => {
     try { return JSON.parse(fs.readFileSync(CFG, 'utf8')); } catch { return {}; }
   }));
