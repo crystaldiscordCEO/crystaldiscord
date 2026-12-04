@@ -1,12 +1,12 @@
 {
-  "version": "1.14.0",
-  "notes": "Свои аватары и баннеры (в том числе анимированные GIF) во вкладке «Профиль».",
+  "version": "1.15.0",
+  "notes": "Стиль ника как в Nitro: шрифт, эффект и цвет во вкладке «Профиль».",
   "files": {
     "loader.js": {
       "sha256": "53b39bfc6214dc455078318d3e370b1f1d0b0c4cf65eea5ea2b64812f6da0fc1"
     },
     "preload.js": {
-      "sha256": "5f101ba9388ddf6f4fe58cbd27a41d2d77fcef0781373c84ecb61e798b1bc3ce"
+      "sha256": "87e2c9260a03e535b904e133610c718ee4d1794fef624536feac537dffddd93e"
     }
   }
 }

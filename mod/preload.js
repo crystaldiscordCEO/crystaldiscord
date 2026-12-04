@@ -7,7 +7,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
   try { ipcRenderer.send('crystaldiscord:log', 'preload running on ' + location.hostname); } catch {}
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.14.0';
+  const VERSION = '1.15.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -3015,6 +3015,15 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
 .pf-form textarea.ec-in{min-height:90px;resize:vertical;font:13px/1.4 system-ui}
 .pf-hint{font:12px system-ui;color:#8c8ca3;margin-top:4px}
 .pf-count{float:right;font-weight:500;color:#8c8ca3}
+.pf-ns{margin-top:16px;padding:14px;border-radius:10px;background:#0d0d11;border:1px solid #ffffff12}
+.pf-ns .ec-sec{margin-top:0}
+.pf-l{display:block;font:700 12px system-ui;color:#c9c9d6;margin:12px 0 6px}
+.pf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pf-chip{padding:7px 11px;border-radius:8px;border:1px solid #ffffff1a;background:#16161c;color:#e6e6ef;font-size:14px;cursor:pointer}
+.pf-chip:hover{border-color:#ffffff40}.pf-chip.on{border-color:#e0115f;background:#e0115f26;color:#fff}
+.pf-colors{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pf-sw{width:30px;height:30px;border-radius:50%;border:2px solid #ffffff26;cursor:pointer;padding:0}
+.pf-sw:hover{border-color:#fff}
 `;
     if (CD.addStyle) CD.addStyle('real-cosmetics-profile', PF_CSS);
 
@@ -3047,6 +3056,79 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       return box;
     }
 
+    // Стиль ника как в Nitro: шрифты и эффекты берём из самого Discord (их номера меняются от версии к версии)
+    let nsEnums = null;
+    function nameStyleEnums() {
+      if (nsEnums && (nsEnums.fonts.length || nsEnums.tries > 5)) return nsEnums;
+      const out = { fonts: [], effects: [], tries: (nsEnums ? nsEnums.tries : 0) + 1 };
+      const pick = (o, need) => {
+        if (!o || typeof o !== 'object' || !need.every((k) => typeof o[k] === 'number')) return null;
+        return Object.keys(o).filter((k) => /^[A-Z][A-Z0-9_]+$/.test(k) && typeof o[k] === 'number').map((k) => [k, o[k]]);
+      };
+      try {
+        for (const [needF, needE, term] of [[['BANGERS', 'CHERRY_BOMB'], ['GRADIENT', 'NEON'], 'CHERRY_BOMB'], [null, ['GRADIENT', 'NEON'], 'NEON']]) {
+          for (const [r, id] of modulesWith(term).slice(0, 40)) {
+            let ex; try { ex = r(id); } catch { continue; }
+            for (const v of exportValues(ex)) {
+              if (needF && !out.fonts.length) { const f = pick(v, needF); if (f) out.fonts = f; }
+              if (!out.effects.length) { const e = pick(v, needE); if (e) out.effects = e; }
+            }
+            if ((out.fonts.length || !needF) && out.effects.length) break;
+          }
+          if (out.effects.length) break;
+        }
+      } catch (e) { log('стиль ника: поиск', e); }
+      nsEnums = out;
+      return out;
+    }
+    const nice = (k) => k.toLowerCase().split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+    const EFFECT_RU = { SOLID: 'Сплошной', GRADIENT: 'Градиент', NEON: 'Неон', TOON: 'Мульт', POP: 'Поп', GLOW: 'Свечение' };
+    const toHex = (n) => '#' + (Number(n) >>> 0 & 0xffffff).toString(16).padStart(6, '0');
+    const fromHex = (h) => parseInt(String(h).slice(1), 16) >>> 0;
+    function nameCss(ns, nameEl) {
+      if (!ns || !nameEl) return;
+      const E = nameStyleEnums();
+      const font = (E.fonts.find(([, v]) => v === ns.fontId) || [])[0];
+      const eff = (E.effects.find(([, v]) => v === ns.effectId) || [])[0] || '';
+      if (font && !/DEFAULT|GG_SANS/.test(font)) nameEl.style.fontFamily = '"' + nice(font) + '","gg sans",sans-serif';
+      const c = (ns.colors || []).map(toHex);
+      if (c.length > 1 && eff !== 'SOLID') { nameEl.style.background = 'linear-gradient(90deg,' + c[0] + ',' + c[1] + ')'; nameEl.style.webkitBackgroundClip = 'text'; nameEl.style.color = 'transparent'; }
+      else if (c[0]) nameEl.style.color = c[0];
+      if (eff === 'NEON' || eff === 'GLOW') nameEl.style.textShadow = '0 0 6px ' + (c[0] || '#fff') + ',0 0 14px ' + (c[0] || '#fff');
+      if (eff === 'TOON') nameEl.style.webkitTextStroke = '1px #000';
+      if (eff === 'POP') nameEl.style.textShadow = '2px 2px 0 ' + (c[1] || '#000');
+    }
+    function nameStyleBox(me) {
+      const E = nameStyleEnums();
+      const ns = Object.assign({ fontId: null, effectId: null, colors: [] }, me.nameStyle || {});
+      const set = (patch) => {
+        const n = Object.assign({}, ns, patch);
+        if (n.fontId == null && E.fonts.length) n.fontId = (E.fonts.find(([k]) => /DEFAULT|GG_SANS/.test(k)) || E.fonts[0])[1];
+        if (n.effectId == null && E.effects.length) n.effectId = (E.effects.find(([k]) => k === 'SOLID') || E.effects[0])[1];
+        if (!n.colors || !n.colors.length) n.colors = [0xffffff];
+        setMe({ nameStyle: n });
+      };
+      if (!E.fonts.length && !E.effects.length) return el('div', { class: 'pf-ns' }, el('div', { class: 'ec-sec' }, 'Стиль ника'), el('div', { class: 'pf-hint' }, 'Discord ещё загружается или в этой версии нет стилей ника. Открой вкладку чуть позже.'));
+      const chips = (list, key, label) => el('div', { class: 'pf-chips' }, list.map(([k, v]) =>
+        el('button', { class: 'pf-chip' + (ns[key] === v ? ' on' : ''), onclick: () => set({ [key]: v }), style: key === 'fontId' && !/DEFAULT|GG_SANS/.test(k) ? 'font-family:"' + nice(k) + '",sans-serif' : '' }, label(k))));
+      const effName = (E.effects.find(([, v]) => v === ns.effectId) || [])[0] || 'SOLID';
+      const two = effName !== 'SOLID';
+      const c1 = el('input', { class: 'ec-color', type: 'color' }); c1.value = toHex(ns.colors[0] != null ? ns.colors[0] : 0xffffff);
+      const c2 = el('input', { class: 'ec-color', type: 'color' }); c2.value = toHex(ns.colors[1] != null ? ns.colors[1] : 0xe0115f);
+      const upd = () => set({ colors: two ? [fromHex(c1.value), fromHex(c2.value)] : [fromHex(c1.value)] });
+      c1.addEventListener('change', upd); c2.addEventListener('change', upd);
+      const presets = [['#ffffff', '#e0115f'], ['#ff4d7d', '#ffd166'], ['#7b9bff', '#c5a8ee'], ['#3ddc97', '#7b9bff'], ['#ffb84d', '#ff4d4d'], ['#f2f2f2', '#8c8ca3']];
+      return el('div', { class: 'pf-ns' },
+        el('div', { class: 'ec-sec' }, 'Стиль ника'),
+        el('div', { class: 'pf-hint' }, 'Как стили имени в Nitro: шрифт, эффект и цвет. Видят все пользователи CrystalDiscord.'),
+        E.fonts.length ? [el('label', { class: 'pf-l' }, 'Шрифт'), chips(E.fonts, 'fontId', (k) => (/DEFAULT|GG_SANS/.test(k) ? 'Обычный' : nice(k)))] : null,
+        E.effects.length ? [el('label', { class: 'pf-l' }, 'Эффект'), chips(E.effects, 'effectId', (k) => EFFECT_RU[k] || nice(k))] : null,
+        el('label', { class: 'pf-l' }, two ? 'Цвета (градиент)' : 'Цвет ника'),
+        el('div', { class: 'pf-colors' }, c1, two ? c2 : null,
+          presets.map(([a, b]) => el('button', { class: 'pf-sw', title: 'Готовый цвет', style: 'background:' + (two ? 'linear-gradient(90deg,' + a + ',' + b + ')' : a), onclick: () => set({ colors: two ? [fromHex(a), fromHex(b)] : [fromHex(a)] }) }))),
+        el('div', { style: 'margin-top:10px' }, me.nameStyle ? btn('Убрать стиль ника', () => setMe({ nameStyle: null }), true) : null));
+    }
+
     function renderProfile() {
       if (!pfHost || !pfHost.isConnected) return;
       const me = S.me;
@@ -3072,7 +3154,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
             el('div', { class: 'st' })),
           badges.length ? el('div', { class: 'pf-badges' }, badges.map((b) => el('img', { src: BADGE_IMG.get(b.icon) || b.simple_icon_url || badgeUrl(b.icon), title: b.description || '' }))) : null),
         el('div', { class: 'pf-body' },
-          el('div', { class: 'pf-name' }, display),
+          (() => { const n = el('div', { class: 'pf-name' }, display); if (S.enabled && me.nameStyle) nameCss(me.nameStyle, n); return n; })(),
           el('div', { class: 'pf-user' }, u.username),
           (rpcWanted || !isVip) ? [el('div', { class: 'pf-hr' }), el('div', { class: 'pf-h' }, 'Играет'),
             el('div', { class: 'pf-act' }, el('i', {}), el('div', {}, el('b', {}, 'CrystalDiscord'), el('span', {}, 'Мод для Discord'), el('span', {}, 'Версия ' + (CD.version || ''))))] : null,
@@ -3145,7 +3227,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
           btn('Сохранить', saveAll),
           btn('Вернуть как в Discord', () => { S.localUsername = ''; persist(); setMe({ nick: null, bio: null }); }, true)));
       pfHost.replaceChildren(
-        el('div', { class: 'pf-wrap' }, card,
+        el('div', { class: 'pf-wrap' }, el('div', {}, card, nameStyleBox(me)),
           el('div', { class: 'pf-side' }, el('div', { class: 'ec-sec' }, 'Табличка в списке участников'), row, form)));
       // эффект масштабируем под настоящую ширину карточки (слои Discord рассчитаны на свой размер холста)
       requestAnimationFrame(() => {
