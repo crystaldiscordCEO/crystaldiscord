@@ -6,6 +6,6 @@
 
 ## Скачать
 
-[CrystalDiscord-Setup.exe](https://github.com/kostastarzinskij-star/crystaldiscord/releases/latest/download/CrystalDiscord-Setup.exe) — последняя версия.
+[CrystalDiscord-Setup.exe](https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe) — версия 1.12.0.
 
 Модификации клиента нарушают условия использования Discord, ставь мод на свой риск. Проект не связан с Discord Inc.
