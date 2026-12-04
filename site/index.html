@@ -54,7 +54,7 @@ nav .links a:hover{color:var(--ink)}
 <nav>
   <div class="wrap">
     <a class="logo" href="#top"><svg viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#e0115f"/><polygon points="14,1 26,9 14,13" fill="#ff7aa3"/><polygon points="14,13 22,29 6,29" fill="#9b0b40"/><polygon points="2,9 14,13 6,29" fill="#c40e52"/></svg>CrystalDiscord</a>
-    <div class="links"><a href="#features">Возможности</a><a href="#install">Установка</a><a href="#faq">Вопросы</a><a href="#download">Скачать</a></div>
+    <div class="links"><a href="#features">Возможности</a><a href="#vip">VIP</a><a href="#install">Установка</a><a href="#faq">Вопросы</a><a href="#download">Скачать</a></div>
     <div class="acct" id="acct"><button class="btn alt" type="button" data-open="login">Войти</button><button class="btn main" type="button" data-open="signup">Регистрация</button></div>
   </div>
 </nav>
@@ -137,7 +137,7 @@ nav .links a:hover{color:var(--ink)}
           <div><dt>Discord ID</dt><dd id="cabDiscord">Не привязан</dd></div>
           <div><dt>Аккаунт создан</dt><dd id="cabSince">—</dd></div>
         </dl>
-        <div class="vip"><svg width="40" height="40" viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#fff" opacity=".9"/><polygon points="14,13 22,29 6,29" fill="#ffd0de"/></svg><div><b>VIP: скоро</b><p>Подписка VIP появится здесь. Аккаунт уже готов — VIP привяжется к твоему Discord ID.</p></div></div>
+        <div class="vip"><svg width="40" height="40" viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#fff" opacity=".9"/><polygon points="14,13 22,29 6,29" fill="#ffd0de"/></svg><div><b>VIP за $0.99</b><p>Выключение активности, эксклюзивный значок VIP и свои значки. VIP привязывается к твоему Discord ID.</p><a class="btn alt" href="#vip" style="margin-top:10px;min-height:38px;background:#fff;color:#9b0b40;border:0">Подробнее и купить</a></div></div>
         <div class="acts"><button class="btn alt" type="button" id="cabLink" hidden>Привязать Discord</button><button class="btn alt" type="button" id="cabOut">Выйти</button></div>
         <div class="msg" id="cabMsg" role="status"></div>
       </div>
@@ -231,6 +231,76 @@ nav .links a:hover{color:var(--ink)}
     <div class="feats" id="feats"></div>
   </div>
 </section>
+
+<style>
+#vip{background:radial-gradient(90% 120% at 100% 0%,light-dark(#ffd0de,#3a0a22) 0%,var(--bg) 62%)}
+#vip .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,48px);align-items:start}
+#vip h2{font-size:clamp(32px,4vw,48px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#vip .lead{color:var(--mute);max-width:36em;margin:14px 0 26px}
+.perks{display:grid;gap:12px}
+.perk{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.perk .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:light-dark(#ffe0ea,#2a0b1c)}
+.perk h3{font-size:20px;margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.perk p{margin:0;color:var(--mute);font-size:15.5px}
+.soon{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--bg2);color:var(--ruby2);border:1px solid var(--line)}
+.vbadge{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:linear-gradient(#1a0610,#1a0610) padding-box,conic-gradient(from 200deg,#e0115f,#ff7aa3,#ffe0ea,#ff7aa3,#e0115f) border-box;box-shadow:0 0 10px #e0115f80;color:#fff;font:800 11px/1 "Barlow",system-ui,sans-serif;letter-spacing:.3px;text-shadow:0 0 4px #ff7aa3}
+.buy{position:sticky;top:92px;background:linear-gradient(160deg,#7a0832,#e0115f 70%,#ff5c8a);color:#fff;border-radius:20px;padding:26px;box-shadow:0 30px 60px -30px #e0115f}
+.buy .price{font-size:58px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.buy .term{color:#ffe3ec;font-weight:600;margin:6px 0 18px}
+.buy ol{margin:0 0 20px;padding-left:20px;display:grid;gap:8px;color:#fff}
+.buy ol li::marker{font-weight:800}
+.buy .btn{width:100%;justify-content:center;font-family:inherit;cursor:pointer;border:0}
+.buy .btn.main{background:#fff;color:#9b0b40;box-shadow:none}
+.buy .btn.main:hover{background:#ffe3ec}
+.buy .btn[aria-disabled=true]{opacity:.65;cursor:not-allowed}
+.buy .fine{font-size:13px;color:#ffe3ec;margin:12px 0 0}
+.idrow{display:flex;gap:8px;align-items:center;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#0003;font-size:14px}
+.idrow code{background:#0004;color:#fff}
+.idrow button{margin-left:auto;border:1px solid #ffffff80;background:none;color:#fff;border-radius:8px;padding:4px 10px;font:600 13px "Barlow",system-ui;cursor:pointer}
+@media(max-width:900px){#vip .wrap{grid-template-columns:1fr}.buy{position:static}}
+</style>
+<section class="band" id="vip" aria-labelledby="vipTitle">
+  <div class="wrap">
+    <div>
+      <h2 id="vipTitle">CrystalDiscord VIP <span class="vbadge" aria-hidden="true">VIP</span></h2>
+      <p class="lead">Мод бесплатный и останется бесплатным. VIP — небольшая поддержка проекта, а взамен несколько приятных бонусов.</p>
+      <div class="perks">
+        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 0 10h-1.5l-2-2h-3l-2 2H7A5 5 0 0 1 7 7zm1 3v2H6v2h2v2h2v-2h2v-2h-2v-2zm8.5 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" fill="#e0115f"/><path d="M3 3l18 18" stroke="#e0115f" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+          <div><h3>Выключить «Играет в CrystalDiscord»</h3><p>Пока мод включён, у всех в профиле видна активность «Играет в CrystalDiscord». С VIP её можно выключить одним переключателем в меню мода.</p></div></div>
+        <div class="perk"><div class="ic"><span class="vbadge" aria-hidden="true">VIP</span></div>
+          <div><h3>Эксклюзивный значок VIP</h3><p>Круглый значок VIP рядом с твоим ником: в чате, в списке участников, в личных сообщениях и в профиле. Его видят все, у кого стоит CrystalDiscord.</p></div></div>
+        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 15.6 6.6 18.5l1.2-6L3.3 8.3l6.1-.7z" fill="none" stroke="#e0115f" stroke-width="2" stroke-linejoin="round"/><path d="M19 15v6M16 18h6" stroke="#e0115f" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+          <div><h3>Свои значки <span class="soon">скоро</span></h3><p>Создавай собственные значки со своей картинкой и подписью и показывай их рядом с ником всем пользователям мода.</p></div></div>
+      </div>
+    </div>
+    <aside class="buy" aria-label="Купить VIP">
+      <div class="price">$0.99</div>
+      <div class="term">один раз · навсегда</div>
+      <div class="idrow" id="vipIdRow" hidden><span>Твой Discord ID: <code id="vipId"></code></span><button type="button" id="vipCopy">Копировать</button></div>
+      <ol>
+        <li>Узнай свой Discord ID: войди на сайт через Discord или в Discord включи «Режим разработчика» и нажми правой кнопкой на себя → «Копировать ID».</li>
+        <li>Оплати $0.99 по кнопке ниже и в комментарии к оплате укажи свой Discord ID.</li>
+        <li>VIP включится в течение 24 часов. Перезапусти Discord — значок появится сам.</li>
+      </ol>
+      <a class="btn main" id="vipBuy" href="#vip" target="_blank" rel="noopener">Купить VIP за $0.99</a>
+      <p class="fine" id="vipFine">Оплата проходит на сайте платёжного сервиса: данные карты CrystalDiscord не видит.</p>
+    </aside>
+  </div>
+</section>
+<script>
+{
+  // Ссылка на страницу оплаты VIP ($0.99). Пока пусто — кнопка показывает «Оплата скоро».
+  const PAY_URL = '';
+  const b = document.getElementById('vipBuy');
+  if (/^https:\/\//.test(PAY_URL)) b.href = PAY_URL;
+  else { b.textContent = 'Оплата скоро'; b.setAttribute('aria-disabled', 'true'); b.removeAttribute('target'); b.addEventListener('click', (e) => e.preventDefault()); document.getElementById('vipFine').textContent = 'Кнопка оплаты появится здесь в ближайшее время.'; }
+  window.__vipPayUrl = /^https:\/\//.test(PAY_URL) ? PAY_URL : '';
+  document.getElementById('vipCopy').onclick = async (e) => {
+    try { await navigator.clipboard.writeText(document.getElementById('vipId').textContent); e.target.textContent = 'Скопировано'; } catch { e.target.textContent = 'Не вышло'; }
+    setTimeout(() => { e.target.textContent = 'Копировать'; }, 1500);
+  };
+}
+</script>
 
 <style>
 #install{background:var(--bg2)}
@@ -333,6 +403,7 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
     ['Это безопасно для аккаунта?', 'Мод меняет только то, что видно в твоём клиенте, и не трогает твой токен. Но любые модификации клиента нарушают условия использования Discord, поэтому ставь мод на свой риск.'],
     ['Кто видит мою косметику?', 'Ты и все, у кого стоит CrystalDiscord, даже если вы не друзья. В обычном Discord у тебя остаётся настоящий профиль. На аккаунте ничего не покупается и не меняется.'],
     ['Почему в профиле «Играет в CrystalDiscord»?', 'Пока мод включён, в профиле показывается эта активность. Выключить её могут пользователи с VIP.'],
+    ['Как получить VIP?', 'Оплати $0.99 в разделе «VIP» и укажи в комментарии свой Discord ID. VIP включится в течение 24 часов, после этого перезапусти Discord. Покупка разовая, VIP остаётся навсегда.'],
     ['Что мод отправляет на сервер?', 'Только твой ID Discord и выбранную косметику, имя и «Обо мне», чтобы их видели другие пользователи мода. Пароль и токен мод не трогает.'],
     ['Мод пропал после обновления Discord', 'Это нормально: Discord пересоздаёт свои файлы при каждом обновлении. Запусти установщик ещё раз. Настройки сохранятся.'],
     ['Что-то сломалось во внешнем виде', 'Выключи тему или свой CSS в разделе «Темы». Если не помогло, отключи недавно включённые плагины.'],
@@ -405,6 +476,7 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
     $('cabVia').textContent = prov.join(', ') || '—';
     const did = discordOf(user);
     $('cabDiscord').textContent = did || 'Не привязан';
+    if (did) { $('vipId').textContent = did; $('vipIdRow').hidden = false; }
     $('cabLink').hidden = !!did;
     $('cabSince').textContent = user.created_at ? new Date(user.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
     if (onCab) $('cabinet').scrollIntoView({ block: 'start' });
