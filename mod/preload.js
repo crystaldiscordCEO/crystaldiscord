@@ -456,7 +456,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
   }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.21.0';
+  const VERSION = '1.22.0';
   const CRYSTAL_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD4AAAA4CAYAAAClmEtZAAAK9UlEQVR42t1aa2wcVxX+7p3H2rtrO7HdOnWa2q0d0gehVNBHALFTVUhAKRJSeQh+RLRQgWgFiBYaFslrQC1SG0VqQeVPFaUIobZAKmhEkSDe1DQVSOBUTZq0cZK6ceJHbCe2d7y787iHHzs7O6992K0Ttzc/4pk7r3O/75zznXNXwhoaw+nHsx85Od/798Uz2dV+F187Ru+kK/quSfVt/fDAxXiftFaQ7pbivRs+thXJ5jjUof+xg2I++4FGfDi9S+sweKrrjm0AgK7OTmy5fvVRXwNUF0ObFsl35tqeq7EdXZnVfKt8qdFeP7cEe7oA/tRfIV3WhjeOv4W8Po/+5lYgP/XBRFwtmkMbzy6BbAE7X4QwLdij45h57Q2s57GBDyTVh9OPZ/vGl/wnCVgQBgBgHVewo7lv2XQnosyaovpwepcGCM35PK1rqpBSLIJwXZ0Aqvi6xBg6mDoAYLnGN3SPfDEMVovmUHLBgGoTEvNFJEWJaLZpVZASInTvZVIMO5r7Mo/mT2QaRFpz/s4CyDDGspcQcaFtnrGh2ASy7Ip3eQ0VFO2HBLQypSaCjsHBeJACMEREYIyxS+XjAyrjjtGeD7aF9+sd1AkwTc96ENqZggeUTVUNZ4xlHOMGARxwTh8AcHs1oy+K4Yn5YjQPvDT3+DYMMyQtk7Ja9z2MsQyAMrWztWi+6oYPp3dprVwJoR2M5AAgbPGu3+cY7/6/IsPJB8PK/Vst2iEfJg/aELUNXsFHDK4ojxOR5kRFEFGWiLSVG05au8FCEdt7TEQl3w4M27PuedvSlov6JRMww+ldWvuCnQrRXIhKYHMMrkYuqixCatW1uhMUNCIixpj2buRoTw4hNIPRvJZHkfPvokrWWqmgETnak4sWJqFo7rXLsmDbgbRH7xOtPpzememZsVLJIoVzty+oBWjuXGtbpWtsIYD3WZEy0G6UyBI03It2yLctq+oDm1fhM+X3uAgZ2jxbJWfXiOzVJKu9ah7+nmp1O9M/XkCSK5Fo+4MaKhLVsyhUNCMD3Jql+nD68WzPjJVqcYyOQtFH82A0d2hOBcOXxgiAWKs+Xs7XZb+OFClB3xaiYp1ngQwSbnGCtd5sLOdrn2FBmkf4s4u4Z67ICEUq3StAa9vwK46diwhkyxAt5fRl2QBnruGr6d+rk84E1aa5V7SUmUGITHNEpch+yQzftfHWusJf6rm8agsp6AJBmRo8XjM+vr73Kq1Wx5OvS1SM99Cc93eD93dH36PIUK/shNzZFqnX6VIbvjg8osmTc1Wro7cXZkKBjMdjSDz6LSR+fg+Sj96HxI5vgCea3NzNe7rQ9rsdaNn9MNqeH0Tiwa+EPQZUN8ANp3fSqhm+dGJ8qDh3HvFlhAP1218A79ngHiu3Xofm+79Urn7QtuPr4G1Jdz7+xU+h/Zf3gnHuQ5zq1AQtXMFwemddN0wn+rSGDV8cHtEWsyPZt/a/giabkGxQ5PF4DMqt1wEA5k+N44kfpXFwz3NQtt0AKdEM+YYed1GOvPwq0vd8F0defhVy6qOQr+/xNSAI1YNbC1cGtkgtAGo3StKJPi1G0lBDhi9mR7JMYIgxpGYPvwkOBouhsdq8u8P985tf/ipe3PsCbtY+DXNsEsqdt0C5sb9E5fkctNs15IWF627cCnNsErIzRw1UgN28GQDQvmDXbFKsIzXTCbU21Udu3p7JHRghxpACAP3UOGZOj8PTq66bs93T8zns/e9BjIyNIjM4iKeeeNI3f2zffswIA9lsFg9+/wd44Xs/a7gB0cKVgRZWYmCLQVXp/oCyKdPBlFQT4/hpcz9FGr6z48bMWG52YHTffndy+pURqAUTBEBCdF8ilL7OzvoOZ4SBR3b/FlPn52C8+G+Yr4365kfGRrFrz9OltO6ZC/YootAGAFkA8tR8JBv7lJYBCQwcLFTaukfdBse2jl4svnbMnTx6dgwK48vKq2KpCHNsErwtiWvlSgC7VkrCWlyCffQdAMDmT97iu+/zP74f1tF3fA0IAYIVfreLNgBMvv4GrNMTITbuaO7LtDnXEQhtTPZtQrqGx9s7NQBoGpuFefTt0ovfHHMf1FQtDgpRESbzeunU3n8BAB557DF0chWfufp63FFsLc0VDOSfeQlKzwY8/Lm7AQAPbfssrKf/BrLtugVRt1RBm/JF8PM6CsfHQ6mtg6kaB3MDZKwa4vGmphQAbGq7DMd//xfop8ahz865bSDGgAeUq0LL79Xh4kLJ8Hz2EBZ/+BvcddNtOPPnf+KPd30HsXM5V5sv7X4JuV/vxS9+ksbik3/Cw503oXjybAMNCNtH8/yhE2iWVczMTEE9Oe00Q0potzMl5S12GADJrmQAuRzyrxQqbL304XTuHA7v2Ysmm5xbSivUIquAGWrER/bV7FMTyO18HiREZZfEU7UtPbsfS8+iZoe1PGJcwnN33kvdUtw9Z56cgKXn0aSUIvbr/9iPLfd9TQOQ7WKxAclBWzhPskFIymoKhgfx9qaklmASLF2Hpeu4Qo5j8vUj4GCwqXQjrxLcRK3NAiGiGw6C6u6eCE9aU7mE/qv7UEab8kXoh0dh6zokZzETRRvW4VMDv2rbml3HFF9pW9YGMhi2o0tzDf+Eenno5b1qi2/1Gw1wLvWD7SUP2qLBDqpXsqonp2BPXQDN69D/cxRmLgdL1yEMA628hPrcWyfQCTnFPJJXUCk1CgAKGLqbk5pL9WlR1DYGXhpjkuvfZfm4HjK2o0vbg6ms7wMv6OAdrVVdgAyzwhequf1TVZ8bR0YxNzoRXRnKMmAYKJ6ZguIsfDlOCI8CZKXNyQriLGKLRmWSL9iUP6i8YpVJUTW/ExHIMPHQ/j9g6PRRLJhFEBHG8xew+82DeHnyeF3/bmSU/bycCsvfSh60K3bxlIt4LBGPjqEB3RxjPITYgpGvTntBYKqC2zb2Y9/xQ9h3/JBv/uau3io7tWGNnltcQGcsEXm9wrivji+jTQGXsUFQuVSJ6smiDSjV/awWAnp+qa6MvftDH0dHPImz46cxodhYF4sj1dGLa9ZVavXi9DT4hjbffVaDcSXGJBiOBvB3aAl24HlOgMvIJe0b/YuDMnXKCDTcBgr21Yhw+8YtsLv6oy8v//yD88g35Os0mb1uaTn4CiLXeAAoOh1cuRTgwHc092UkuXrJ6fVviwg5yxyIainRvA6RL4b3vKv01XwEMUrJ1Zydb6gBETI8Fqvp20HA8ralye2QIRiwZPuViUm2L6eWb47ax7KXCrBPTkRXay5rqhtjOcKpkQZE1IhLCiTOYQrLF8m9gPnkrBRLya1chSlsmMKvk01hR/p3pHqLiOZBw6vlbjLNSAETROmMpSNZ1Kv3BaUYJoQVQtuMWEZdWOCtXK7nrrCjq6SqQS1I81pKrUzzaqPQ4CZSC1fcBRMeqRoUXhYIBbIPcInLWiP+7R1l2Ve3Nl8mzd/NJkKypdW9t8wWK+JZBQicNwpZniMrVU8zR0RzrSraETSvZrit65EMW+lQmOTjRxDtAgRMEPZgKsObJGVZDw+mFkVSDkQ2xBuI5rWZtrJBNXzbAmHRKrmWHGcchhH+9aFt255c6B+tSiXAbW7fkAWQciVqYDNwOTSP2k2xPBVW1Hd6R4IrWBRmpG+X0QZoEADkeTM/mDejH7hAJuYQ/olGq6pmy4Znzx7LagDE9EzkM3ILC9HnheH+Nt3V3JKOtyksgeeMwsAEpEEpVxvtaWFgkmovzoJpZAHg/80OTCKMFZWiAAAAAElFTkSuQmCC';
 
   // ---------- Настройки ----------
@@ -1047,15 +1047,270 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
   }, true);
 
   // ---------- Плагины из папки ----------
+  // ---------- Запуск плагинов-файлов ----------
+  // Поддерживаются два формата:
+  //  1) плагины CrystalDiscord — обычный код с объектом CrystalDiscord (см. plugins/hello.js);
+  //  2) плагины BetterDiscord (*.plugin.js) — module.exports = class { start(){} stop(){} } и вызовы BdApi.
+  // Хост работает в основном мире страницы. BdApi здесь — упрощённая совместимая версия: стили, данные,
+  // уведомления, Patcher, поиск модулей webpack, React. Плагины, которым нужны библиотеки
+  // (ZeresPluginLibrary, BDFDB) или доступ к файлам, не запустятся — мод сообщит об этом.
+  function crystalPluginHost() {
+    if (window.__crystalPluginHost) return;
+    const CD = window.CrystalDiscord || {};
+    const running = {};
+
+    // --- webpack ---
+    const wreq = () => {
+      try { const V = window.Vencord; if (V && V.Webpack && V.Webpack.wreq && V.Webpack.wreq.c) return V.Webpack.wreq; } catch {}
+      const list = window.__crystalWreqs || [];
+      let best = null;
+      for (const r of list) if (r && r.c && (!best || Object.keys(r.c).length > Object.keys(best.c).length)) best = r;
+      return best;
+    };
+    const exportsOf = (m) => { const e = m && m.exports; return e; };
+    function getModule(filter, opts) {
+      const o = Object.assign({ first: true, defaultExport: true, searchExports: false }, opts || {});
+      const r = wreq(); if (!r) return o.first ? undefined : [];
+      const out = [];
+      for (const id in r.c) {
+        const ex = exportsOf(r.c[id]);
+        if (!ex || ex === window) continue;
+        const cands = [];
+        if (typeof ex === 'object' || typeof ex === 'function') {
+          cands.push(ex);
+          if (o.defaultExport && ex.default) cands.push(ex.default);
+          if (o.searchExports && typeof ex === 'object') for (const k in ex) { try { const v = ex[k]; if (v && v !== ex) cands.push(v); } catch {} }
+        }
+        for (const c of cands) {
+          let ok = false; try { ok = !!filter(c, r.c[id], id); } catch {}
+          if (ok) { if (o.first) return c; out.push(c); break; }
+        }
+      }
+      return o.first ? undefined : out;
+    }
+    const Filters = {
+      byKeys: (...keys) => (m) => m && keys.every((k) => { try { return k in Object(m); } catch { return false; } }),
+      byStrings: (...strs) => (m) => { try { const s = typeof m === 'function' ? Function.prototype.toString.call(m) : ''; return !!s && strs.every((x) => s.includes(x)); } catch { return false; } },
+      byStoreName: (name) => (m) => { try { return m && typeof m.getName === 'function' && m.getName() === name; } catch { return false; } },
+      byPrototypeKeys: (...keys) => (m) => { try { return m && m.prototype && keys.every((k) => k in m.prototype); } catch { return false; } },
+      combine: (...fs) => (m) => fs.every((f) => f(m)),
+    };
+    Filters.byProps = Filters.byKeys;
+    Filters.byPrototypeFields = Filters.byPrototypeKeys;
+    const lastArgOpts = (args) => (args.length && typeof args[args.length - 1] === 'object' && !Array.isArray(args[args.length - 1]) ? [args.slice(0, -1), args[args.length - 1]] : [args, {}]);
+    const Webpack = {
+      Filters,
+      getModule,
+      getModules: (f, o) => getModule(f, Object.assign({}, o, { first: false })),
+      getByKeys: (...a) => { const [k, o] = lastArgOpts(a); return getModule(Filters.byKeys(...k), o); },
+      getByStrings: (...a) => { const [k, o] = lastArgOpts(a); return getModule(Filters.byStrings(...k), Object.assign({ searchExports: true }, o)); },
+      getByPrototypeKeys: (...a) => { const [k, o] = lastArgOpts(a); return getModule(Filters.byPrototypeKeys(...k), o); },
+      getStore: (name) => getModule(Filters.byStoreName(name), { searchExports: true }),
+      getBulk: (...qs) => qs.map((q) => getModule(q.filter, q)),
+      waitForModule: (filter, opts) => new Promise((res) => {
+        let n = 0; const t = setInterval(() => { const m = getModule(filter, opts); if (m || ++n > 600) { clearInterval(t); res(m); } }, 100);
+      }),
+      get modules() { const r = wreq(); return r ? r.m : {}; },
+      get require() { return wreq(); },
+    };
+    Webpack.getByProps = Webpack.getByKeys;
+    Webpack.getAllByKeys = (...a) => { const [k, o] = lastArgOpts(a); return getModule(Filters.byKeys(...k), Object.assign({}, o, { first: false })); };
+
+    // --- Patcher ---
+    const patches = {};
+    function patch(caller, obj, method, cb, type) {
+      if (!obj || typeof obj[method] !== 'function') return () => {};
+      const orig = obj[method];
+      const rec = { caller, obj, method, orig };
+      const wrapped = function (...args) {
+        if (type === 'before') { try { cb(this, args); } catch (e) { console.error('[CrystalDiscord] Patcher', caller, e); } return orig.apply(this, args); }
+        if (type === 'instead') return cb(this, args, (...a) => orig.apply(this, a.length ? a : args));
+        const ret = orig.apply(this, args);
+        try { const r = cb(this, args, ret); return r === undefined ? ret : r; } catch (e) { console.error('[CrystalDiscord] Patcher', caller, e); return ret; }
+      };
+      Object.assign(wrapped, orig); try { wrapped.toString = () => orig.toString(); } catch {}
+      obj[method] = wrapped; rec.wrapped = wrapped;
+      (patches[caller] = patches[caller] || []).push(rec);
+      return () => { if (obj[method] === wrapped) obj[method] = orig; const l = patches[caller] || []; const i = l.indexOf(rec); if (i >= 0) l.splice(i, 1); };
+    }
+    const Patcher = {
+      before: (c, o, m, cb) => patch(c, o, m, cb, 'before'),
+      after: (c, o, m, cb) => patch(c, o, m, cb, 'after'),
+      instead: (c, o, m, cb) => patch(c, o, m, cb, 'instead'),
+      getPatchesByCaller: (c) => (patches[c] || []).slice(),
+      unpatchAll: (c) => { for (const p of (patches[c] || []).slice().reverse()) { if (p.obj[p.method] === p.wrapped) p.obj[p.method] = p.orig; } patches[c] = []; },
+    };
+
+    // --- DOM, данные, уведомления ---
+    const DOM = {
+      addStyle: (id, css) => { if (css === undefined) { css = id; id = 'anon'; } CD.addStyle && CD.addStyle('bd-' + id, css); },
+      removeStyle: (id) => { CD.removeStyle && CD.removeStyle('bd-' + id); },
+      createElement: (tag, props, ...kids) => { const el = document.createElement(tag); Object.assign(el, props || {}); el.append(...kids.flat().filter((k) => k != null)); return el; },
+      parseHTML: (html) => { const t = document.createElement('template'); t.innerHTML = String(html); return t.content.childNodes.length === 1 ? t.content.firstChild : t.content; },
+      onRemoved: (node, cb) => { const o = new MutationObserver(() => { if (!node.isConnected) { o.disconnect(); cb(); } }); o.observe(document.body, { childList: true, subtree: true }); return () => o.disconnect(); },
+    };
+    const Data = {
+      load: (name, key) => { try { const d = (CD.getData && CD.getData('bd:' + name)) || {}; return d[key]; } catch { return undefined; } },
+      save: (name, key, val) => { try { const d = (CD.getData && CD.getData('bd:' + name)) || {}; d[key] = val; CD.setData && CD.setData('bd:' + name, d); } catch (e) { console.error('[CrystalDiscord] Data.save', e); } },
+      delete: (name, key) => { try { const d = (CD.getData && CD.getData('bd:' + name)) || {}; delete d[key]; CD.setData && CD.setData('bd:' + name, d); } catch {} },
+    };
+    function showToast(text, opts) {
+      const t = (opts && opts.type) || '';
+      const el = document.createElement('div');
+      el.textContent = String(text);
+      el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100001;padding:9px 14px;border-radius:10px;font:600 13px system-ui;color:#fff;box-shadow:0 8px 24px #0008;max-width:70vw;'
+        + 'background:' + ({ error: '#c0392b', danger: '#c0392b', warning: '#b7791f', warn: '#b7791f', success: '#2f855a' }[t] || '#1e1f22');
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), (opts && opts.timeout) || 3500);
+    }
+    const UI = {
+      showToast,
+      alert: (title, content) => showToast((title ? title + ': ' : '') + (typeof content === 'string' ? content : '')),
+      showConfirmationModal: (title, content, o) => { const ok = window.confirm((title || '') + '\n\n' + (typeof content === 'string' ? content : '')); try { ok ? o && o.onConfirm && o.onConfirm() : o && o.onCancel && o.onCancel(); } catch {} },
+      showNotice: (content) => { showToast(typeof content === 'string' ? content : ''); return () => {}; },
+    };
+    const Utils = {
+      findInTree(tree, filter, { walkable = null, ignore = [] } = {}) {
+        const seen = new Set();
+        const walk = (n, d) => {
+          if (!n || typeof n !== 'object' || seen.has(n) || d > 100) return undefined;
+          seen.add(n);
+          try { if (filter(n)) return n; } catch {}
+          for (const k of walkable || Object.keys(n)) { if (ignore.includes(k)) continue; let v; try { v = n[k]; } catch { continue; } const r = walk(v, d + 1); if (r !== undefined) return r; }
+          return undefined;
+        };
+        return walk(tree, 0);
+      },
+      debounce: (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; },
+      escapeHTML: (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+      className: (...a) => a.flat().filter(Boolean).map((x) => (typeof x === 'object' ? Object.keys(x).filter((k) => x[k]).join(' ') : x)).join(' '),
+      extend: (t, ...s) => Object.assign(t, ...s),
+    };
+    const unsupported = (what) => () => { throw new Error(what + ' не поддерживается в CrystalDiscord'); };
+    const ContextMenu = { patch: () => () => {}, unpatch: () => {}, buildItem: () => null, buildMenu: () => null, buildMenuChildren: () => [], open: () => {}, close: () => {} };
+
+    function makeApi(name) {
+      const api = {
+        version: '1.13.0',
+        Webpack, Patcher: name ? {
+          before: (o, m, cb) => Patcher.before(name, o, m, cb), after: (o, m, cb) => Patcher.after(name, o, m, cb), instead: (o, m, cb) => Patcher.instead(name, o, m, cb),
+          unpatchAll: () => Patcher.unpatchAll(name), getPatchesByCaller: () => Patcher.getPatchesByCaller(name),
+        } : Patcher,
+        DOM: name ? Object.assign({}, DOM, { addStyle: (id, css) => (css === undefined ? DOM.addStyle(name, id) : DOM.addStyle(id, css)), removeStyle: (id) => DOM.removeStyle(id === undefined ? name : id) }) : DOM,
+        Data: name ? { load: (k) => Data.load(name, k), save: (k, v) => Data.save(name, k, v), delete: (k) => Data.delete(name, k) } : Data,
+        UI, Utils, ContextMenu,
+        Plugins: { isEnabled: (n) => !!running[n], getAll: () => Object.keys(running).map((n) => running[n].meta), get: (n) => running[n] && running[n].meta, enable: unsupported('Plugins.enable'), disable: unsupported('Plugins.disable'), folder: '' },
+        Themes: { isEnabled: () => false, getAll: () => [], folder: '' },
+        Components: {},
+        get React() { return Webpack.getByKeys('createElement', 'useState'); },
+        get ReactDOM() { return Webpack.getByKeys('createPortal') || Webpack.getByKeys('createRoot'); },
+        // старые функции BdApi
+        injectCSS: (id, css) => DOM.addStyle(id, css), clearCSS: (id) => DOM.removeStyle(id),
+        loadData: (n, k) => Data.load(n, k), saveData: (n, k, v) => Data.save(n, k, v), deleteData: (n, k) => Data.delete(n, k),
+        getData: (n, k) => Data.load(n, k), setData: (n, k, v) => Data.save(n, k, v),
+        showToast, alert: UI.alert, showConfirmationModal: UI.showConfirmationModal,
+        findModule: (f) => getModule(f), findAllModules: (f) => getModule(f, { first: false }),
+        findModuleByProps: (...p) => Webpack.getByKeys(...p), findModuleByDisplayName: (n) => getModule((m) => m && m.displayName === n),
+        monkeyPatch: unsupported('monkeyPatch'), onRemoved: DOM.onRemoved, suppressErrors: (fn) => (...a) => { try { return fn(...a); } catch (e) { console.error(e); } },
+        getPlugin: (n) => running[n] && running[n].instance,
+      };
+      return api;
+    }
+    const BdApi = function (name) { return makeApi(String(name)); };
+    Object.assign(BdApi, makeApi(''));
+    BdApi.Webpack = Webpack; BdApi.Patcher = Patcher;
+    if (!window.BdApi) window.BdApi = BdApi;
+
+    // --- ожидание готовности Discord: плагины BetterDiscord ждут загруженного webpack ---
+    const ready = () => new Promise((res) => {
+      let n = 0;
+      const t = setInterval(() => {
+        n++;
+        const us = Webpack.getStore('UserStore');
+        let me = null; try { me = us && us.getCurrentUser(); } catch {}
+        if ((me && Webpack.getByKeys('createElement', 'useState')) || n > 300) { clearInterval(t); res(); }
+      }, 100);
+    });
+
+    window.__crystalPluginHost = {
+      async run(file, src, metaIn) {
+        const meta = Object.assign({ name: file, file }, metaIn || {});
+        if (running[file]) return { ok: true, kind: running[file].kind, already: true };
+        if (/^\s*import\s.+from\s|definePlugin\s*\(/m.test(src) && /@vencord|definePlugin/.test(src))
+          return { ok: false, error: 'Это исходник плагина Vencord. Он работает только после сборки самого Vencord. Готовые плагины Vencord включаются в настройках Discord → Vencord → Plugins.' };
+        if (/ZeresPluginLibrary|ZLibrary|BDFDB_Global|0PluginLibrary/.test(src))
+          return { ok: false, error: 'Плагину нужна библиотека ZeresPluginLibrary или BDFDB — в CrystalDiscord их нет. Найди версию плагина без библиотеки.' };
+        const module = { exports: {} };
+        const require = (m) => { throw new Error('require("' + m + '") не поддерживается: плагин просит доступ к Node.js'); };
+        try {
+          const fn = new Function('module', 'exports', 'require', 'BdApi', 'global', src + '\n//# sourceURL=CrystalDiscord/plugins/' + file);
+          fn(module, module.exports, require, window.BdApi, window);
+        } catch (e) { return { ok: false, error: 'ошибка в коде: ' + (e && e.message) }; }
+        let ex = module.exports;
+        if (ex && typeof ex === 'object' && ex.default && !ex.start) ex = ex.default;
+        const isBd = typeof ex === 'function' || (ex && typeof ex === 'object' && typeof ex.start === 'function');
+        if (!isBd) { running[file] = { kind: 'crystal', meta }; return { ok: true, kind: 'crystal' }; }
+        await ready();
+        let inst;
+        try {
+          if (typeof ex === 'function') {
+            try { inst = new ex(meta); } catch (e) { if (/not a constructor/i.test(String(e && e.message))) inst = ex(meta); else throw e; }
+          } else inst = ex;
+          if (inst && typeof inst.load === 'function') inst.load();
+          if (inst && typeof inst.start === 'function') await inst.start();
+        } catch (e) { try { Patcher.unpatchAll(meta.name); } catch {} return { ok: false, error: 'ошибка при запуске: ' + (e && e.message) }; }
+        running[file] = { kind: 'bd', instance: inst, meta };
+        return { ok: true, kind: 'bd' };
+      },
+      stop(file) {
+        const r = running[file]; if (!r) return { ok: true };
+        delete running[file];
+        if (r.kind !== 'bd') return { ok: true, restart: true };
+        try { if (r.instance && typeof r.instance.stop === 'function') r.instance.stop(); } catch (e) { return { ok: false, error: 'ошибка при остановке: ' + (e && e.message) }; }
+        try { Patcher.unpatchAll(r.meta.name); } catch {}
+        return { ok: true };
+      },
+    };
+  }
+
   function parsePlugin(p) {
-    const name = (/@name\s+(.+)/.exec(p.source) || [])[1];
-    const desc = (/@description\s+(.+)/.exec(p.source) || [])[1];
-    return { ...p, name: (name || p.file).trim(), desc: (desc || '').trim() };
+    const tag = (t) => ((new RegExp('@' + t + '\\s+(.+)')).exec(p.source) || [])[1];
+    const name = tag('name'), desc = tag('description');
+    return { ...p, name: (name || p.file).trim(), desc: (desc || '').trim(), version: (tag('version') || '').trim(), author: (tag('author') || '').trim(), status: null };
   }
-  function runPlugin(p) {
-    const code = `(function(){try{\n${p.source}\n}catch(e){console.error('[CrystalDiscord] plugin '+${JSON.stringify(p.file)},e)}})();`;
-    return webFrame.executeJavaScript(code).catch((e) => console.error('[CrystalDiscord] plugin', p.file, e));
+  let hostReady = null;
+  const ensureHost = () => hostReady || (hostReady = webFrame.executeJavaScript('(' + crystalPluginHost.toString() + ')()').catch((e) => { hostReady = null; throw e; }));
+  async function runPlugin(p) {
+    if (/\.tsx?$/.test(p.file)) {
+      p.status = { ok: false, error: 'Это исходник плагина Vencord (TypeScript). Его нельзя запустить без сборки Vencord. Готовые плагины Vencord включаются в настройках Discord → Vencord → Plugins.' };
+    } else {
+      try {
+        await ensureHost();
+        const meta = { name: p.name, description: p.desc, version: p.version, author: p.author };
+        p.status = await webFrame.executeJavaScript('window.__crystalPluginHost.run(' + JSON.stringify(p.file) + ',' + JSON.stringify(p.source) + ',' + JSON.stringify(meta) + ')');
+      } catch (e) { p.status = { ok: false, error: (e && e.message) || String(e) }; }
+    }
+    const st = p.status || {};
+    L('plugin ' + p.file + ': ' + (st.ok ? 'запущен (' + (st.kind === 'bd' ? 'BetterDiscord' : 'CrystalDiscord') + ')' : 'ОШИБКА: ' + st.error));
+    try { if (rootEl && rootEl.classList.contains('open') && tab === 'plugins') render(); } catch {}
+    return st;
   }
+  async function stopPlugin(p) {
+    try {
+      await ensureHost();
+      const r = await webFrame.executeJavaScript('window.__crystalPluginHost.stop(' + JSON.stringify(p.file) + ')');
+      p.status = r && r.ok ? (r.restart ? { ok: true, stopped: true, restart: true } : { ok: true, stopped: true }) : r;
+    } catch (e) { p.status = { ok: false, error: (e && e.message) || String(e) }; }
+    L('plugin ' + p.file + ': остановлен' + (p.status && p.status.restart ? ' (нужен перезапуск Discord)' : ''));
+    return p.status;
+  }
+  const pluginNote = (p) => {
+    const st = p.status;
+    if (!st) return '';
+    if (!st.ok) return tx('⚠ Не работает: ', '⚠ Not working: ') + st.error;
+    if (st.stopped) return st.restart ? tx('Выключен. Полностью отключится после перезапуска Discord.', 'Turned off. Fully stops after restarting Discord.') : '';
+    return st.kind === 'bd' ? tx('Работает (плагин BetterDiscord).', 'Running (BetterDiscord plugin).') : tx('Работает.', 'Running.');
+  };
 
   // ---------- Мини-хелперы для DOM ----------
   function h(tag, props, ...kids) {
@@ -1667,8 +1922,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       get: () => !!cfg.mods[m.id], set: (v) => { cfg.mods[m.id] = v; applyStyles(); save(); },
     }));
     const f = plugins.map((p) => ({
-      key: 'p:' + p.file, name: p.name, desc: p.desc || p.file, tag: 'Свои', pop: false, own: true,
-      get: () => !!cfg.plugins[p.file], set: (v) => { cfg.plugins[p.file] = v; save(); if (v) runPlugin(p); },
+      key: 'p:' + p.file, name: p.name, desc: [p.desc || p.file, pluginNote(p)].filter(Boolean).join(' · '), tag: 'Свои', pop: false, own: true, bad: !!(p.status && !p.status.ok),
+      get: () => !!cfg.plugins[p.file], set: (v) => { cfg.plugins[p.file] = v; save(); (v ? runPlugin(p) : stopPlugin(p)).then(() => render()).catch(() => {}); },
     }));
     return [...vc, ...b, ...f];
   }
@@ -1713,7 +1968,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       grid.replaceChildren(...(list.length ? list.map((i) => {
         let card, desc;
         const info = h('span', { class: 'ec-card-i', title: 'Описание', onclick: () => desc.classList.toggle('open') }, iconFor('info'));
-        desc = h('div', { class: 'ec-card-desc' }, i.desc);
+        desc = h('div', { class: 'ec-card-desc' + (i.bad ? ' open' : ''), style: i.bad ? 'color:#ff8a8a' : '' }, i.desc);
         card = h('div', { class: 'ec-card' + (i.get() ? ' on' : '') },
           h('div', { class: 'ec-card-top' },
             h('b', { class: 'ec-card-name', title: i.name }, i.name),

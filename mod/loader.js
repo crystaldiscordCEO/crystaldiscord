@@ -133,7 +133,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   ipcMain.handle('crystaldiscord:get-plugins', guard(() => {
     try {
       return fs.readdirSync(PLUG)
-        .filter((f) => f.endsWith('.js'))
+        .filter((f) => /\.(js|ts|tsx)$/i.test(f))
         .map((file) => ({ file, source: fs.readFileSync(path.join(PLUG, file), 'utf8') }));
     } catch {
       return [];
