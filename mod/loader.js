@@ -374,7 +374,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const isHidden = (win) => { try { return win.isMinimized() || !win.isVisible(); } catch { return false; } };
   const ecoState = (win) => {
     let s = ecoWins.get(win);
-    if (!s) { s = { phase: 'idle', gen: 0, timer: null, since: 0, noFreeze: false }; ecoWins.set(win, s); }
+    if (!s) { s = { phase: 'idle', gen: 0, timer: null, since: 0, noFreeze: false, seen: false }; ecoWins.set(win, s); }
     return s;
   };
   const cdp = async (win, method, params) => {
@@ -528,7 +528,10 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     if (!isMainWin(win)) return;
     const c = ecoCfg();
     const s = ecoState(win);
-    if (!(c.freeze || c.ultra) || !isHidden(win)) { ecoRelease(win); return; }
+    // При запуске главное окно скрыто, пока Discord грузится за заставкой. Его нельзя замораживать:
+    // иначе загрузка никогда не закончится. Экономия включается только после того, как окно хоть раз показали.
+    try { if (!s.seen && win.isVisible() && !win.isMinimized()) s.seen = true; } catch {}
+    if (!s.seen || !(c.freeze || c.ultra) || !isHidden(win)) { ecoRelease(win); return; }
     if (s.phase !== 'idle') return;
     setPhase(s, 'waiting'); s.since = 0;
     s.timer = setTimeout(() => { ecoEnter(win).catch((e) => ecoLog('ошибка: ' + (e && e.message))); }, c.delay * 1000);
@@ -538,6 +541,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   function ecoHookWin(win) {
     if (ecoWins.has(win)) return;
     ecoState(win);
+    for (const ev of ['show', 'focus', 'restore']) win.on(ev, () => { ecoState(win).seen = true; });
     for (const ev of ['minimize', 'hide', 'restore', 'show', 'focus']) win.on(ev, () => ecoEvaluate(win));
     win.on('closed', () => { ecoWins.delete(win); });
   }
