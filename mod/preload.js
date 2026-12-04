@@ -1,0 +1,3223 @@
+'use strict';
+// CrystalDiscord preload — работает внутри страницы Discord. Рисует панель настроек.
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
+
+(function () {
+  if (!/(^|\.)discord\.com$/.test(location.hostname)) return;
+
+  try { ipcRenderer.send('crystaldiscord:log', 'preload running on ' + location.hostname); } catch {}
+  window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
+  const VERSION = '1.13.0';
+  const CRYSTAL_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD4AAAA4CAYAAAClmEtZAAAK9UlEQVR42t1aa2wcVxX+7p3H2rtrO7HdOnWa2q0d0gehVNBHALFTVUhAKRJSeQh+RLRQgWgFiBYaFslrQC1SG0VqQeVPFaUIobZAKmhEkSDe1DQVSOBUTZq0cZK6ceJHbCe2d7y787iHHzs7O6992K0Ttzc/4pk7r3O/75zznXNXwhoaw+nHsx85Od/798Uz2dV+F187Ru+kK/quSfVt/fDAxXiftFaQ7pbivRs+thXJ5jjUof+xg2I++4FGfDi9S+sweKrrjm0AgK7OTmy5fvVRXwNUF0ObFsl35tqeq7EdXZnVfKt8qdFeP7cEe7oA/tRfIV3WhjeOv4W8Po/+5lYgP/XBRFwtmkMbzy6BbAE7X4QwLdij45h57Q2s57GBDyTVh9OPZ/vGl/wnCVgQBgBgHVewo7lv2XQnosyaovpwepcGCM35PK1rqpBSLIJwXZ0Aqvi6xBg6mDoAYLnGN3SPfDEMVovmUHLBgGoTEvNFJEWJaLZpVZASInTvZVIMO5r7Mo/mT2QaRFpz/s4CyDDGspcQcaFtnrGh2ASy7Ip3eQ0VFO2HBLQypSaCjsHBeJACMEREYIyxS+XjAyrjjtGeD7aF9+sd1AkwTc96ENqZggeUTVUNZ4xlHOMGARxwTh8AcHs1oy+K4Yn5YjQPvDT3+DYMMyQtk7Ja9z2MsQyAMrWztWi+6oYPp3dprVwJoR2M5AAgbPGu3+cY7/6/IsPJB8PK/Vst2iEfJg/aELUNXsFHDK4ojxOR5kRFEFGWiLSVG05au8FCEdt7TEQl3w4M27PuedvSlov6JRMww+ldWvuCnQrRXIhKYHMMrkYuqixCatW1uhMUNCIixpj2buRoTw4hNIPRvJZHkfPvokrWWqmgETnak4sWJqFo7rXLsmDbgbRH7xOtPpzememZsVLJIoVzty+oBWjuXGtbpWtsIYD3WZEy0G6UyBI03It2yLctq+oDm1fhM+X3uAgZ2jxbJWfXiOzVJKu9ah7+nmp1O9M/XkCSK5Fo+4MaKhLVsyhUNCMD3Jql+nD68WzPjJVqcYyOQtFH82A0d2hOBcOXxgiAWKs+Xs7XZb+OFClB3xaiYp1ngQwSbnGCtd5sLOdrn2FBmkf4s4u4Z67ICEUq3StAa9vwK46diwhkyxAt5fRl2QBnruGr6d+rk84E1aa5V7SUmUGITHNEpch+yQzftfHWusJf6rm8agsp6AJBmRo8XjM+vr73Kq1Wx5OvS1SM99Cc93eD93dH36PIUK/shNzZFqnX6VIbvjg8osmTc1Wro7cXZkKBjMdjSDz6LSR+fg+Sj96HxI5vgCea3NzNe7rQ9rsdaNn9MNqeH0Tiwa+EPQZUN8ANp3fSqhm+dGJ8qDh3HvFlhAP1218A79ngHiu3Xofm+79Urn7QtuPr4G1Jdz7+xU+h/Zf3gnHuQ5zq1AQtXMFwemddN0wn+rSGDV8cHtEWsyPZt/a/giabkGxQ5PF4DMqt1wEA5k+N44kfpXFwz3NQtt0AKdEM+YYed1GOvPwq0vd8F0defhVy6qOQr+/xNSAI1YNbC1cGtkgtAGo3StKJPi1G0lBDhi9mR7JMYIgxpGYPvwkOBouhsdq8u8P985tf/ipe3PsCbtY+DXNsEsqdt0C5sb9E5fkctNs15IWF627cCnNsErIzRw1UgN28GQDQvmDXbFKsIzXTCbU21Udu3p7JHRghxpACAP3UOGZOj8PTq66bs93T8zns/e9BjIyNIjM4iKeeeNI3f2zffswIA9lsFg9+/wd44Xs/a7gB0cKVgRZWYmCLQVXp/oCyKdPBlFQT4/hpcz9FGr6z48bMWG52YHTffndy+pURqAUTBEBCdF8ilL7OzvoOZ4SBR3b/FlPn52C8+G+Yr4365kfGRrFrz9OltO6ZC/YootAGAFkA8tR8JBv7lJYBCQwcLFTaukfdBse2jl4svnbMnTx6dgwK48vKq2KpCHNsErwtiWvlSgC7VkrCWlyCffQdAMDmT97iu+/zP74f1tF3fA0IAYIVfreLNgBMvv4GrNMTITbuaO7LtDnXEQhtTPZtQrqGx9s7NQBoGpuFefTt0ovfHHMf1FQtDgpRESbzeunU3n8BAB557DF0chWfufp63FFsLc0VDOSfeQlKzwY8/Lm7AQAPbfssrKf/BrLtugVRt1RBm/JF8PM6CsfHQ6mtg6kaB3MDZKwa4vGmphQAbGq7DMd//xfop8ahz865bSDGgAeUq0LL79Xh4kLJ8Hz2EBZ/+BvcddNtOPPnf+KPd30HsXM5V5sv7X4JuV/vxS9+ksbik3/Cw503oXjybAMNCNtH8/yhE2iWVczMTEE9Oe00Q0potzMl5S12GADJrmQAuRzyrxQqbL304XTuHA7v2Ysmm5xbSivUIquAGWrER/bV7FMTyO18HiREZZfEU7UtPbsfS8+iZoe1PGJcwnN33kvdUtw9Z56cgKXn0aSUIvbr/9iPLfd9TQOQ7WKxAclBWzhPskFIymoKhgfx9qaklmASLF2Hpeu4Qo5j8vUj4GCwqXQjrxLcRK3NAiGiGw6C6u6eCE9aU7mE/qv7UEab8kXoh0dh6zokZzETRRvW4VMDv2rbml3HFF9pW9YGMhi2o0tzDf+Eenno5b1qi2/1Gw1wLvWD7SUP2qLBDqpXsqonp2BPXQDN69D/cxRmLgdL1yEMA628hPrcWyfQCTnFPJJXUCk1CgAKGLqbk5pL9WlR1DYGXhpjkuvfZfm4HjK2o0vbg6ms7wMv6OAdrVVdgAyzwhequf1TVZ8bR0YxNzoRXRnKMmAYKJ6ZguIsfDlOCI8CZKXNyQriLGKLRmWSL9iUP6i8YpVJUTW/ExHIMPHQ/j9g6PRRLJhFEBHG8xew+82DeHnyeF3/bmSU/bycCsvfSh60K3bxlIt4LBGPjqEB3RxjPITYgpGvTntBYKqC2zb2Y9/xQ9h3/JBv/uau3io7tWGNnltcQGcsEXm9wrivji+jTQGXsUFQuVSJ6smiDSjV/awWAnp+qa6MvftDH0dHPImz46cxodhYF4sj1dGLa9ZVavXi9DT4hjbffVaDcSXGJBiOBvB3aAl24HlOgMvIJe0b/YuDMnXKCDTcBgr21Yhw+8YtsLv6oy8v//yD88g35Os0mb1uaTn4CiLXeAAoOh1cuRTgwHc092UkuXrJ6fVviwg5yxyIainRvA6RL4b3vKv01XwEMUrJ1Zydb6gBETI8Fqvp20HA8ralye2QIRiwZPuViUm2L6eWb47ax7KXCrBPTkRXay5rqhtjOcKpkQZE1IhLCiTOYQrLF8m9gPnkrBRLya1chSlsmMKvk01hR/p3pHqLiOZBw6vlbjLNSAETROmMpSNZ1Kv3BaUYJoQVQtuMWEZdWOCtXK7nrrCjq6SqQS1I81pKrUzzaqPQ4CZSC1fcBRMeqRoUXhYIBbIPcInLWiP+7R1l2Ve3Nl8mzd/NJkKypdW9t8wWK+JZBQicNwpZniMrVU8zR0RzrSraETSvZrit65EMW+lQmOTjRxDtAgRMEPZgKsObJGVZDw+mFkVSDkQ2xBuI5rWZtrJBNXzbAmHRKrmWHGcchhH+9aFt255c6B+tSiXAbW7fkAWQciVqYDNwOTSP2k2xPBVW1Hd6R4IrWBRmpG+X0QZoEADkeTM/mDejH7hAJuYQ/olGq6pmy4Znzx7LagDE9EzkM3ILC9HnheH+Nt3V3JKOtyksgeeMwsAEpEEpVxvtaWFgkmovzoJpZAHg/80OTCKMFZWiAAAAAElFTkSuQmCC';
+
+  // ---------- Настройки ----------
+  const DEFAULTS = {
+    mods: {},
+    opt: {},
+    plugins: {},
+    lang: 'ru',
+    plugProfiles: {},
+    look: { on: false, preset: '', deep: true, c: {} },
+    gemAlways: true,
+    eco: { freeze: false, mode: 'light', delay: 15, wake: 10, lowPriority: true, gc: true, throttle: 6 },
+    textRules: '!shrug => ¯\\_(ツ)_/¯\n!tableflip => (╯°□°）╯︵ ┻━┻\n!unflip => ┬─┬ ノ( ゜-゜ノ)\n!lenny => ( ͡° ͜ʖ ͡°)',
+    themes: {},
+    customCss: '',
+    safeMode: false,
+    updateUrl: '',
+    autoCheck: false,
+    autoUpdate: true,
+    profile: { accent: '', nameColor: '', nameGlow: false, avatarBorder: '', avatarShape: 'default', panelBg: '' },
+    pluginData: {},
+    rpc: true,
+    typing: { font: true, caret: true, caretMs: 60, caretColor: '#ffffff', sound: true, vol: 35, style: 'soft' },
+  };
+  let cfg = JSON.parse(JSON.stringify(DEFAULTS));
+  let plugins = [];
+  let themes = [];
+  let updateInfo = null;
+  let viewOn = false;
+  let linkOn = false;
+  let copyOn = false;
+
+  // Патч сети в основном мире страницы: блокирует «печатает…» и запросы аналитики. Выполняется как текст в странице.
+  function netPatch() {
+    if (window.__crystalNet) return;
+    window.__crystalNet = true;
+    const F = (window.__crystalFlags = window.__crystalFlags || {});
+    const typingRe = /\/api\/v\d+\/channels\/\d+\/typing(\?|$)/;
+    const trackRe = /\/api\/v\d+\/(science|track)(\?|$)/;
+    const sendRe = /\/api\/v\d+\/channels\/\d+\/messages(\?|$)/;
+    const blocked = (u) => {
+      u = String(u || '');
+      return (F.silentTyping && typingRe.test(u)) || (F.noTrack && trackRe.test(u)) || (F.noCrash && /sentry\.io/.test(u));
+    };
+    const trackParam = /^(utm_[a-z_]+|fbclid|gclid|yclid|mc_eid|igshid|ref_src)$/i;
+    const cleanLinks = (text) => text.replace(/https?:\/\/[^\s<>]+/g, (m) => {
+      try {
+        const u = new URL(m);
+        let ch = false;
+        for (const k of Array.from(u.searchParams.keys())) if (trackParam.test(k)) { u.searchParams.delete(k); ch = true; }
+        return ch ? u.href : m;
+      } catch (e) { return m; }
+    });
+    // Перепись тела отправляемого сообщения (только JSON-тело обычного сообщения)
+    const rewrite = (url, method, body) => {
+      try {
+        if (String(method || 'GET').toUpperCase() !== 'POST' || typeof body !== 'string' || !sendRe.test(String(url))) return body;
+        if (!(F.textRules || F.cleanUrls || F.noReplyPing)) return body;
+        const o = JSON.parse(body);
+        if (!o || typeof o !== 'object') return body;
+        let ch = false;
+        if (typeof o.content === 'string') {
+          let c = o.content;
+          if (F.textRules) c = c.split(/(\s+)/).map((t) => (Object.prototype.hasOwnProperty.call(F.textRules, t) ? F.textRules[t] : t)).join('');
+          if (F.cleanUrls) c = cleanLinks(c);
+          if (c !== o.content) { o.content = c; ch = true; }
+        }
+        if (F.noReplyPing && o.message_reference) {
+          o.allowed_mentions = Object.assign({}, o.allowed_mentions, { replied_user: false });
+          ch = true;
+        }
+        return ch ? JSON.stringify(o) : body;
+      } catch (e) { return body; }
+    };
+    const origFetch = window.fetch;
+    window.fetch = function (input, init) {
+      try {
+        const u = typeof input === 'string' ? input : (input && input.url) || String(input);
+        if (blocked(u)) return Promise.resolve(new Response(null, { status: 204 }));
+        if (init && typeof init.body === 'string') {
+          const nb = rewrite(u, init.method, init.body);
+          if (nb !== init.body) { init = Object.assign({}, init, { body: nb }); return origFetch.call(this, input, init); }
+        }
+      } catch (e) {}
+      return origFetch.apply(this, arguments);
+    };
+    const xo = XMLHttpRequest.prototype.open, xs = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (m, u) { this.__ecm = m; this.__ecu = u; return xo.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function (body) {
+      if (blocked(this.__ecu)) {
+        const x = this;
+        setTimeout(function () {
+          try {
+            [['readyState', 4], ['status', 204], ['statusText', 'No Content'], ['responseText', ''], ['response', '']]
+              .forEach(function (kv) { Object.defineProperty(x, kv[0], { value: kv[1], configurable: true }); });
+            x.dispatchEvent(new Event('readystatechange'));
+            x.dispatchEvent(new ProgressEvent('load'));
+            x.dispatchEvent(new ProgressEvent('loadend'));
+          } catch (e) {}
+        }, 0);
+        return;
+      }
+      return xs.call(this, rewrite(this.__ecu, this.__ecm, body));
+    };
+  }
+  try { webFrame.executeJavaScript('(' + netPatch.toString() + ')()').catch(() => {}); } catch {}
+
+  // Сверхэкономия: по сигналу загрузчика очищаем кэш картинок и стилей страницы
+  try { ipcRenderer.on('crystaldiscord:clear-render-cache', () => { try { webFrame.clearCache(); } catch {} }); } catch {}
+  let modUpdated = '';
+  try {
+    ipcRenderer.on('crystaldiscord:mod-updated', (_e, ver) => {
+      modUpdated = String(ver || '');
+      try { toast(tx('CrystalDiscord обновлён до ' + modUpdated + '. Перезапусти Discord, чтобы включить новую версию.', 'CrystalDiscord updated to ' + modUpdated + '. Restart Discord to use it.')); } catch {}
+      try { render(); } catch {}
+    });
+  } catch {}
+
+  // Перехват загрузчиков модулей Discord (webpack). Должен выполниться до скриптов Discord:
+  // так косметика находит настоящие хранилища пользователей и запросы к магазину.
+  function wreqHook() {
+    if (window.__crystalWreqs) return;
+    const list = (window.__crystalWreqs = []);
+    try {
+      Object.defineProperty(Function.prototype, 'm', {
+        configurable: true,
+        set(v) {
+          Object.defineProperty(this, 'm', { value: v, configurable: true, enumerable: true, writable: true });
+          try { if (v && typeof v === 'object' && /exports/.test(Function.prototype.toString.call(this))) list.push(this); } catch (e) {}
+        },
+      });
+    } catch (e) {}
+  }
+  try {
+    if (contextBridge.executeInMainWorld) contextBridge.executeInMainWorld({ func: wreqHook });
+    else webFrame.executeJavaScript('(' + wreqHook.toString() + ')()').catch(() => {});
+  } catch { try { webFrame.executeJavaScript('(' + wreqHook.toString() + ')()').catch(() => {}); } catch {} }
+
+  // Сервер синхронизации косметики, встроенный в мод: у всех, кто поставил CrystalDiscord, он один и тот же.
+  // Впиши сюда адрес своего сервера (crystal-cos-server.js), например 'https://crystal-cos.onrender.com'.
+  const COS_SERVER = 'https://crystal-cos-server.onrender.com';
+
+  // Считает живые дорожки микрофона и экрана: по ним фоновый режим понимает, что идёт звонок
+  function mediaPatch() {
+    if (window.__crystalMedia) return;
+    const live = new Set();
+    const md = navigator.mediaDevices;
+    if (!md) return;
+    ['getUserMedia', 'getDisplayMedia'].forEach((k) => {
+      const orig = md[k];
+      if (typeof orig !== 'function') return;
+      md[k] = function () {
+        return orig.apply(this, arguments).then((st) => { try { st.getTracks().forEach((t) => live.add(t)); } catch (e) {} return st; });
+      };
+    });
+    window.__crystalMedia = () => {
+      let n = 0;
+      Array.from(live).forEach((t) => { if (t.readyState === 'live') n++; else live.delete(t); });
+      return n;
+    };
+  }
+  try { webFrame.executeJavaScript('(' + mediaPatch.toString() + ')()').catch(() => {}); } catch {}
+
+  function parseRules(txt) {
+    const map = {};
+    String(txt || '').split(/\r?\n/).forEach((line) => {
+      const i = line.indexOf('=>');
+      if (i < 1) return;
+      const k = line.slice(0, i).trim(), v = line.slice(i + 2).trim();
+      if (k && !/\s/.test(k)) map[k] = v;
+    });
+    return map;
+  }
+
+  let clockTimer = null;
+  function tickClock(show) {
+    let el = document.getElementById('ec-clock');
+    if (!show) {
+      if (el) el.remove();
+      if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+      return;
+    }
+    if (!document.body) return;
+    if (!el) { el = h('div', { id: 'ec-clock' }); document.body.append(el); }
+    const upd = () => { el.textContent = new Date().toLocaleTimeString(cfg.lang === 'en' ? 'en-GB' : 'ru-RU', { hour: '2-digit', minute: '2-digit' }); };
+    upd();
+    if (!clockTimer) clockTimer = setInterval(upd, 15000);
+  }
+
+  function applyFeatures() {
+    const off = !!cfg.safeMode;
+    const on = (id) => !off && !!cfg.mods[id];
+    viewOn = on('viewIcons'); linkOn = on('emojiLink'); copyOn = on('quickCopy');
+    try {
+      webFrame.executeJavaScript('window.__crystalFlags=Object.assign(window.__crystalFlags||{},' + JSON.stringify({
+        silentTyping: on('silentTyping'), noTrack: on('noTrack'), noCrash: on('noCrashReports'),
+        textRules: on('textReplace') ? parseRules(cfg.textRules) : null,
+        cleanUrls: on('clearUrls'), noReplyPing: on('noReplyPing'),
+      }) + ')').catch(() => {});
+    } catch {}
+    try { tickClock(on('clock')); } catch {}
+  }
+
+  function merge(base, extra) {
+    const out = { ...base };
+    for (const k in extra) {
+      const b = base[k];
+      out[k] = b && typeof b === 'object' && !Array.isArray(b) ? merge(b, extra[k] || {}) : extra[k];
+    }
+    return out;
+  }
+  let saveTimer;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => ipcRenderer.invoke('crystaldiscord:set-config', cfg).catch(() => {}), 300);
+  }
+
+  // ---------- Стили ----------
+  function setStyle(id, css) {
+    const key = 'crystaldiscord-style-' + id;
+    let el = document.getElementById(key);
+    if (!css) { if (el) el.remove(); return; }
+    if (!el) {
+      const parent = document.head || document.documentElement;
+      if (!parent) return;
+      el = document.createElement('style');
+      el.id = key;
+      parent.appendChild(el);
+    }
+    el.textContent = css;
+  }
+
+  // API для плагинов (доступно как window.CrystalDiscord)
+  contextBridge.exposeInMainWorld('CrystalDiscord', {
+    version: VERSION,
+    addStyle: (id, css) => setStyle('plugin-' + String(id), String(css)),
+    removeStyle: (id) => setStyle('plugin-' + String(id), ''),
+    // Данные плагинов: хранятся в config.json (cfg.pluginData[имя])
+    getData: (name) => {
+      const v = (cfg.pluginData || {})[String(name)];
+      return v == null ? null : JSON.parse(JSON.stringify(v));
+    },
+    setData: (name, val) => {
+      const s = JSON.stringify(val == null ? null : val);
+      if (s.length > 200000) throw new Error('plugin data too big');
+      if (!cfg.pluginData || typeof cfg.pluginData !== 'object') cfg.pluginData = {};
+      cfg.pluginData[String(name)] = JSON.parse(s);
+      save();
+    },
+    // Синхронизация косметики с друзьями (запрос делает loader.js, а не страница)
+    cosServer: () => COS_SERVER,
+    vipChanged: (v) => { try { const nv = !!v; if (isVip !== nv) { isVip = nv; render(); } } catch {} },
+    cosSync: (op, payload) => ipcRenderer.invoke('crystaldiscord:cos-sync', String(op), payload && typeof payload === 'object' ? JSON.parse(JSON.stringify(payload)) : {}),
+  });
+
+  // ---------- Встроенные моды и оптимизации ----------
+  const MODS = [
+    {
+      id: 'compactChat', name: 'Компактный чат', desc: 'Меньше отступов между сообщениями', tag: 'Чат', pop: true,
+      css: 'li[class*="messageListItem"]{margin:0!important}[class*="cozyMessage"]{margin-top:0!important;padding-top:1px!important;padding-bottom:1px!important}',
+    },
+    {
+      id: 'hideNitro', name: 'Скрыть Nitro / Магазин', desc: 'Убирает вкладки Nitro и Магазин из списка ЛС', tag: 'Интерфейс',
+      css: 'a[href="/store"],a[href="/shop"]{display:none!important}',
+    },
+    {
+      id: 'thinScroll', name: 'Тонкие скроллбары', desc: 'Узкие полосы прокрутки', tag: 'Внешний вид', pop: true,
+      css: '*::-webkit-scrollbar{width:6px!important;height:6px!important}',
+    },
+    {
+      id: 'hideGift', name: 'Скрыть кнопку подарка', desc: 'Убирает кнопку подарка в поле ввода сообщений', tag: 'Чат',
+      css: '[class*="giftButton"]{display:none!important}',
+    },
+    {
+      id: 'hideMembers', name: 'Скрыть список участников', desc: 'Освобождает место справа на серверах', tag: 'Интерфейс', pop: true,
+      css: '[class*="membersWrap"]{display:none!important}',
+    },
+    {
+      id: 'viewIcons', name: 'ViewIcons + ImageZoom', tag: 'Утилиты', pop: true,
+      desc: 'Alt + клик по аватару, баннеру, иконке сервера или картинке открывает её крупно, с зумом колесом. По мотивам Vencord ViewIcons и ImageZoom.',
+    },
+    {
+      id: 'silentTyping', name: 'Тихий набор', tag: 'Приватность', pop: true,
+      desc: 'Другие не видят, что ты печатаешь. По мотивам Vencord SilentTyping.',
+    },
+    {
+      id: 'noTrack', name: 'Без телеметрии', tag: 'Приватность', pop: true,
+      desc: 'Блокирует запросы аналитики Discord (science, track). Экспериментально. По мотивам Vencord NoTrack.',
+    },
+    {
+      id: 'hideLockedEmoji', name: 'Скрыть недоступные эмодзи', tag: 'Чат',
+      desc: 'Убирает из выбора эмодзи те, которыми нельзя пользоваться. Экспериментально. По мотивам BetterDiscord HideDisabledEmojis.',
+      css: '[class*="emojiItemDisabled"],[class*="emojiLocked"],[class*="lockedEmoji"]{display:none!important}',
+    },
+    {
+      id: "streamerMode", name: "Режим стримера", tag: "Приватность", pop: true,
+      desc: "Размывает сообщения, ники и аватары, при наведении показывает. Экспериментально.",
+      css: "[id^=\"message-content-\"],[class*=\"username\"],[class*=\"avatarWrapper\"] img,[class*=\"embedWrapper\"],[class*=\"messageAttachment\"] img{filter:blur(7px)!important;transition:filter .12s}[id^=\"message-content-\"]:hover,[class*=\"username\"]:hover,[class*=\"avatarWrapper\"] img:hover,[class*=\"embedWrapper\"]:hover,[class*=\"messageAttachment\"] img:hover{filter:none!important}",
+    },
+    {
+      id: "hideStickerBtn", name: "Скрыть кнопку стикеров", tag: "Чат",
+      desc: "Убирает кнопку стикеров в поле ввода. Экспериментально.",
+      css: "[class*=\"stickerButton\"],button[aria-label=\"Open sticker picker\"],button[aria-label=\"Открыть выбор стикеров\"]{display:none!important}",
+    },
+    {
+      id: "hideGifBtn", name: "Скрыть кнопку GIF", tag: "Чат",
+      desc: "Убирает кнопку GIF в поле ввода. Экспериментально.",
+      css: "[class*=\"gifButton\"],button[aria-label=\"Open GIF picker\"],button[aria-label=\"Открыть выбор GIF-анимаций\"]{display:none!important}",
+    },
+    {
+      id: "hideEmojiBtn", name: "Скрыть кнопку эмодзи", tag: "Чат",
+      desc: "Убирает кнопку эмодзи в поле ввода. Экспериментально.",
+      css: "[class*=\"channelTextArea\"] [class*=\"emojiButton\"]{display:none!important}",
+    },
+    {
+      id: "hideAppLauncher", name: "Скрыть кнопку приложений", tag: "Интерфейс",
+      desc: "Убирает кнопку запуска приложений в поле ввода. Экспериментально.",
+      css: "[class*=\"channelAppLauncher\"],[aria-label=\"Apps\"],[aria-label=\"Приложения\"]{display:none!important}",
+    },
+    {
+      id: "hideHelp", name: "Скрыть Входящие и Справку", tag: "Интерфейс",
+      desc: "Убирает кнопки «Входящие» и «Справка» в верхней панели. Экспериментально.",
+      css: "a[href*=\"support.discord.com\"],[aria-label=\"Inbox\"],[aria-label=\"Входящие\"]{display:none!important}",
+    },
+    {
+      id: "hideAvatarDecor", name: "Скрыть рамки аватаров", tag: "Внешний вид",
+      desc: "Убирает декоративные рамки вокруг аватаров. Экспериментально.",
+      css: "[class*=\"avatarDecoration\"]{display:none!important}",
+    },
+    {
+      id: "hideClanTags", name: "Скрыть теги серверов", tag: "Внешний вид",
+      desc: "Убирает значки с тегами серверов рядом с ником. Экспериментально.",
+      css: "[class*=\"clanTag\"],[class*=\"guildTag\"]{display:none!important}",
+    },
+    {
+      id: "hideBotTag", name: "Скрыть метки BOT", tag: "Внешний вид",
+      desc: "Убирает метки BOT и APP рядом с ником. Экспериментально.",
+      css: "[class*=\"botTag\"]{display:none!important}",
+    },
+    {
+      id: "hideEmbeds", name: "Скрыть превью ссылок", tag: "Чат",
+      desc: "Не показывает встроенные карточки ссылок в чате. Экспериментально.",
+      css: "[class*=\"embedWrapper\"],[class*=\"embedFull\"]{display:none!important}",
+    },
+    {
+      id: "hideAttachments", name: "Скрыть вложения", tag: "Чат",
+      desc: "Прячет картинки и файлы в сообщениях. По мотивам Vencord HideAttachments. Экспериментально.",
+      css: "[class*=\"messageAttachment\"],[class*=\"mediaAttachmentsContainer\"]{display:none!important}",
+    },
+    {
+      id: "alwaysTimestamps", name: "Время всегда видно", tag: "Чат",
+      desc: "Показывает время у каждого сообщения без наведения. Экспериментально.",
+      css: "[class*=\"timestampVisibleOnHover\"]{opacity:1!important;visibility:visible!important}",
+    },
+    {
+      id: "squareAvatars", name: "Квадратные аватары", tag: "Внешний вид",
+      desc: "Скругляет аватары как плитки вместо кругов. Экспериментально.",
+      css: "img[class*=\"avatar\"],[class*=\"avatar\"] img{border-radius:6px!important}",
+    },
+    {
+      id: "bigText", name: "Крупный текст чата", tag: "Чат",
+      desc: "Увеличивает шрифт сообщений.",
+      css: "[id^=\"message-content-\"]{font-size:17px!important;line-height:1.45!important}",
+    },
+    {
+      id: "bigEmoji", name: "Крупные эмодзи", tag: "Чат",
+      desc: "Делает эмодзи в сообщениях больше.",
+      css: "img.emoji{width:1.5em!important;height:1.5em!important}",
+    },
+    {
+      id: "hideReactions", name: "Скрыть реакции", tag: "Чат",
+      desc: "Прячет реакции под сообщениями.",
+      css: "[id^=\"message-reactions-\"]{display:none!important}",
+    },
+    {
+      id: "hideTypingBar", name: "Скрыть «кто-то печатает»", tag: "Чат",
+      desc: "Убирает строку с индикатором набора. Экспериментально.",
+      css: "[class*=\"typingDots\"],[class*=\"typing_\"]{visibility:hidden!important}",
+    },
+    {
+      id: "hideBlocked", name: "Скрыть сообщения заблокированных", tag: "Чат",
+      desc: "Убирает серые плашки «заблокированные сообщения». Экспериментально.",
+      css: "[class*=\"blockedSystemMessage\"]{display:none!important}",
+    },
+    {
+      id: "rubyAccent", name: "Рубиновый акцент", tag: "Внешний вид", pop: true,
+      desc: "Перекрашивает фирменный цвет Discord в рубиновый. Экспериментально.",
+      css: ":root,.theme-dark,.theme-light{--brand-experiment:#e0115f!important;--brand-500:#e0115f!important;--brand-560:#c40e52!important;--brand-600:#a60b44!important;--text-link:#ff5c8a!important}",
+    },
+    {
+      id: "msgHover", name: "Подсветка сообщения", tag: "Внешний вид",
+      desc: "Мягкая рубиновая подсветка сообщения под курсором. Экспериментально.",
+      css: "li[class*=\"messageListItem\"]>div:hover{background:rgba(224,17,95,.07)!important}",
+    },
+    {
+      id: "hideCallBtns", name: "Скрыть кнопки звонков", tag: "Интерфейс",
+      desc: "Убирает кнопки голосового и видеозвонка в личных сообщениях. Экспериментально.",
+      css: "[aria-label=\"Start Voice Call\"],[aria-label=\"Start Video Call\"],[aria-label=\"Начать голосовой звонок\"],[aria-label=\"Начать видеозвонок\"]{display:none!important}",
+    },
+    {
+      id: "noMentionBg", name: "Без подсветки упоминаний", tag: "Чат",
+      desc: "Убирает цветной фон у сообщений с упоминанием. Экспериментально.",
+      css: "[class*=\"mentioned\"]{background:none!important}",
+    },
+    {
+      id: "hideServerAdd", name: "Скрыть «Добавить сервер» и «Найти»", tag: "Интерфейс",
+      desc: "Убирает две кнопки внизу списка серверов. Экспериментально.",
+      css: "[data-list-item-id=\"guildsnav___create-join-button\"],[data-list-item-id=\"guildsnav___guild-discover-button\"]{display:none!important}",
+    },
+    {
+      id: "noCrashReports", name: "Без отчётов об ошибках", tag: "Приватность",
+      desc: "Блокирует отправку отчётов об ошибках в Sentry. Экспериментально.",
+    },
+    {
+      id: "textReplace", name: "Автозамена текста", tag: "Утилиты", pop: true,
+      desc: "Заменяет слова в отправляемых сообщениях по твоим правилам (внизу страницы). По мотивам Vencord TextReplace. Экспериментально.",
+    },
+    {
+      id: "clearUrls", name: "Чистые ссылки", tag: "Утилиты",
+      desc: "Вырезает трекеры (utm, fbclid, gclid) из ссылок в отправляемых сообщениях. По мотивам Vencord ClearURLs. Экспериментально.",
+    },
+    {
+      id: "noReplyPing", name: "Ответ без пинга", tag: "Приватность",
+      desc: "Ответы по умолчанию не упоминают автора. По мотивам Vencord NoReplyMention. Экспериментально.",
+    },
+    {
+      id: "emojiLink", name: "Эмодзи ссылкой", tag: "Утилиты", pop: true,
+      desc: "Alt + Shift + клик по эмодзи или стикеру в чате копирует ссылку на картинку. Вставь её в сообщение, и Discord покажет картинку (идея FakeNitro). Экспериментально.",
+    },
+    {
+      id: "quickCopy", name: "Быстрое копирование текста", tag: "Утилиты",
+      desc: "Ctrl + Alt + клик по сообщению копирует его текст. Экспериментально.",
+    },
+    {
+      id: "clock", name: "Часы в углу", tag: "Утилиты",
+      desc: "Маленькие часы в правом нижнем углу окна.",
+    },
+    {
+      id: 'smoothScroll', name: 'Плавная прокрутка', desc: 'Мягкая прокрутка списков и чата', tag: 'Внешний вид',
+      css: '[class*="scroller"]{scroll-behavior:smooth!important}',
+    },
+  ];
+  const OPTS = [
+    {
+      id: 'noAnimations', name: 'Отключить анимации', desc: 'Убирает переходы и анимации интерфейса',
+      css: '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}',
+    },
+    {
+      id: 'noBlur', name: 'Отключить размытие', desc: 'Выключает backdrop-filter: сильно разгружает видеокарту',
+      css: '*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+    },
+    {
+      id: 'noShadows', name: 'Отключить тени', desc: 'Убирает box-shadow у элементов',
+      css: '*{box-shadow:none!important}',
+    },
+    {
+      id: 'lazyMessages', name: 'Ленивая отрисовка сообщений', desc: 'Не рисует сообщения вне экрана: длинные чаты листаются плавнее. Экспериментально.',
+      css: 'li[class*="messageListItem"]{content-visibility:auto;contain-intrinsic-size:auto 56px}',
+    },
+    {
+      id: 'noProfileFx', name: 'Без эффектов профиля', desc: 'Убирает анимированные эффекты и рамки аватаров. Экспериментально.',
+      css: '[class*="profileEffects"],[class*="profileEffect_"],[class*="avatarDecoration"]{display:none!important}',
+    },
+    {
+      id: 'noTextShadow', name: 'Без свечения текста', desc: 'Убирает text-shadow и drop-shadow у текста и значков.',
+      css: '*{text-shadow:none!important}[class*="icon"],[class*="Icon"]{filter:none!important}',
+    },
+    {
+      id: 'hideActiveNow', name: 'Скрыть панель «Активность»', desc: 'Правая колонка на главной странице',
+      css: '[class*="nowPlayingColumn"]{display:none!important}',
+    },
+    {
+      id: 'pauseUnfocused', name: 'Пауза анимаций вне фокуса', desc: 'Когда ты в игре или в другом окне, анимации интерфейса Discord стоят на паузе и не грузят видеокарту. Вернулся — продолжают. GIF-аватарки это не останавливает.',
+      css: 'html.ec-unfocused *,html.ec-unfocused *::before,html.ec-unfocused *::after{animation-play-state:paused!important}',
+    },
+    {
+      id: 'noHoverFx', name: 'Без анимаций при наведении', desc: 'Убирает плавные переходы при наведении мыши: меньше перерисовок при движении курсора.',
+      css: '*:hover,*:hover *{transition:none!important}',
+    },
+    {
+      id: 'fastText', name: 'Быстрый вывод текста', desc: 'Упрощённая отрисовка шрифтов: чуть меньше нагрузки на слабых видеокартах.',
+      css: '*{text-rendering:optimizeSpeed!important}',
+    },
+  ];
+  // для «Паузы анимаций вне фокуса»: отмечаем, когда окно Discord не в фокусе
+  window.addEventListener('blur', () => { try { document.documentElement.classList.add('ec-unfocused'); } catch {} });
+  window.addEventListener('focus', () => { try { document.documentElement.classList.remove('ec-unfocused'); } catch {} });
+
+  // ---------- Профиль (только локально, видно лишь тебе) ----------
+  const col = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '');
+  function profileCss(p) {
+    const own = 'section[class*="panels"]';
+    const accent = col(p.accent), name = col(p.nameColor), border = col(p.avatarBorder), bg = col(p.panelBg);
+    let css = '';
+    if (accent) {
+      css += `:root,.theme-dark,.theme-light,.theme-darker,.theme-midnight{--brand-500:${accent}!important;--brand-560:${accent}!important;--brand-experiment:${accent}!important;--brand-experiment-560:${accent}!important;--text-link:${accent}!important}`;
+    }
+    if (name) {
+      css += `${own} [class*="nameTag"] *,${own} [class*="panelTitleContainer"] *{color:${name}!important}`;
+      if (p.nameGlow) css += `${own} [class*="nameTag"] *,${own} [class*="panelTitleContainer"] *{text-shadow:0 0 8px ${name}!important}`;
+    }
+    const radius = { round: '50%', square: '4px', squircle: '30%' }[p.avatarShape];
+    if (radius || border) {
+      css += `${own} [class*="avatarWrapper"]{${radius ? `border-radius:${radius}!important;overflow:hidden!important;` : ''}${border ? `outline:2px solid ${border}!important;outline-offset:2px!important;` : ''}}`;
+    }
+    if (bg) css += `${own}{background:${bg}!important}`;
+    return css;
+  }
+
+  // ---------- Встроенные темы (best-effort: Discord меняет имена переменных, поэтому покрываем и старые, и новые) ----------
+  const THEMES_BUILTIN = []; // встроенные Ruby Black и AMOLED Black убраны: вместо них каталог тем с GitHub
+
+  // ---------- Движок темы «как у Nitro»: красит весь Discord через его переменные ----------
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  function hex2rgb(x) {
+    x = String(x || '').replace('#', '');
+    if (x.length === 3) x = x.split('').map((c) => c + c).join('');
+    const n = parseInt(x, 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  const rgb2hex = (r, g, b) => '#' + [r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  function rgb2hsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let hh = 0, sat = 0;
+    const l = (mx + mn) / 2;
+    if (mx !== mn) {
+      const d = mx - mn;
+      sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      hh /= 6;
+    }
+    return [hh, sat, l];
+  }
+  function hsl2rgb(hh, sat, l) {
+    const f = (p, q, t) => {
+      if (t < 0) t += 1; if (t > 1) t -= 1;
+      return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
+    };
+    if (sat === 0) return [l * 255, l * 255, l * 255].map(Math.round);
+    const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p = 2 * l - q;
+    return [f(p, q, hh + 1 / 3), f(p, q, hh), f(p, q, hh - 1 / 3)].map((v) => Math.round(v * 255));
+  }
+  function shade(hex, dl) {
+    const [r, g, b] = hex2rgb(hex);
+    const [hh, sat, l] = rgb2hsl(r, g, b);
+    return rgb2hex(...hsl2rgb(hh, sat, clamp(l + dl, 0, 1)));
+  }
+  function mixHex(a, b, t) {
+    const x = hex2rgb(a), y = hex2rgb(b);
+    return rgb2hex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t);
+  }
+  const lum = (hex) => { const [r, g, b] = hex2rgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+  const rgba = (hex, a) => { const [r, g, b] = hex2rgb(hex); return `rgba(${r},${g},${b},${a})`; };
+
+  const LOOK_PRESETS = {
+    'Crystal': { accent: '#e0115f', bg: '#0d0d11', side: '#08080b', deep: '#040406', card: '#15151a', text: '#ececf2' },
+    'Discord': { accent: '#5865f2', bg: '#313338', side: '#2b2d31', deep: '#1e1f22', card: '#383a40', text: '#dbdee1' },
+    'Полночь': { accent: '#7b9bff', bg: '#101528', side: '#0b1020', deep: '#070b17', card: '#172038', text: '#dfe6ff' },
+    'Неон': { accent: '#ff2e93', bg: '#14081c', side: '#0e0614', deep: '#08030d', card: '#1f0f2b', text: '#ffe6f4' },
+    'Лес': { accent: '#6fd49a', bg: '#101c15', side: '#0b150f', deep: '#070e0a', card: '#17271d', text: '#e0f2e6' },
+    'Мягкая': { accent: '#c5a8ee', bg: '#25222f', side: '#1d1b26', deep: '#15141c', card: '#2e2b3a', text: '#e8e4f2' },
+    'Океан': { accent: '#3fb8f0', bg: '#0b1b26', side: '#08141c', deep: '#050d13', card: '#112a3a', text: '#def2fb' },
+    'Закат': { accent: '#ff8a5c', bg: '#1d1315', side: '#150d0f', deep: '#0e0809', card: '#2a1b1e', text: '#fbe9e2' },
+    'Роза': { accent: '#f48fb1', bg: '#1d1a24', side: '#16131c', deep: '#0f0d14', card: '#28232f', text: '#f6e6ee' },
+    'Моно': { accent: '#dcdcdc', bg: '#141414', side: '#0e0e0e', deep: '#080808', card: '#1e1e1e', text: '#eeeeee' },
+    'Аметист': { accent: '#a56bff', bg: '#150f22', side: '#0f0a19', deep: '#090610', card: '#20172f', text: '#ece4fb' },
+    'Золото': { accent: '#e6b84a', bg: '#17140e', side: '#100e09', deep: '#0a0906', card: '#231e14', text: '#f5ecd4' },
+  };
+
+  // Из нескольких выбранных цветов получаем все нужные оттенки
+  function lookPalette(c) {
+    c = c || {};
+    const accent = c.accent || '#e0115f';
+    const bg = c.bg || '#0d0d11';
+    const dark = lum(bg) < 0.5;
+    const side = c.side || shade(bg, dark ? -0.03 : -0.04);
+    const deep = c.deep || shade(side, dark ? -0.03 : -0.04);
+    const card = c.card || shade(bg, 0.045);
+    const text = c.text || (dark ? '#e6e6ee' : '#1e1f22');
+    const muted = c.muted || mixHex(text, bg, 0.45);
+    const link = c.link || (lum(accent) < 0.25 ? shade(accent, 0.2) : accent);
+    return { dark, accent, bg, side, deep, card, text, muted, link, strong: shade(text, dark ? 0.08 : -0.08), onAccent: lum(accent) > 0.55 ? '#111111' : '#ffffff' };
+  }
+
+  const LK_NAMES = {
+    deep: 'background-tertiary background-base-lowest bg-base-tertiary',
+    side: 'background-secondary background-secondary-alt background-base-lower bg-base-secondary background-mobile-secondary',
+    bg: 'background-primary background-base-low bg-base-primary chat-background chat-background-default bg-overlay-chat background-mobile-primary',
+    card: 'background-floating background-surface-high channeltextarea-background deprecated-quickswitcher-input-background input-background bg-surface-raised bg-surface-overlay background-modal',
+    text: 'text-normal text-default text-primary header-primary interactive-hover interactive-active',
+    muted: 'text-muted text-subtle header-secondary channels-default interactive-normal interactive-muted',
+  };
+  const LK_STATIC = new Set(['background-surface-higher', 'background-surface-highest', 'background-accent', 'text-strong', 'text-link', 'text-link-hover', 'brand-experiment', 'brand-500', 'brand-560', 'brand-530', 'brand-600', 'brand-400', 'brand-360',
+    'background-modifier-hover', 'background-modifier-active', 'background-modifier-selected', 'background-modifier-accent', 'background-mod-subtle', 'background-mod-normal', 'background-mod-strong', 'bg-mod-faint', 'bg-mod-subtle', 'bg-mod-strong',
+    'border-subtle', 'border-normal', 'border-strong', 'scrollbar-thin-thumb', 'scrollbar-auto-thumb', 'scrollbar-thin-track', 'scrollbar-auto-track', 'control-brand-foreground', 'control-brand-foreground-new', 'button-filled-brand-background', 'mention-foreground', 'mention-background']
+    .concat(Object.values(LK_NAMES).join(' ').split(' ')).map((n) => '--' + n));
+
+  // Дополнительные переменные, найденные в самом Discord (глубокий режим)
+  let deepVars = null, deepTries = 0;
+  const LK_SKIP = /brand|accent|danger|success|warning|positive|negative|critical|status|mention|link|green|red|yellow|orange|blue|purple|pink|teal|gradient|shadow|opacity|radius|font|size|spacing|width|height|index|elevation|stroke|badge|premium|nitro|boost|spotify|twitch|youtube|focus|scrim|backdrop|white|black|guild|avatar|custom-/i;
+  function lkRole(n) {
+    if (!/^--(background|bg|chat|input|channeltextarea|modal|card|embed|header|text|interactive|channels|border|popout|textarea|surface)/.test(n)) return null;
+    if (/(modifier|mod-|hover|active|selected|pressed)/.test(n) && /(background|bg|interactive-background)/.test(n)) return 'mod';
+    if (/^--border/.test(n)) return 'border';
+    if (/^--(header-primary|text-(normal|default|strong|primary)|interactive-(normal|hover|active))/.test(n)) return 'text';
+    if (/^--(header-secondary|text-(muted|subtle|secondary|tertiary|low)|channels-default|interactive-muted)/.test(n)) return 'muted';
+    if (!/^--(background|bg|chat|input|channeltextarea|modal|card|embed|popout|textarea|surface)/.test(n)) return null;
+    if (/(lowest|tertiary)/.test(n)) return 'deep';
+    if (/(secondary|lower)/.test(n)) return 'side';
+    if (/(floating|raised|overlay|high|elevated|input|textarea|popout|modal|card|embed)/.test(n)) return 'card';
+    if (/(primary|low|base|chat|default)/.test(n)) return 'bg';
+    return null;
+  }
+  function discoverVars() {
+    if (deepVars) return deepVars;
+    const root = document.documentElement;
+    if (!root || !document.body) return null;
+    const names = new Set();
+    const stack = [];
+    for (const sh of Array.from(document.styleSheets)) { try { stack.push(sh.cssRules); } catch {} }
+    let guard = 0;
+    while (stack.length && guard++ < 200000) {
+      const list = stack.pop();
+      for (const r of Array.from(list)) {
+        if (r.cssRules && !r.selectorText) { stack.push(r.cssRules); continue; }
+        const sel = r.selectorText;
+        if (!r.style || !sel || !/(theme-|:root|^html)/.test(sel)) continue;
+        for (let i = 0; i < r.style.length; i++) { const n = r.style[i]; if (n.startsWith('--')) names.add(n); }
+      }
+    }
+    deepTries++;
+    if (names.size < 40) { if (deepTries >= 4) deepVars = []; return null; }
+    const st = document.getElementById('crystaldiscord-style-look');
+    if (st) st.disabled = true;
+    const cs = getComputedStyle(root);
+    const probe = document.createElement('i');
+    document.body.appendChild(probe);
+    const out = [];
+    for (const n of names) {
+      if (LK_STATIC.has(n) || LK_SKIP.test(n)) continue;
+      const role = lkRole(n);
+      if (!role) continue;
+      const raw = cs.getPropertyValue(n).trim();
+      if (!raw) continue;
+      probe.style.color = ''; probe.style.color = raw;
+      if (!probe.style.color) continue;
+      const m = getComputedStyle(probe).color.match(/rgba?\(([^)]+)\)/);
+      if (!m) continue;
+      const pr = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
+      out.push({ n, role, a: pr.length > 3 ? pr[3] : 1 });
+    }
+    probe.remove();
+    if (st) st.disabled = false;
+    deepVars = out;
+    return out;
+  }
+
+  function lookCss(c, deep) {
+    const P = lookPalette(c);
+    const v = {};
+    const put = (names, val) => names.split(' ').forEach((n) => { if (n) v['--' + n] = val; });
+    for (const role of Object.keys(LK_NAMES)) put(LK_NAMES[role], P[role]);
+    put('background-surface-higher', shade(P.card, 0.02));
+    put('background-surface-highest', shade(P.card, 0.045));
+    put('background-accent', shade(P.card, 0.03));
+    put('text-strong', P.strong);
+    put('text-link text-link-hover', P.link);
+    put('brand-experiment brand-500 control-brand-foreground control-brand-foreground-new button-filled-brand-background', P.accent);
+    put('brand-560', shade(P.accent, -0.06)); put('brand-600', shade(P.accent, -0.1)); put('brand-530', shade(P.accent, -0.03));
+    put('brand-400', shade(P.accent, 0.08)); put('brand-360', shade(P.accent, 0.14));
+    put('mention-foreground', P.link); put('mention-background', rgba(P.accent, 0.18));
+    put('background-modifier-hover background-mod-subtle bg-mod-faint', rgba(P.text, 0.05));
+    put('background-modifier-active background-mod-normal bg-mod-subtle', rgba(P.text, 0.09));
+    put('background-modifier-selected background-mod-strong bg-mod-strong', rgba(P.text, 0.13));
+    put('background-modifier-accent border-subtle', rgba(P.text, 0.07));
+    put('border-normal', rgba(P.text, 0.11)); put('border-strong', rgba(P.text, 0.17));
+    const thumb = mixHex(P.accent, P.bg, 0.6);
+    put('scrollbar-thin-thumb scrollbar-auto-thumb', thumb);
+    put('scrollbar-thin-track scrollbar-auto-track', 'transparent');
+    if (deep && deepVars) {
+      for (const d of deepVars) {
+        let val;
+        if (d.role === 'mod') val = rgba(P.text, d.a < 1 ? clamp(d.a, 0.03, 0.2) : 0.08);
+        else if (d.role === 'border') val = rgba(P.text, d.a < 1 ? clamp(d.a, 0.04, 0.2) : 0.1);
+        else val = d.a < 0.99 ? rgba(P[d.role], d.a) : P[d.role];
+        v[d.n] = val;
+      }
+    }
+    const decl = Object.keys(v).map((k) => `${k}:${v[k]}!important`).join(';');
+    return `:root,html,html[class],body,[class*="theme-"]{${decl};color-scheme:${P.dark ? 'dark' : 'light'}}` +
+      `html,body,#app-mount{background:${P.deep}!important}` +
+      `::selection{background:${rgba(P.accent, 0.35)}}`;
+  }
+
+  const cssThemeOn = () => themes.some((t) => cfg.themes[t.file]);
+  function applyLook() {
+    const L = cfg.look;
+    // CSS-тема сама задаёт все цвета, поэтому «Цвета» на это время отключаются, иначе они перекрывают тему
+    setStyle('look', !cfg.safeMode && L && L.on && !cssThemeOn() ? lookCss(L.c, L.deep !== false) : '');
+  }
+  function refreshDeep() {
+    try { if (cfg.look && cfg.look.on && cfg.look.deep !== false && discoverVars()) applyLook(); } catch (e) { L('deep discover failed: ' + (e && e.message)); }
+  }
+
+  function applyStyles() {
+    const off = !!cfg.safeMode;
+    for (const m of MODS) setStyle('mod-' + m.id, !off && cfg.mods[m.id] ? m.css : '');
+    for (const o of OPTS) setStyle('opt-' + o.id, !off && cfg.opt[o.id] ? o.css : '');
+    setStyle('profile', ''); // старое оформление панели профиля убрано
+    for (const t of THEMES_BUILTIN) setStyle('theme-' + t.id, !off && cfg.themes[t.id] ? t.css : '');
+    for (const t of themes) setStyle('theme-file-' + t.file, !off && cfg.themes[t.file] ? t.source : '');
+    setStyle('custom', !off && cfg.customCss ? cfg.customCss : '');
+    applyLook();
+    applyFeatures();
+    applyTyping();
+  }
+
+  // ---------- Набор текста: шрифт как в Endcord, плавный курсор, звук клавиш ----------
+  const EC_FONT = '"Barlow","Bahnschrift","Segoe UI",system-ui,sans-serif'; // тот же набор шрифтов, что у меню Endcord
+  const TY = () => Object.assign({ font: true, caret: true, caretMs: 60, caretColor: '#ffffff', sound: true, vol: 35, style: 'soft' }, cfg.typing || {});
+  function applyTyping() {
+    const T = TY(), off = !!cfg.safeMode;
+    setStyle('typing-font', !off && T.font
+      ? `:root,.theme-dark,.theme-light,.theme-darker,.theme-midnight{--font-primary:${EC_FONT}!important;--font-display:${EC_FONT}!important;--font-headline:${EC_FONT}!important}` +
+        `body,#ec-root,#ec-root *:not(code):not(pre):not(.ec-ta):not(.ec-pre),#ec-set-panel,#ec-set-panel *:not(code):not(pre):not(.ec-ta):not(.ec-pre){font-family:${EC_FONT}!important}`
+      : '');
+    const ms = Math.max(0, Math.min(400, Number(T.caretMs) || 0));
+    const col = /^#[0-9a-f]{6}$/i.test(T.caretColor || '') ? T.caretColor : '#ffffff';
+    setStyle('typing-caret', !off && T.caret
+      ? `#ec-caret{position:fixed;left:0;top:0;width:2px;border-radius:2px;background:${col};pointer-events:none;z-index:99999;display:none;will-change:transform;transition:transform ${ms}ms ease,height ${ms}ms ease}` +
+        `#ec-caret.blink{animation:ec-caret-blink 1s ease-in-out infinite}@keyframes ec-caret-blink{0%,100%{opacity:1}50%{opacity:0}}` +
+        `[data-slate-editor]{caret-color:transparent!important}`
+      : '');
+    if (off || !T.caret) { const c = document.getElementById('ec-caret'); if (c) c.style.display = 'none'; }
+  }
+
+  // Плавный курсор: свой курсор вместо системного, плавно «доезжает» до новой буквы (идея как у SmoothType в Endcord)
+  let caretEl = null, caretRaf = 0, caretIdle = 0;
+  function placeCaret() {
+    caretRaf = 0;
+    const T = TY();
+    if (!document.body) return;
+    if (!caretEl || !caretEl.isConnected) { caretEl = document.createElement('div'); caretEl.id = 'ec-caret'; document.body.appendChild(caretEl); }
+    const c = caretEl;
+    const ae = document.activeElement;
+    const ed = ae && ae.closest ? ae.closest('[data-slate-editor]') : null;
+    if (cfg.safeMode || !T.caret || !ed) { c.style.display = 'none'; return; }
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) { c.style.display = 'none'; return; }
+    const r = sel.getRangeAt(0).cloneRange(); r.collapse(false);
+    let rect = r.getClientRects()[0], x;
+    if (rect && rect.height) x = rect.right;
+    else {
+      const n = r.startContainer, e = n && (n.nodeType === 3 ? n.parentElement : n);
+      rect = e && e.getBoundingClientRect ? e.getBoundingClientRect() : null;
+      x = rect ? rect.left : 0;
+    }
+    if (!rect || !rect.height) { c.style.display = 'none'; return; }
+    c.style.display = 'block';
+    c.style.transform = 'translate(' + x + 'px,' + rect.top + 'px)';
+    c.style.height = rect.height + 'px';
+    c.classList.remove('blink');
+    clearTimeout(caretIdle);
+    caretIdle = setTimeout(() => c.classList.add('blink'), 700); // мигает, когда перестал печатать
+  }
+  const queueCaret = () => { if (!caretRaf) caretRaf = requestAnimationFrame(placeCaret); };
+  for (const ev of ['selectionchange', 'focusin', 'focusout', 'input', 'keyup', 'click']) document.addEventListener(ev, queueCaret, true);
+  window.addEventListener('scroll', queueCaret, true);
+  window.addEventListener('resize', queueCaret);
+
+  // Звук набора: мягкий щелчок генерируется на лету (WebAudio), без файлов
+  let actx = null;
+  function typeSound(kind, force) {
+    const T = TY();
+    if (!force && (cfg.safeMode || !T.sound)) return;
+    const vol = Math.max(0, Math.min(100, Number(T.vol) || 0)) / 100;
+    if (!vol) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const t = actx.currentTime;
+      const st = T.style;
+      const mul = kind === 'space' ? 0.8 : kind === 'back' ? 0.7 : kind === 'enter' ? 0.6 : 1;
+      const base = (st === 'bubble' ? 520 : st === 'key' ? 1700 : 330) * mul * (0.94 + Math.random() * 0.12);
+      const o = actx.createOscillator(), g = actx.createGain(), lp = actx.createBiquadFilter();
+      o.type = st === 'key' ? 'square' : 'sine';
+      o.frequency.setValueAtTime(base, t);
+      if (st === 'bubble') o.frequency.exponentialRampToValueAtTime(base * 1.8, t + 0.06);
+      else o.frequency.exponentialRampToValueAtTime(base * 0.6, t + 0.05);
+      lp.type = 'lowpass'; lp.frequency.value = st === 'key' ? 4000 : 2200;
+      const peak = (st === 'key' ? 0.05 : 0.22) * vol, len = st === 'key' ? 0.035 : 0.09;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(lp); lp.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + len + 0.03);
+    } catch {}
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tg = e.target;
+    if (!tg || !tg.closest || !tg.closest('[data-slate-editor]')) return; // только поле сообщений Discord
+    const kind = e.key === ' ' ? 'space' : (e.key === 'Backspace' || e.key === 'Delete') ? 'back' : e.key === 'Enter' ? 'enter' : (e.key && e.key.length === 1 ? 'char' : null);
+    if (kind) typeSound(kind);
+  }, true);
+
+  // ---------- Плагины из папки ----------
+  function parsePlugin(p) {
+    const name = (/@name\s+(.+)/.exec(p.source) || [])[1];
+    const desc = (/@description\s+(.+)/.exec(p.source) || [])[1];
+    return { ...p, name: (name || p.file).trim(), desc: (desc || '').trim() };
+  }
+  function runPlugin(p) {
+    const code = `(function(){try{\n${p.source}\n}catch(e){console.error('[CrystalDiscord] plugin '+${JSON.stringify(p.file)},e)}})();`;
+    return webFrame.executeJavaScript(code).catch((e) => console.error('[CrystalDiscord] plugin', p.file, e));
+  }
+
+  // ---------- Мини-хелперы для DOM ----------
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+    return el;
+  }
+  const toggle = (get, set) => {
+    const el = h('div', { class: 'ec-toggle' + (get() ? ' on' : ''), role: 'switch' });
+    el.onclick = () => { set(!get()); el.classList.toggle('on', get()); };
+    return el;
+  };
+  const row = (title, desc, control) =>
+    h('div', { class: 'ec-row' }, h('div', { class: 'ec-row-t' }, h('b', {}, title), desc && h('span', {}, desc)), control);
+  const btn = (text, fn, ghost) => h('button', { class: 'ec-btn' + (ghost ? ' ghost' : ''), onclick: fn }, text);
+
+  // ---------- UI ----------
+  const PANEL_CSS = `
+#ec-root{position:fixed;inset:0;z-index:99999;display:none;place-items:center;background:#000b}
+#ec-root.open{display:grid}
+.ec-win{width:min(900px,94vw);height:min(640px,90vh);display:flex;background:#08080b;color:#e8e8f0;border-radius:16px;overflow:hidden;font:14px system-ui;box-shadow:0 20px 60px #000a;border:1px solid #ffffff14}
+.ec-side{width:226px;background:#040406;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.ec-logo{font:800 20px system-ui;background:linear-gradient(90deg,#ff4d7d,#c8102e);-webkit-background-clip:text;color:transparent;padding:0 10px 14px}
+.ec-tab{padding:9px 12px;border-radius:8px;cursor:pointer;color:#a9a9bd}
+.ec-tab:hover{background:#ffffff0d;color:#fff}
+.ec-tab.on{background:#e0115f33;color:#fff}
+.ec-grow{flex:1}
+.ec-main{flex:1;overflow:auto;padding:46px 26px 22px}
+.ec-main h2{margin:0 0 4px;font-size:18px}
+.ec-sub{color:#8c8ca3;margin:0 0 14px}
+.ec-sec{margin:18px 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8c8ca3}
+.ec-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 14px;background:#0d0d11;border-radius:10px;margin-bottom:6px}
+.ec-row-t{display:flex;flex-direction:column;gap:2px}
+.ec-row-t span{color:#8c8ca3;font-size:12px}
+.ec-toggle{width:38px;height:22px;border-radius:11px;background:#2a2a33;position:relative;cursor:pointer;flex:none;transition:.15s}
+.ec-toggle::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.ec-toggle.on{background:#e0115f}
+.ec-toggle.on::after{left:19px}
+.ec-btn{background:#e0115f;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:600 13px system-ui;margin:6px 8px 0 0}
+.ec-btn.ghost{background:#14141a}
+.ec-btn:hover{filter:brightness(1.15)}
+.ec-note{color:#8c8ca3;font-size:12px;margin-top:10px;line-height:1.5}
+.ec-ctl{display:flex;align-items:center;gap:8px}
+input.ec-color{width:36px;height:26px;border:0;background:none;padding:0;cursor:pointer}
+select.ec-sel{background:#14141a;color:#fff;border:0;border-radius:6px;padding:6px}
+.ec-x{cursor:pointer;color:#8c8ca3}.ec-x:hover{color:#fff}
+.ec-stat{font:700 22px system-ui;color:#fff}
+.ec-ta{width:100%;min-height:130px;resize:vertical;background:#050507;color:#e8e8f0;border:1px solid #ffffff1a;border-radius:8px;padding:10px;font:12.5px/1.5 Consolas,monospace;outline:none;user-select:text}
+.ec-ta:focus,.ec-in:focus{border-color:#e0115f}
+.ec-in{background:#050507;color:#e8e8f0;border:1px solid #ffffff1a;border-radius:8px;padding:8px 10px;font:13px system-ui;outline:none;width:100%;box-sizing:border-box;user-select:text}
+.ec-ok{color:#3ddc97}.ec-bad{color:#ff8da7}.ec-warn{color:#ffb84d}
+.ec-hero{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+.ec-hero img{height:64px;image-rendering:auto}
+.ec-badge{display:inline-block;padding:2px 10px;border-radius:99px;background:#e0115f2e;color:#ff9db8;font:700 12px system-ui;margin-left:8px}
+.ec-chk{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;background:#0d0d11;border-radius:8px;margin-bottom:4px;font-size:13px}
+.ec-pre{white-space:pre-wrap;font:12px/1.5 Consolas,monospace;background:#050507;border:1px solid #ffffff14;border-radius:8px;padding:10px;max-height:160px;overflow:auto;user-select:text;color:#b9b9c8}
+.ec-sep{height:1px;margin:8px 10px;background:var(--background-modifier-accent,#ffffff1f);border:0}
+#ec-set-head{display:flex;align-items:center;gap:8px;padding:6px 20px 6px 18px;font:700 12px/16px system-ui;letter-spacing:.02em;color:#ff4d7d}
+#ec-set-head img{height:18px;display:block}
+.ec-set-item{display:flex;align-items:center;gap:12px;margin:1px 8px;padding:6px 10px;border-radius:4px;cursor:pointer;font:500 16px/20px system-ui;color:var(--interactive-normal,#b5bac1)}
+.ec-set-item svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ec-set-item img{width:20px;height:auto;flex:none}
+.ec-set-item:hover{background:var(--background-modifier-hover,#ffffff10);color:var(--interactive-hover,#fff)}
+.ec-set-item.on{background:#e0115f33;color:#fff}
+.ec-set-title{display:flex;align-items:center;gap:12px}
+.ec-set-title img{height:34px}
+#ec-gem{position:fixed;top:2px;right:232px;height:28px;z-index:99990;cursor:pointer;display:none;align-items:center;-webkit-app-region:no-drag;transition:transform .15s,filter .15s;filter:drop-shadow(0 0 4px #e0115f66)}
+#ec-gem.show{display:flex}
+#ec-gem img{height:28px;display:block;pointer-events:none}
+#ec-gem:hover{transform:translateY(-1px) scale(1.12);filter:drop-shadow(0 0 8px #e0115f)}
+[data-ec-active] [role="tab"][aria-selected="true"]{background:transparent!important}
+#ec-set-panel{position:absolute;inset:0;z-index:50;overflow:auto;background:#08080b;color:#e8e8f0;font:14px system-ui}
+.ec-set-inner{max-width:760px;margin:0 auto;padding:60px 40px 40px}
+.ec-set-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.ec-set-title{font:800 28px system-ui;background:linear-gradient(90deg,#ff4d7d,#c8102e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ec-set-close{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:2px solid #ffffff30;color:#c9c9d6;font-size:15px}
+.ec-set-close:hover{border-color:#e0115f;color:#fff}
+.ec-stabs{display:flex;gap:24px;border-bottom:1px solid #ffffff14;margin-bottom:18px}
+.ec-stab{padding-bottom:10px;cursor:pointer;color:#8c8ca3;font-weight:600;position:relative}
+.ec-stab:hover{color:#d0d0dc}
+.ec-stab.on{color:#fff}
+.ec-stab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#e0115f;box-shadow:0 0 10px #e0115f}
+.ec-in-set{padding:0!important;overflow:visible!important;flex:none!important}
+
+.ec-tab{display:flex;align-items:center;gap:11px}
+.ec-tab svg,.ec-qi svg,.ec-li svg,.ec-mem svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ec-tab img{width:18px;height:auto;flex:none}
+.ec-side .ec-sep{margin:8px 4px}
+.ec-head{display:flex;align-items:center;gap:10px;padding:2px 8px 12px}
+.ec-head img{height:36px;display:block}
+.ec-head b{display:block;font:800 16px system-ui;color:#fff}
+.ec-head span{font:12px Consolas,monospace;color:#8c8ca3}
+.ec-quick{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#0d0d11;border:1px solid #ffffff0d;border-radius:11px;margin-bottom:6px}
+.ec-qi{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#e0115f22;color:#ff6b95;flex:none}
+.ec-qt{flex:1;font-weight:600}
+.ec-sechead{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px;font:700 12px system-ui;color:#8c8ca3}
+.ec-link{color:#ff6b95;font-weight:700;cursor:pointer;background:none;border:0;font:700 12px system-ui;padding:0}
+.ec-link:hover{color:#ff9db8}
+.ec-segs{display:flex;gap:6px;margin-bottom:14px}
+.ec-seg{flex:1;height:8px;border-radius:4px;cursor:pointer;opacity:.4;transition:.15s;background:#2a2a33}
+.ec-seg:hover{opacity:.8}
+.ec-seg.on{opacity:1;box-shadow:0 0 12px currentColor}
+.ec-mem{display:flex;align-items:center;gap:14px;padding:12px 14px;background:#0d0d11;border:1px solid #ffffff0d;border-radius:11px;margin-bottom:10px}
+.ec-mem b{font-weight:700}
+.ec-mem .v{margin-left:auto;font:700 14px Consolas,monospace;white-space:nowrap}.ec-mem svg{color:#8c8ca3}.ec-mem .ec-link{white-space:nowrap}
+.ec-list{background:#0d0d11;border:1px solid #ffffff0d;border-radius:12px;overflow:hidden}
+.ec-li{display:flex;align-items:center;gap:13px;padding:13px 14px;cursor:pointer;font-weight:600;color:#e8e8f0}
+.ec-li+.ec-li{border-top:1px solid #ffffff0d}
+.ec-li:hover{background:#ffffff0a}
+.ec-li>svg:first-child{color:#8c8ca3}
+.ec-li .m{margin-left:auto;font:12px Consolas,monospace;color:#8c8ca3}
+.ec-li .m.warn{color:#ffb84d}.ec-li .m.ok{color:#3ddc97}
+.ec-li .chev{width:14px;height:14px;opacity:.45;stroke-width:2.4}
+.ec-more{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff12;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;color:#8c8ca3;font-size:12px}
+.ec-more .ec-btn{margin:0}
+.ec-news{padding:12px 14px;background:#0d0d11;border:1px solid #ffffff0d;border-radius:11px;margin-bottom:8px}
+.ec-news b{color:#fff}.ec-news span{display:block;color:#8c8ca3;font-size:12.5px;margin-top:3px;line-height:1.5}
+.ec-stats{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.ec-stat-c{background:#0d0d11;border:1px solid #ffffff0d;border-radius:12px;padding:12px 14px}
+.ec-stat-c small{display:flex;align-items:center;gap:8px;color:#8c8ca3;font:600 12px system-ui}
+.ec-stat-c small svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ec-stat-c .n{font:800 28px Consolas,monospace;color:#fff;margin-top:2px}
+.ec-stat-c.g .n{color:#3ddc97}
+.ec-bar{height:6px;border-radius:3px;background:#1c1c24;margin-top:8px;overflow:hidden}
+.ec-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9b111e,#e0115f);border-radius:3px;transition:width .2s}
+.ec-prof-h{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 2px 6px;font:700 12px system-ui;color:#8c8ca3}
+.ec-prof-h .ec-link{margin-left:14px}
+.ec-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ec-chip{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:99px;background:#14141a;border:1px solid #ffffff14;cursor:pointer;font:600 12.5px system-ui;color:#e8e8f0}
+.ec-chip:hover{border-color:#e0115f}
+.ec-chip .x{opacity:.5}.ec-chip .x:hover{opacity:1;color:#ff8da7}
+.ec-formrow{display:flex;gap:8px;margin:8px 0;align-items:center}
+.ec-formrow .ec-in{flex:1}.ec-formrow .ec-btn{margin:0}
+.ec-bigrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:#0d0d11;border:1px solid #ffffff0d;border-radius:12px;cursor:pointer;margin:12px 0}
+.ec-bigrow:hover{border-color:#e0115f66}
+.ec-bigrow b{display:block;font-weight:700}.ec-bigrow span{color:#8c8ca3;font-size:12px}
+.ec-bigrow svg{width:18px;height:18px;fill:none;stroke:#8c8ca3;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ec-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+.ec-filters .ec-in{grid-column:1 / -1}
+.ec-filters select{background:#0d0d11;color:#e8e8f0;border:1px solid #ffffff14;border-radius:9px;padding:9px 10px;font:600 13px system-ui;outline:none}
+.ec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:6px}
+.ec-card{background:#0d0d11;border:1px solid #ffffff10;border-radius:12px;padding:11px 12px;transition:border-color .15s}
+.ec-card.on{border-color:#e0115f55}
+.ec-card-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-bottom:6px}
+.ec-card-name{font:700 13px Consolas,monospace;color:#fff;min-width:0;overflow-wrap:anywhere}
+.ec-card-top .sp{flex:1;min-width:4px}
+.ec-tagb{font:700 10px system-ui;padding:2px 7px;border-radius:5px;text-transform:uppercase;letter-spacing:.04em;background:#e0115f26;color:#ff9db8;white-space:nowrap}
+.ec-tagb.own{background:#2a2a33;color:#c9c9d6}
+.ec-card-i{width:18px;height:18px;cursor:pointer;color:#8c8ca3;flex:none;display:grid;place-items:center}
+.ec-card-i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ec-card-i:hover{color:#fff}
+.ec-card-desc{color:#8c8ca3;font-size:12.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ec-card-desc.open{display:block;-webkit-line-clamp:unset}
+.ec-lang{display:inline-flex;border:1px solid #ffffff1f;border-radius:8px;overflow:hidden;font:700 11.5px system-ui}
+.ec-lang span{padding:5px 10px;cursor:pointer;color:#8c8ca3}
+.ec-lang span:hover{color:#fff}
+.ec-lang span.on{background:#e0115f;color:#fff}
+.ec-win{position:relative}
+.ec-win>.ec-lang{position:absolute;top:12px;right:14px;z-index:2}
+.ec-set-right{display:flex;align-items:center;gap:12px}
+
+#ec-root *::-webkit-scrollbar,#ec-set-panel::-webkit-scrollbar,#ec-set-panel *::-webkit-scrollbar,#ec-lightbox *::-webkit-scrollbar{width:5px!important;height:5px!important}
+#ec-root *::-webkit-scrollbar-track,#ec-set-panel::-webkit-scrollbar-track,#ec-set-panel *::-webkit-scrollbar-track{background:transparent!important;border:0!important}
+#ec-root *::-webkit-scrollbar-thumb,#ec-set-panel::-webkit-scrollbar-thumb,#ec-set-panel *::-webkit-scrollbar-thumb{background:#3b0f1a!important;border-radius:3px!important;border:0!important}
+#ec-root *::-webkit-scrollbar-thumb:hover,#ec-set-panel::-webkit-scrollbar-thumb:hover,#ec-set-panel *::-webkit-scrollbar-thumb:hover{background:#e0115f!important}
+#ec-root *::-webkit-scrollbar-corner,#ec-set-panel::-webkit-scrollbar-corner,#ec-set-panel *::-webkit-scrollbar-corner,#ec-root *::-webkit-scrollbar-button,#ec-set-panel *::-webkit-scrollbar-button{background:transparent!important;display:none!important}
+#ec-lightbox{position:fixed;inset:0;z-index:100000;background:#000d;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-out}
+#ec-lightbox img{max-width:88vw;max-height:84vh;transform-origin:center;cursor:grab;user-select:none;border-radius:6px;box-shadow:0 10px 50px #000}
+.ec-lb-bar{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:#08080bdd;border:1px solid #ffffff1a;border-radius:10px;padding:6px 8px;font:12px system-ui;color:#c9c9d6;cursor:default;white-space:nowrap}
+.ec-lb-bar .ec-btn{margin:0;padding:6px 10px}
+
+.ec-ultra{display:flex;align-items:center;gap:16px;padding:16px 18px;margin:4px 0 14px;border-radius:14px;background:linear-gradient(135deg,#1a0a12,#0d0d11);border:1px solid #e0115f40}
+.ec-ultra.on{border-color:#e0115f;box-shadow:0 0 0 1px #e0115f55 inset}
+.ec-ultra-t{flex:1;display:flex;flex-direction:column;gap:6px}
+.ec-ultra-t b{font:800 17px system-ui;color:#fff}
+.ec-ultra-t span{font-size:12.5px;line-height:1.5;color:#b9b9c8}
+.ec-ultra .ec-toggle{transform:scale(1.35);transform-origin:right center}
+.ec-tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:6px 0 10px}
+.ec-tcard{background:#0d0d11;border:1px solid #ffffff12;border-radius:12px;overflow:hidden}
+.ec-tcard.on{border-color:#e0115f;box-shadow:0 0 0 1px #e0115f55}
+.ec-tprev{aspect-ratio:16/9;background:#141419}
+.ec-tprev img{width:100%;height:100%;object-fit:cover;display:block}
+.ec-tinfo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px}
+.ec-tinfo b{display:block;font-size:13px;color:#fff}.ec-tinfo span{display:block;font-size:11.5px;color:#8c8ca3;margin-top:2px}
+.ec-tinfo .ec-btn{margin:0;padding:6px 12px;white-space:nowrap}
+.ec-main-top{display:flex;justify-content:flex-end;margin:-34px 0 8px}
+input.ec-range{width:160px;accent-color:#e0115f;cursor:pointer}
+.ec-volv{min-width:40px;text-align:right;font:700 13px system-ui;color:#fff}
+#ec-clock{position:fixed;right:12px;bottom:8px;z-index:9998;padding:3px 9px;border-radius:8px;background:#08080bcc;border:1px solid #ffffff14;color:#c9c9d6;font:600 12px system-ui;pointer-events:none}
+#ec-toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:100001;padding:8px 14px;border-radius:10px;background:#08080bee;border:1px solid #e0115f55;color:#fff;font:600 13px system-ui}
+.ec-area{width:100%;min-height:96px;resize:vertical;box-sizing:border-box;background:#040406;border:1px solid #ffffff14;border-radius:8px;color:#e6e6ee;padding:8px 10px;font:12px ui-monospace,Consolas,monospace}
+
+.ec-hero{display:flex;gap:18px;align-items:center;padding:16px;margin:6px 0 4px;border-radius:14px;background:linear-gradient(135deg,#1a0a12,#0d0d11);border:1px solid #e0115f2e}
+.ec-hero-thumb{flex:0 0 168px}.ec-hero-r{flex:1;min-width:0}.ec-hero-r p{margin:0 0 12px;font-size:13px;line-height:1.5;color:#d6d6e0}
+.ec-hero-b{display:flex;gap:8px;flex-wrap:wrap}.ec-hero-b .ec-btn{margin:0}
+.ec-thumb{position:relative;width:100%;aspect-ratio:7/5;border-radius:7px;overflow:hidden;border:1px solid #ffffff14}
+.ec-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:6px 0 10px}
+.ec-pcard{padding:6px;border-radius:10px;background:#0d0d11;border:1px solid #ffffff12;cursor:pointer;text-align:center;transition:border-color .12s,transform .12s}
+.ec-pcard:hover{border-color:#e0115f77;transform:translateY(-1px)}.ec-pcard.on{border-color:#e0115f;box-shadow:0 0 0 1px #e0115f55}
+.ec-pcard b{display:block;margin-top:6px;font-size:12px;color:#e6e6ee}
+.ec-crow{display:flex;align-items:center;gap:14px;padding:10px 12px;margin:6px 0;border-radius:12px;background:#0d0d11;border:1px solid #ffffff10}
+.ec-crow-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ec-crow-t b{font-size:13px;color:#f0f0f6}.ec-crow-t span{font-size:12px;color:#8d8d9c}
+.ec-crow .ec-btn{margin:0;padding:6px 12px}
+input.ec-swatch{width:46px;height:46px;padding:0;border:1px solid #ffffff1f;border-radius:10px;background:none;cursor:pointer;flex:0 0 auto}
+input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit-color-swatch{border:0;border-radius:9px}
+`;
+
+  const PRESETS = {
+    Ruby: { accent: '#e0115f', nameColor: '#ff5c8a', nameGlow: true, avatarBorder: '#e0115f', avatarShape: 'squircle', panelBg: '#120508' },
+    Garnet: { accent: '#9b111e', nameColor: '#ff7a85', nameGlow: false, avatarBorder: '#9b111e', avatarShape: 'round', panelBg: '#0d0405' },
+    Obsidian: { accent: '#c8102e', nameColor: '#f2f2f2', nameGlow: true, avatarBorder: '#c8102e', avatarShape: 'square', panelBg: '#050506' },
+  };
+
+  let tab = 'home';
+  let rootEl, mainEl, sideEl, heapTimer;
+
+  // ---------- Язык интерфейса (RU / EN) ----------
+  const LBL = {
+    ru: { home: 'Главная', plugins: 'Плагины', themes: 'Темы', opt: 'Оптимизация', profile: 'Профиль', cosmetics: 'Косметика', updater: 'Обновления', backup: 'Бэкап и восстановление', patch: 'Диагностика', news: 'Что нового' },
+    en: { home: 'Home', plugins: 'Plugins', themes: 'Themes', opt: 'Optimization', profile: 'Profile', cosmetics: 'Cosmetics', updater: 'Updater', backup: 'Backup & Restore', patch: 'Patch Helper', news: "What's new" },
+  };
+  const labelOf = (id) => (LBL[cfg.lang] || LBL.ru)[id] || id;
+  const headTitle = () => (cfg.lang === 'en' ? 'CrystalDiscord Settings' : 'Настройки CrystalDiscord');
+
+  const EN = {
+    'Компактный чат': 'Compact chat', 'Меньше отступов между сообщениями': 'Less spacing between messages',
+    'Скрыть Nitro / Магазин': 'Hide Nitro / Shop', 'Убирает вкладки Nitro и Магазин из списка ЛС': 'Removes the Nitro and Shop tabs from the DM list',
+    'Тонкие скроллбары': 'Thin scrollbars', 'Узкие полосы прокрутки': 'Narrow scrollbars',
+    'Скрыть кнопку подарка': 'Hide gift button', 'Убирает кнопку подарка в поле ввода сообщений': 'Removes the gift button from the message box',
+    'Скрыть список участников': 'Hide member list', 'Освобождает место справа на серверах': 'Frees up space on the right in servers',
+    'Плавная прокрутка': 'Smooth scrolling', 'Мягкая прокрутка списков и чата': 'Soft scrolling for lists and chat',
+    'Отключить анимации': 'Disable animations', 'Убирает переходы и анимации интерфейса': 'Removes interface transitions and animations',
+    'Отключить размытие': 'Disable blur', 'Выключает backdrop-filter: сильно разгружает видеокарту': 'Turns off backdrop-filter: greatly reduces GPU load',
+    'Отключить тени': 'Disable shadows', 'Убирает box-shadow у элементов': 'Removes box-shadow from elements',
+    'Скрыть панель «Активность»': 'Hide the "Activity" panel', 'Правая колонка на главной странице': 'The right column on the home page',
+    'Рубиново-чёрная тема для всего Discord': 'Ruby-black theme for all of Discord',
+    'Чисто чёрный фон (экономит энергию на OLED и снижает нагрузку)': 'Pure black background (saves power on OLED and lowers load)',
+    'Приватность': 'Privacy', 'Утилиты': 'Utilities',
+    'Alt + клик по аватару, баннеру, иконке сервера или картинке открывает её крупно, с зумом колесом. По мотивам Vencord ViewIcons и ImageZoom.': 'Alt + click an avatar, banner, server icon or image to open it large, with wheel zoom. Inspired by Vencord ViewIcons and ImageZoom.',
+    'Тихий набор': 'Silent typing', 'Другие не видят, что ты печатаешь. По мотивам Vencord SilentTyping.': 'Others do not see that you are typing. Inspired by Vencord SilentTyping.',
+    'Без телеметрии': 'No telemetry', 'Блокирует запросы аналитики Discord (science, track). Экспериментально. По мотивам Vencord NoTrack.': 'Blocks Discord analytics requests (science, track). Experimental. Inspired by Vencord NoTrack.',
+    'Скрыть недоступные эмодзи': 'Hide unavailable emojis', 'Убирает из выбора эмодзи те, которыми нельзя пользоваться. Экспериментально. По мотивам BetterDiscord HideDisabledEmojis.': 'Removes emojis you cannot use from the picker. Experimental. Inspired by BetterDiscord HideDisabledEmojis.',
+    'Новые плагины, тонкий скроллбар': 'New plugins, thin scrollbar', 'ViewIcons + ImageZoom, Тихий набор, Без телеметрии, Скрыть недоступные эмодзи. Скроллбар в цвет темы.': 'ViewIcons + ImageZoom, Silent typing, No telemetry, Hide unavailable emojis. Scrollbar in the theme color.',
+    "Режим стримера": "Streamer mode", "Размывает сообщения, ники и аватары, при наведении показывает. Экспериментально.": "Blurs messages, names and avatars, reveals them on hover. Experimental.",
+    "Скрыть кнопку стикеров": "Hide sticker button", "Убирает кнопку стикеров в поле ввода. Экспериментально.": "Removes the sticker button from the message box. Experimental.",
+    "Скрыть кнопку GIF": "Hide GIF button", "Убирает кнопку GIF в поле ввода. Экспериментально.": "Removes the GIF button from the message box. Experimental.",
+    "Скрыть кнопку эмодзи": "Hide emoji button", "Убирает кнопку эмодзи в поле ввода. Экспериментально.": "Removes the emoji button from the message box. Experimental.",
+    "Скрыть кнопку приложений": "Hide apps button", "Убирает кнопку запуска приложений в поле ввода. Экспериментально.": "Removes the app launcher button from the message box. Experimental.",
+    "Скрыть Входящие и Справку": "Hide Inbox and Help", "Убирает кнопки «Входящие» и «Справка» в верхней панели. Экспериментально.": "Removes the Inbox and Help buttons from the top bar. Experimental.",
+    "Скрыть рамки аватаров": "Hide avatar decorations", "Убирает декоративные рамки вокруг аватаров. Экспериментально.": "Hides decorative frames around avatars. Experimental.",
+    "Скрыть теги серверов": "Hide server tags", "Убирает значки с тегами серверов рядом с ником. Экспериментально.": "Hides server tag badges next to names. Experimental.",
+    "Скрыть метки BOT": "Hide BOT tags", "Убирает метки BOT и APP рядом с ником. Экспериментально.": "Hides BOT and APP labels next to names. Experimental.",
+    "Скрыть превью ссылок": "Hide link previews", "Не показывает встроенные карточки ссылок в чате. Экспериментально.": "Hides embedded link cards in chat. Experimental.",
+    "Скрыть вложения": "Hide attachments", "Прячет картинки и файлы в сообщениях. По мотивам Vencord HideAttachments. Экспериментально.": "Hides images and files in messages. Inspired by Vencord HideAttachments. Experimental.",
+    "Время всегда видно": "Always show timestamps", "Показывает время у каждого сообщения без наведения. Экспериментально.": "Shows the time on every message without hovering. Experimental.",
+    "Квадратные аватары": "Square avatars", "Скругляет аватары как плитки вместо кругов. Экспериментально.": "Makes avatars rounded tiles instead of circles. Experimental.",
+    "Крупный текст чата": "Larger chat text", "Увеличивает шрифт сообщений.": "Increases the message font size.",
+    "Крупные эмодзи": "Larger emojis", "Делает эмодзи в сообщениях больше.": "Makes emojis in messages bigger.",
+    "Скрыть реакции": "Hide reactions", "Прячет реакции под сообщениями.": "Hides reactions below messages.",
+    "Скрыть «кто-то печатает»": "Hide typing indicator", "Убирает строку с индикатором набора. Экспериментально.": "Removes the typing indicator line. Experimental.",
+    "Скрыть сообщения заблокированных": "Hide blocked messages", "Убирает серые плашки «заблокированные сообщения». Экспериментально.": "Removes the grey “blocked messages” bars. Experimental.",
+    "Рубиновый акцент": "Ruby accent", "Перекрашивает фирменный цвет Discord в рубиновый. Экспериментально.": "Recolors Discord’s brand color to ruby. Experimental.",
+    "Подсветка сообщения": "Message highlight", "Мягкая рубиновая подсветка сообщения под курсором. Экспериментально.": "Soft ruby highlight on the hovered message. Experimental.",
+    "Скрыть кнопки звонков": "Hide call buttons", "Убирает кнопки голосового и видеозвонка в личных сообщениях. Экспериментально.": "Removes the voice and video call buttons in DMs. Experimental.",
+    "Без подсветки упоминаний": "No mention highlight", "Убирает цветной фон у сообщений с упоминанием. Экспериментально.": "Removes the colored background from messages that mention you. Experimental.",
+    "Скрыть «Добавить сервер» и «Найти»": "Hide Add server and Discover", "Убирает две кнопки внизу списка серверов. Экспериментально.": "Removes the two buttons at the bottom of the server list. Experimental.",
+    "Без отчётов об ошибках": "No crash reports", "Блокирует отправку отчётов об ошибках в Sentry. Экспериментально.": "Blocks error reports sent to Sentry. Experimental.",
+    "Автозамена текста": "Text replace", "Заменяет слова в отправляемых сообщениях по твоим правилам (внизу страницы). По мотивам Vencord TextReplace. Экспериментально.": "Replaces words in outgoing messages using your rules (at the bottom of the page). Inspired by Vencord TextReplace. Experimental.",
+    "Чистые ссылки": "Clean links", "Вырезает трекеры (utm, fbclid, gclid) из ссылок в отправляемых сообщениях. По мотивам Vencord ClearURLs. Экспериментально.": "Strips trackers (utm, fbclid, gclid) from links in outgoing messages. Inspired by Vencord ClearURLs. Experimental.",
+    "Ответ без пинга": "Reply without ping", "Ответы по умолчанию не упоминают автора. По мотивам Vencord NoReplyMention. Экспериментально.": "Replies do not ping the author by default. Inspired by Vencord NoReplyMention. Experimental.",
+    "Эмодзи ссылкой": "Emoji as link", "Alt + Shift + клик по эмодзи или стикеру в чате копирует ссылку на картинку. Вставь её в сообщение, и Discord покажет картинку (идея FakeNitro). Экспериментально.": "Alt + Shift + click an emoji or sticker in chat to copy its image link. Paste it into a message and Discord shows the image (the FakeNitro idea). Experimental.",
+    "Быстрое копирование текста": "Quick copy text", "Ctrl + Alt + клик по сообщению копирует его текст. Экспериментально.": "Ctrl + Alt + click a message to copy its text. Experimental.",
+    "Часы в углу": "Corner clock", "Маленькие часы в правом нижнем углу окна.": "A small clock in the bottom right corner of the window.",
+    "Автозамена: правила": "Text replace rules",
+    "Одно правило на строку в виде «слово => замена». Работает, когда включён плагин «Автозамена текста».": "One rule per line as “word => replacement”. Works when the “Text replace” plugin is on.",
+    "Копировано": "Copied",
+    "Ссылка скопирована": "Link copied",
+    "Текст скопирован": "Text copied",
+    "Не удалось скопировать": "Could not copy",
+    "Сорок плагинов": "Forty plugins",
+    "30 новых плагинов: приватность, чат, интерфейс, автозамена, чистые ссылки, часы, эмодзи ссылкой. Новые правила в стартовых наборах.": "30 new plugins: privacy, chat, interface, text replace, clean links, clock, emoji as link. New starter sets.",
+    "Стример": "Streamer",
+    "Чистый чат": "Clean chat",
+    "Цвета применяются ко всему Discord сразу, пока ты двигаешь выбор цвета. Сохранять ничего не нужно.": "Colors are applied to all of Discord instantly while you pick them. Nothing to save.",
+    "Удиви меня": "Surprise me",
+    "Вернуть вид Discord": "Restore Discord look",
+    "Начни с готового вида": "Start from a ready look",
+    "Цвета": "Colors",
+    "Акцент": "Accent",
+    "Кнопки, ссылки и переключатели.": "Buttons, links and switches.",
+    "Фон чата": "Chat background",
+    "Основная область сообщений.": "The main message area.",
+    "Боковая панель": "Sidebar",
+    "Список каналов и личных сообщений.": "Channel and DM list.",
+    "Самый тёмный": "Darkest",
+    "Список серверов и верхняя полоса.": "Server list and top bar.",
+    "Карточки и поля": "Cards and fields",
+    "Окна, меню и поле ввода.": "Windows, menus and the message box.",
+    "Текст": "Text",
+    "Основной цвет текста.": "Main text color.",
+    "Приглушённый текст": "Muted text",
+    "Подписи и неактивные значки.": "Captions and inactive icons.",
+    "Ссылки": "Links",
+    "Цвет ссылок и упоминаний.": "Link and mention color.",
+    "Красить всё": "Paint everything",
+    "Файлы и готовые CSS-темы": "Files and ready CSS themes",
+    "Готовые темы, твои .css файлы и собственный CSS. Они накладываются поверх цветов выше.": "Ready themes, your .css files and custom CSS. They are layered over the colors above.",
+    "Если тема сломала внешний вид, включи «Безопасный режим» на странице CrystalDiscord или нажми «Вернуть вид Discord».": "If a theme broke the look, turn on Safe mode on the CrystalDiscord page or press “Restore Discord look”.",
+    "Сбросить": "Reset",
+    "Полночь": "Midnight",
+    "Неон": "Neon",
+    "Лес": "Forest",
+    "Мягкая": "Soft",
+    "Океан": "Ocean",
+    "Закат": "Sunset",
+    "Роза": "Rose",
+    "Моно": "Mono",
+    "Аметист": "Amethyst",
+    "Золото": "Gold",
+    "Тема как у Nitro": "Nitro-style theme",
+    "Редактор тем: 12 готовых видов, цвета с мгновенным применением, режим «Красить всё», кнопка «Удиви меня».": "Theme editor: 12 ready looks, instantly applied colors, a “Paint everything” mode and a “Surprise me” button.",
+    "Ленивая отрисовка сообщений": "Lazy message rendering",
+    "Не рисует сообщения вне экрана: длинные чаты листаются плавнее. Экспериментально.": "Skips drawing off-screen messages so long chats scroll smoother. Experimental.",
+    "Без эффектов профиля": "No profile effects",
+    "Убирает анимированные эффекты и рамки аватаров. Экспериментально.": "Removes animated profile effects and avatar frames. Experimental.",
+    "Без свечения текста": "No text glow",
+    "Убирает text-shadow и drop-shadow у текста и значков.": "Removes text-shadow and drop-shadow from text and icons.",
+    "Фоновый режим (когда Discord свёрнут)": "Background mode (when Discord is minimized)",
+    "Экономия в фоне": "Background saving",
+    "Когда Discord свёрнут или спрятан в трей, он остаётся работать, но тратит гораздо меньше. Уведомления приходят, а во время звонка ничего не останавливается, так что ты слышишь друзей и они слышат тебя.": "When Discord is minimized or hidden in the tray it keeps running but uses far less. Notifications still arrive, and nothing is stopped during a call, so you hear your friends and they hear you.",
+    "Режим": "Mode",
+    "Лёгкий: страница замедляется, уведомления приходят сразу. Заморозка: страница стоит почти всё время и просыпается на пару секунд.": "Light: the page is slowed down, notifications arrive right away. Freeze: the page stands still most of the time and wakes up for a couple of seconds.",
+    "Лёгкий": "Light",
+    "Заморозка": "Freeze",
+    "Включать через": "Turn on after",
+    "Сколько ждать после сворачивания.": "How long to wait after minimizing.",
+    "Сразу": "Immediately",
+    "5 секунд": "5 seconds",
+    "15 секунд": "15 seconds",
+    "30 секунд": "30 seconds",
+    "1 минута": "1 minute",
+    "2 минуты": "2 minutes",
+    "10 секунд": "10 seconds",
+    "20 секунд": "20 seconds",
+    "Просыпаться каждые": "Wake up every",
+    "Только для заморозки. Так приходят уведомления и не пропадает соединение. Уведомление может задержаться на это время.": "Freeze mode only. This is how notifications arrive and the connection stays alive. A notification can be delayed by up to this time.",
+    "Замедление в лёгком режиме": "Light mode slowdown",
+    "Во сколько раз замедлить страницу, пока она свёрнута.": "How many times to slow the page down while minimized.",
+    "2 раза": "2 times",
+    "4 раза": "4 times",
+    "6 раз": "6 times",
+    "10 раз": "10 times",
+    "Низкий приоритет в фоне": "Low priority in background",
+    "Игры и другие программы получают больше процессора, пока Discord свёрнут.": "Games and other programs get more CPU while Discord is minimized.",
+    "Очистка памяти при сворачивании": "Free memory on minimize",
+    "Освобождает неиспользуемую память страницы, когда окно уходит в фон.": "Frees unused page memory when the window goes to the background.",
+    "Состояние фонового режима": "Background mode status",
+    "Обновить состояние": "Refresh status",
+    "Освободить память сейчас": "Free memory now",
+    "Режим «Заморозка» использует отладочный интерфейс Chromium. Если он не поддерживается, мод сам останется в лёгком режиме. Что именно произошло, видно в состоянии выше.": "Freeze mode uses Chromium’s debugging interface. If it is not supported the mod stays in light mode on its own. What exactly happened is shown in the status above.",
+    "Фоновый режим": "Background mode", "Сверхэкономия в фоне": "Ultra background saving",
+    "Кристалл всегда на месте": "Crystal always in place", "Кристалл в верхней панели больше не пропадает в чатах и на других страницах.": "The crystal in the top bar no longer disappears in chats and on other pages.",
+    "Экономия при свёрнутом Discord: лёгкий режим и заморозка, которая не мешает звонкам и уведомлениям. Новые оптимизации.": "Savings while Discord is minimized: light mode and a freeze that does not interfere with calls and notifications. New optimizations.",
+    "Косметика": "Cosmetics",
+    "Нет": "None",
+    "Украшения для аватара, имени и профиля. Их рисует мод, поэтому видны они только тебе на твоём экране, а другим людям твой профиль не меняется.": "Decorations for your avatar, name and profile. The mod draws them, so only you see them on your screen and your profile does not change for other people.",
+    "Украшение аватара": "Avatar decoration",
+    "Табличка имени": "Name plate",
+    "Рамка профиля": "Profile frame",
+    "Эффект профиля": "Profile effect",
+    "Подсвечивает твоё имя в списке участников и в личных сообщениях.": "Highlights your name in the member list and in direct messages.",
+    "Показывается вокруг карточки твоего профиля: нажми на свой аватар внизу слева.": "Shown around your profile card: click your avatar at the bottom left.",
+    "Анимация поверх карточки твоего профиля.": "An animation over your profile card.",
+    "Сбросить всё": "Reset all",
+    "Украшения аватара работают, если у тебя свой аватар (не стандартный). Названия элементов в Discord меняются, поэтому в каких-то местах украшение может не появиться.": "Avatar decorations work if you have your own avatar (not the default one). Discord’s element names change, so in some places a decoration may not appear.",
+    "Косметика профиля": "Profile cosmetics",
+    "16 украшений аватара, 8 табличек имени, 6 рамок и 10 эффектов профиля. Видны только тебе.": "16 avatar decorations, 8 name plates, 6 frames and 10 profile effects. Only you see them.",
+    "Рубиновое кольцо": "Ruby ring",
+    "Кристальная корона": "Crystal crown",
+    "Неоновое кольцо": "Neon ring",
+    "Огненный круг": "Ring of fire",
+    "Радуга": "Rainbow",
+    "Ледяной круг": "Ice ring",
+    "Золотое кольцо": "Gold ring",
+    "Пунктир": "Dashed ring",
+    "Нимб": "Halo",
+    "Кошачьи ушки": "Cat ears",
+    "Рожки": "Horns",
+    "Звёздная пыль": "Stardust",
+    "Пульс": "Pulse",
+    "Глитч": "Glitch",
+    "Крылья": "Wings",
+    "Лавр": "Laurel",
+    "Рубин": "Ruby",
+    "Неон": "Neon",
+    "Золото": "Gold",
+    "Лёд": "Ice",
+    "Лес": "Forest",
+    "Закат": "Sunset",
+    "Галактика": "Galaxy",
+    "Моно": "Mono",
+    "Рубиновая": "Ruby",
+    "Неоновая": "Neon",
+    "Золотая": "Gold",
+    "Радужная": "Rainbow",
+    "Огненная": "Fire",
+    "Ледяная": "Ice",
+    "Искры": "Embers",
+    "Снег": "Snow",
+    "Лепестки": "Petals",
+    "Звёзды": "Stars",
+    "Рубиновый дождь": "Ruby rain",
+    "Пузыри": "Bubbles",
+    "Матрица": "Matrix",
+    "Светлячки": "Fireflies",
+    "Конфетти": "Confetti",
+    "Сердечки": "Hearts",
+    "Снежный барс": "Snow leopard",
+    "Тёмные розы": "Dark roses",
+    "Тёмное сердце": "Dark heart",
+    "Наборы": "Sets",
+    "Один клик ставит аватар, табличку и рамку из одного набора.": "One click sets the avatar, name plate and frame from one set.",
+    "Свои файлы": "Your own files",
+    "Положи свои картинки (PNG, WebP, GIF, JPG, для эффектов ещё WebM, до 4 МБ) в папки avatar, plate, frame и effect внутри папки косметики, нажми «Обновить список», и они появятся в списках выше. Используй только то, на что у тебя есть права.": "Put your own images (PNG, WebP, GIF, JPG, plus WebM for effects, up to 4 MB) into the avatar, plate, frame and effect folders inside the cosmetics folder, press “Refresh list” and they will appear in the lists above. Use only files you have the rights to.",
+    "Открыть папку косметики": "Open cosmetics folder",
+    "Обновить список": "Refresh list",
+    "Наборы Снежный барс, Тёмные розы, Тёмное сердце и свои файлы косметики.": "Sets Snow leopard, Dark roses, Dark heart, plus your own cosmetics files.",
+    "Наборы и свои файлы": "Sets and your own files",
+    'Чат': 'Chat', 'Интерфейс': 'Interface', 'Внешний вид': 'Appearance', 'Свои': 'Custom',
+    'Популярное': 'Popular', 'Свой': 'Custom', 'Описание': 'Description',
+    'Главная': 'Home', 'Что нового': "What's new", 'Плагины': 'Plugins', 'Темы': 'Themes', 'Диагностика': 'Diagnostics',
+    'Включено': 'Enabled', 'Выключено': 'Disabled', 'Всего': 'Total', 'Профили': 'Profiles',
+    'Сохранить текущие как профиль': 'Save current as profile', 'Стартовые наборы': 'Starter sets',
+    'Сохрани включённые плагины как профиль, например «Игры» или «Работа», и переключайся между ними в один клик.': 'Save your enabled plugins as a profile, e.g. "Games" or "Work", and switch between them in one click.',
+    'Название профиля': 'Profile name', 'Сохранить': 'Save', 'Минимальный': 'Minimal', 'Чистый интерфейс': 'Clean interface', 'Выключить всё': 'Turn everything off',
+    'Папка плагинов': 'Plugins folder', 'Положи сюда .js файл, и он появится в списке': 'Drop a .js file here and it will appear in the list',
+    'Поиск по плагинам…': 'Search plugins…', 'Показать все': 'Show all', 'Только включённые': 'Enabled only', 'Только выключенные': 'Disabled only',
+    'Все теги': 'All tags', 'Ничего не найдено': 'Nothing found',
+    'Открыть папку плагинов': 'Open plugins folder', 'Перезагрузить Discord': 'Reload Discord',
+    'Включённые плагины запускаются сразу, а выключенные полностью отключаются после перезагрузки. Ставь только плагины, которым доверяешь: они получают полный доступ к странице Discord.': 'Enabled plugins start right away; disabled ones are fully turned off after a reload. Only install plugins you trust: they get full access to the Discord page.',
+    'недоступно': 'unavailable', 'Снижают нагрузку на видеокарту и процессор, особенно на слабых ПК.': 'Reduce GPU and CPU load, especially on low-end PCs.',
+    'Память страницы (JS)': 'Page memory (JS)', 'Использовано сейчас': 'Used now', 'Обновляется каждые 2 секунды': 'Updates every 2 seconds',
+    'Настройки': 'Settings', 'Обслуживание': 'Maintenance', 'Очистить кэш': 'Clear cache', 'Кэш очищен.': 'Cache cleared.',
+    'Сбросить': 'Reset', 'Как в Discord': 'Like Discord', 'Круг': 'Circle', 'Скруглённый': 'Rounded', 'Квадрат': 'Square',
+    'Оформление твоей панели пользователя. Видно только тебе, на сервере Discord ничего не меняется.': 'Styling of your user panel. Only you can see it; nothing changes on the Discord server.',
+    'Пресеты': 'Presets', 'Сбросить всё': 'Reset all', 'Цвета': 'Colors', 'Акцентный цвет': 'Accent color', 'Кнопки, ссылки и выделения': 'Buttons, links and highlights',
+    'Цвет ника': 'Name color', 'В панели пользователя': 'In the user panel', 'Свечение ника': 'Name glow', 'Работает вместе с цветом ника': 'Works together with the name color',
+    'Фон панели': 'Panel background', 'Панель пользователя внизу слева': 'The user panel at the bottom left', 'Аватар': 'Avatar',
+    'Обводка аватара': 'Avatar outline', 'Цветная рамка вокруг аватара': 'A colored frame around the avatar', 'Форма аватара': 'Avatar shape', 'Только в твоей панели': 'Only in your panel',
+    'Настоящий профиль (аватар, баннер, «обо мне») меняется в настройках самого Discord. Мод не обращается к API и не трогает твой токен.': 'Your real profile (avatar, banner, "about me") is changed in Discord\'s own settings. The mod does not call the API and never touches your token.',
+    'Где меню': 'Where the menu is', 'Кристалл в верхней панели (на главной) и «Настройки мода» в настройках Discord': 'The crystal in the top bar (on the home page) and "Mod settings" in Discord settings',
+    'Запасной вариант': 'Fallback', 'Если пункта в настройках нет, открой меню горячей клавишей': 'If the settings entry is missing, open the menu with the hotkey',
+    'Папка мода': 'Mod folder', 'Настройки и плагины': 'Settings and plugins',
+    'Сначала укажи ссылку на файл обновлений': 'Enter the update file link first', 'Нет': 'None',
+    'Моды, темы, оптимизация и профиль для Discord.': 'Mods, themes, optimization and profile for Discord.',
+    'Открой Updater, чтобы узнать подробности': 'Open Updater for details', 'Открыть Updater': 'Open Updater',
+    'Игровой режим': 'Game mode', 'Активность «Играет в CrystalDiscord» · VIP': 'Activity "Playing CrystalDiscord" · VIP', 'Активность «Играет в CrystalDiscord» · выключить можно с VIP': 'Activity "Playing CrystalDiscord" · VIP can turn it off', 'Безопасный режим': 'Safe mode', 'Оформление': 'Appearance', 'Настроить': 'Customize',
+    'Память': 'Memory', 'Процессор': 'CPU', 'Discord сейчас': 'Discord now',
+    'Все процессы Discord, как в диспетчере задач. Обновляется каждую секунду.': 'All Discord processes, like Task Manager. Updates every second.',
+    'Нагрузка Discord на процессор, как в диспетчере задач.': 'Discord CPU load, like Task Manager.',
+    'Пауза анимаций вне фокуса': 'Pause animations when unfocused', 'Без анимаций при наведении': 'No hover animations', 'Быстрый вывод текста': 'Fast text rendering', 'Без автозапуска GIF-превью': 'No GIF preview autoplay', 'Готово': 'Done', 'Ошибка': 'Error', 'Освободить': 'Free up', 'всё в порядке': 'all good', 'Другие действия': 'More actions',
+    'Меню: кристалл вверху на главной или Ctrl + Shift + E. После обновления Discord мод может пропасть: запусти CrystalDiscord Setup и нажми «Починка».': 'Menu: the crystal at the top of the home page, or Ctrl + Shift + E. The mod may disappear after a Discord update: run CrystalDiscord Setup and press "Repair".',
+    'История версий CrystalDiscord.': 'CrystalDiscord version history.',
+    'Страница плагинов, язык': 'Plugins page, language', 'Новая страница плагинов со статистикой, профилями, поиском и фильтрами; переключатель языка RU / EN.': 'A new plugins page with stats, profiles, search and filters; RU / EN language switch.',
+    'Новое меню': 'New menu', 'Быстрые переключатели, оформление, память, список разделов с разделителями, более тёмная тема.': 'Quick toggles, appearance, memory, a section list with dividers, a darker theme.',
+    'Раздел CrystalDiscord Settings: плагины, темы, оптимизация, профиль, Updater, Backup & Restore, Patch Helper. Безопасный режим.': 'CrystalDiscord Settings section: plugins, themes, optimization, profile, Updater, Backup & Restore, Patch Helper. Safe mode.',
+    'Кристалл': 'Crystal', 'Кристалл в верхней панели на главной странице, меню по клику.': 'A crystal in the top bar on the home page, with a menu on click.',
+    'Настройки Discord': 'Discord settings', 'Пункт мода в настройках Discord, запасная горячая клавиша.': 'A mod entry in Discord settings and a fallback hotkey.',
+    'Первый релиз': 'First release', 'Моды, оптимизация и профиль.': 'Mods, optimization and profile.',
+    'Готовые темы, твои .css файлы и собственный CSS.': 'Ready-made themes, your .css files and custom CSS.',
+    'Встроенные': 'Built-in', 'Твои темы (папка themes)': 'Your themes (themes folder)',
+    'Тем пока нет. Положи .css файл в папку тем и нажми «Обновить список».': 'No themes yet. Put a .css file into the themes folder and press "Refresh list".',
+    'Открыть папку тем': 'Open themes folder', 'Обновить список': 'Refresh list', '/* твой CSS, применяется сразу */': '/* your CSS, applied instantly */', 'Свой CSS': 'Custom CSS',
+    'Если тема сломала внешний вид, включи «Безопасный режим» на странице CrystalDiscord.': 'If a theme broke the look, turn on "Safe mode" on the CrystalDiscord page.',
+    'Открыть страницу загрузки': 'Open download page',
+    'Проверка новых версий мода. Мод сам ничего не скачивает и не устанавливает: он только сообщает о новой версии.': 'Checks for new mod versions. The mod never downloads or installs anything by itself; it only tells you about a new version.',
+    'Текущая версия': 'Current version', 'Ссылка на файл обновлений (JSON, https)': 'Update file link (JSON, https)',
+    'Формат файла: {"version":"1.3.0","url":"https://твой-сайт/CrystalDiscord Setup.exe","notes":"Что нового"}': 'File format: {"version":"1.3.0","url":"https://your-site/CrystalDiscord Setup.exe","notes":"What\'s new"}',
+    'Проверять при запуске': 'Check on startup', 'Один запрос к твоей ссылке при старте Discord': 'One request to your link when Discord starts',
+    'Проверить обновления': 'Check for updates', 'Проверяю…': 'Checking…',
+    'Чтобы обновить мод: скачай новый CrystalDiscord Setup.exe и нажми «Починка» или «Установка». Твои настройки и плагины сохранятся.': 'To update the mod: download the new CrystalDiscord Setup.exe and press "Repair" or "Install". Your settings and plugins are kept.',
+    'Неверная ссылка': 'Invalid link', 'Нужна ссылка https://': 'An https:// link is required', 'В ответе нет поля version': 'The response has no "version" field',
+    'Это не файл настроек CrystalDiscord': 'This is not a CrystalDiscord settings file', 'Не удалось прочитать файл': 'Could not read the file',
+    'Снимок настроек': 'Settings snapshot', 'Восстановить': 'Restore', 'Настройки восстановлены': 'Settings restored', 'Снимок повреждён': 'The snapshot is corrupted',
+    'Снимков пока нет.': 'No snapshots yet.', 'Сбросить все настройки': 'Reset all settings', 'Точно сбросить? Нажми ещё раз': 'Really reset? Press again',
+    'Настройки сброшены (перед этим создан снимок)': 'Settings reset (a snapshot was created first)',
+    'Сохрани настройки в файл, перенеси на другой ПК или откатись к снимку.': 'Save settings to a file, move them to another PC, or roll back to a snapshot.',
+    'Файл настроек': 'Settings file', 'Экспорт в файл': 'Export to file', 'Не удалось сохранить': 'Could not save', 'Импорт из файла': 'Import from file',
+    'Настройки импортированы': 'Settings imported', 'Снимки': 'Snapshots', 'Создать снимок сейчас': 'Create snapshot now', 'Снимок создан': 'Snapshot created', 'Сброс': 'Reset',
+    'Боковая панель Discord': 'Discord sidebar', 'Панель пользователя (внизу слева)': 'User panel (bottom left)', 'Аватар в панели пользователя': 'Avatar in the user panel',
+    'Список сообщений (только внутри чата)': 'Message list (inside a chat only)', 'Колонка «Активность» (только на главной)': '"Activity" column (home page only)',
+    'Меню настроек Discord (только когда открыты)': 'Discord settings menu (only when open)',
+    'Загружаю журнал…': 'Loading log…', '(журнал пуст)': '(log is empty)', '(не удалось прочитать)': '(could not read)',
+    'Диагностика: показывает, что работает, а что сломалось после обновления Discord.': 'Diagnostics: shows what works and what broke after a Discord update.',
+    'Проверка элементов Discord': 'Discord element check', 'не найдено': 'not found',
+    'Если элемент «не найден» на нужной странице, значит Discord сменил вёрстку и связанный мод нужно обновить. Некоторые элементы видны только на своей странице.': 'If an element is "not found" on the right page, Discord changed its layout and the related mod needs updating. Some elements only appear on their own page.',
+    'Отчёт для поддержки': 'Support report', 'Скопировать отчёт': 'Copy report', 'Скопировано': 'Copied', 'Выдели и скопируй вручную (Ctrl+C)': 'Select and copy manually (Ctrl+C)',
+    'Обновить отчёт': 'Refresh report', 'Действия': 'Actions', 'Применить стили заново': 'Re-apply styles', 'Кэш очищен': 'Cache cleared',
+    'Открыть папку мода': 'Open mod folder', 'Журнал загрузчика (последние строки)': 'Loader log (last lines)',
+    'Закрыть': 'Close', 'Закрыть настройки (Esc)': 'Close settings (Esc)',
+  };
+  const EN_RULES = [
+    [/^Версия (.+)$/, 'Version $1'], [/^Включено: (\d+)$/, 'Enabled: $1'], [/^исправить: (\d+)$/, 'fix: $1'], [/^найдено: (\d+)$/, 'found: $1'],
+    [/^Доступна версия (.+) \(у тебя (.+)\)$/, 'Version $1 available (you have $2)'], [/^У тебя последняя версия \((.+)\)$/, 'You have the latest version ($1)'],
+    [/^Доступно обновление (.+)$/, 'Update $1 available'], [/^Сохранено: (.+)$/, 'Saved: $1'], [/^(\d+) МБ$/, '$1 MB'],
+    [/^Находит в Discord ещё больше цветов и перекрашивает их, чтобы тема покрыла всё окно\. Найдено цветов: (\d+)\.$/, 'Finds even more Discord colors and repaints them so the theme covers the whole window. Colors found: $1.'],
+    [/^Сервер ответил (\d+)$/, 'Server replied $1'], [/^Не удалось проверить: (.+)$/, 'Check failed: $1'],
+  ];
+  const HAS_CYR = /[А-Яа-яЁё]/;
+  function trEN(s) {
+    if (EN[s] != null) return EN[s];
+    const nv = /^(v[\d.]+) · (.+)$/.exec(s);
+    if (nv) return nv[1] + ' · ' + trEN(nv[2]);
+    for (const [re, to] of EN_RULES) if (re.test(s)) return s.replace(re, to);
+    return s;
+  }
+  function applyLang(root) {
+    if (!root || cfg.lang !== 'en') return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const v = n.data, t = v.trim();
+      if (!t || !HAS_CYR.test(t)) continue;
+      const out = trEN(t);
+      if (out !== t) n.data = v.replace(t, out);
+    }
+    root.querySelectorAll('[title],[placeholder]').forEach((el) => {
+      for (const a of ['title', 'placeholder']) {
+        const v = el.getAttribute(a);
+        if (v && HAS_CYR.test(v)) { const out = trEN(v.trim()); if (out !== v.trim()) el.setAttribute(a, out); }
+      }
+    });
+  }
+  let langApplying = false;
+  function watchLang(root) {
+    if (!root || root._ecLang) return;
+    root._ecLang = new MutationObserver(() => {
+      if (langApplying || cfg.lang !== 'en') return;
+      langApplying = true;
+      try { applyLang(root); } finally { langApplying = false; }
+    });
+    root._ecLang.observe(root, { childList: true, subtree: true, characterData: true });
+  }
+  function langSwitch() {
+    const mk = (l, label) => h('span', { 'data-l': l, class: cfg.lang === l ? 'on' : '', onclick: () => { if (cfg.lang === l) return; cfg.lang = l; save(); render(); } }, label);
+    return h('div', { class: 'ec-lang', title: 'Language / Язык' }, mk('ru', 'RU'), mk('en', 'EN'));
+  }
+  function syncLang() {
+    document.querySelectorAll('.ec-lang span').forEach((el) => el.classList.toggle('on', el.dataset.l === cfg.lang));
+    document.querySelectorAll('.ec-set-item .ec-lbl').forEach((el) => { el.textContent = labelOf(el.dataset.id); });
+    const ht = document.getElementById('ec-set-head-t'); if (ht) ht.textContent = headTitle();
+    const pt = document.querySelector('.ec-set-title span'); if (pt) pt.textContent = headTitle();
+  }
+
+  const GROUPS = [
+    [['home']],
+    [['plugins'], ['themes']],
+    [['opt'], ['profile'], ['cosmetics']],
+    [['updater'], ['backup'], ['patch'], ['news']],
+  ];
+  const TABS = GROUPS.flat();
+  const PAGES = () => ({ home: tabHome, plugins: tabMods, themes: tabThemes, opt: tabOpt, profile: tabProfile, cosmetics: tabCosmetics, updater: tabUpdater, backup: tabBackup, patch: tabPatch, news: tabNews });
+
+  const plugUi = { q: '', filter: 'all', tag: '', form: false, sets: false, name: '' };
+  const STARTER_SETS = {
+    'Минимальный': ['compactChat', 'thinScroll'],
+    'Чистый интерфейс': ['hideNitro', 'hideGift', 'hideMembers'],
+    'Приватность': ['silentTyping', 'noTrack', 'noCrashReports', 'noReplyPing'],
+    'Стример': ['streamerMode', 'silentTyping', 'noTrack', 'noCrashReports', 'hideEmbeds'],
+    'Чистый чат': ['hideGift', 'hideStickerBtn', 'hideGifBtn', 'hideAppLauncher', 'hideBotTag', 'hideClanTags'],
+    'Выключить всё': [],
+  };
+
+  function pluginItems() {
+    const b = MODS.map((m) => ({
+      key: 'b:' + m.id, name: m.name, desc: m.desc, tag: m.tag || 'Интерфейс', pop: !!m.pop,
+      get: () => !!cfg.mods[m.id], set: (v) => { cfg.mods[m.id] = v; applyStyles(); save(); },
+    }));
+    const f = plugins.map((p) => ({
+      key: 'p:' + p.file, name: p.name, desc: p.desc || p.file, tag: 'Свои', pop: false, own: true,
+      get: () => !!cfg.plugins[p.file], set: (v) => { cfg.plugins[p.file] = v; save(); if (v) runPlugin(p); },
+    }));
+    return [...b, ...f];
+  }
+
+  function applyPluginSet(builtinIds, fileNames) {
+    for (const m of MODS) cfg.mods[m.id] = builtinIds.includes(m.id);
+    for (const p of plugins) {
+      const on = fileNames.includes(p.file);
+      if (on && !cfg.plugins[p.file]) runPlugin(p);
+      cfg.plugins[p.file] = on;
+    }
+    applyStyles(); save(); render();
+  }
+
+  function rulesBox() {
+    const ta = h('textarea', { class: 'ec-area', spellcheck: 'false' });
+    ta.value = cfg.textRules || '';
+    ta.addEventListener('input', () => { cfg.textRules = ta.value; applyFeatures(); save(); });
+    return ta;
+  }
+
+  function tabMods() {
+    const items = pluginItems();
+    const total = items.length;
+    const nums = { on: h('div', { class: 'n' }, '0'), off: h('div', { class: 'n' }, '0'), all: h('div', { class: 'n' }, String(total)) };
+    const bar = h('i', {});
+    const updateStats = () => {
+      const on = items.filter((i) => i.get()).length;
+      nums.on.textContent = String(on); nums.off.textContent = String(total - on); nums.all.textContent = String(total);
+      bar.style.width = (total ? Math.round(on / total * 100) : 0) + '%';
+    };
+
+    const grid = h('div', { class: 'ec-grid' });
+    const renderGrid = () => {
+      const q = plugUi.q.trim().toLowerCase();
+      const list = items.filter((i) => {
+        if (plugUi.filter === 'on' && !i.get()) return false;
+        if (plugUi.filter === 'off' && i.get()) return false;
+        if (plugUi.tag && i.tag !== plugUi.tag) return false;
+        return !q || (i.name + ' ' + i.desc + ' ' + i.tag).toLowerCase().includes(q);
+      });
+      grid.replaceChildren(...(list.length ? list.map((i) => {
+        let card, desc;
+        const info = h('span', { class: 'ec-card-i', title: 'Описание', onclick: () => desc.classList.toggle('open') }, iconFor('info'));
+        desc = h('div', { class: 'ec-card-desc' }, i.desc);
+        card = h('div', { class: 'ec-card' + (i.get() ? ' on' : '') },
+          h('div', { class: 'ec-card-top' },
+            h('b', { class: 'ec-card-name', title: i.name }, i.name),
+            i.pop ? h('span', { class: 'ec-tagb' }, 'Популярное') : null,
+            i.own ? h('span', { class: 'ec-tagb own' }, 'Свой') : null,
+            h('span', { class: 'sp' }), info,
+            toggle(i.get, (v) => { i.set(v); card.classList.toggle('on', v); updateStats(); })),
+          desc);
+        return card;
+      }) : [h('div', { class: 'ec-note' }, 'Ничего не найдено')]));
+      applyLang(grid);
+    };
+
+    // --- профили ---
+    const profs = cfg.plugProfiles || (cfg.plugProfiles = {});
+    const chips = h('div', { class: 'ec-chips' });
+    for (const [name, set] of Object.entries(profs)) {
+      chips.append(h('span', { class: 'ec-chip', onclick: () => applyPluginSet(set.builtin || [], set.files || []) }, name,
+        h('span', { class: 'x', title: '✕', onclick: (e) => { e.stopPropagation(); delete profs[name]; save(); render(); } }, '✕')));
+    }
+    const extra = [];
+    if (plugUi.form) {
+      const inp = h('input', { class: 'ec-in', type: 'text', placeholder: 'Название профиля', maxlength: '40' });
+      inp.value = plugUi.name;
+      inp.addEventListener('input', () => { plugUi.name = inp.value; });
+      const doSave = () => {
+        const nm = inp.value.trim().slice(0, 40);
+        if (!nm) return;
+        profs[nm] = { builtin: MODS.filter((m) => cfg.mods[m.id]).map((m) => m.id), files: plugins.filter((p) => cfg.plugins[p.file]).map((p) => p.file) };
+        plugUi.form = false; plugUi.name = ''; save(); render();
+      };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSave(); });
+      extra.push(h('div', { class: 'ec-formrow' }, inp, btn('Сохранить', doSave)));
+    }
+    if (plugUi.sets) {
+      extra.push(h('div', { class: 'ec-chips' }, Object.keys(STARTER_SETS).map((n) =>
+        h('span', { class: 'ec-chip', onclick: () => applyPluginSet(STARTER_SETS[n], []) }, n))));
+    }
+
+    const tagSel = h('select', {}, h('option', { value: '' }, 'Все теги'), ...[...new Set(items.map((i) => i.tag))].map((t) => h('option', { value: t }, t)));
+    tagSel.value = plugUi.tag;
+    tagSel.onchange = () => { plugUi.tag = tagSel.value; renderGrid(); };
+    const fSel = h('select', {}, h('option', { value: 'all' }, 'Показать все'), h('option', { value: 'on' }, 'Только включённые'), h('option', { value: 'off' }, 'Только выключенные'));
+    fSel.value = plugUi.filter;
+    fSel.onchange = () => { plugUi.filter = fSel.value; renderGrid(); };
+    const search = h('input', { class: 'ec-in', type: 'text', placeholder: 'Поиск по плагинам…' });
+    search.value = plugUi.q;
+    search.addEventListener('input', () => { plugUi.q = search.value; renderGrid(); });
+
+    updateStats(); renderGrid();
+    return [
+      h('h2', {}, labelOf('plugins')),
+      h('div', { class: 'ec-stats' },
+        h('div', { class: 'ec-stat-c g' }, h('small', {}, iconFor('power'), 'Включено'), nums.on, h('div', { class: 'ec-bar' }, bar)),
+        h('div', { class: 'ec-stat-c' }, h('small', {}, iconFor('sleep'), 'Выключено'), nums.off),
+        h('div', { class: 'ec-stat-c' }, h('small', {}, iconFor('grid'), 'Всего'), nums.all)),
+      h('div', { class: 'ec-prof-h' }, h('span', {}, 'Профили'),
+        h('span', {},
+          h('button', { class: 'ec-link', onclick: () => { plugUi.form = !plugUi.form; render(); } }, 'Сохранить текущие как профиль'),
+          h('button', { class: 'ec-link', onclick: () => { plugUi.sets = !plugUi.sets; render(); } }, 'Стартовые наборы'))),
+      h('div', { class: 'ec-note', style: 'margin:0 2px 6px' }, 'Сохрани включённые плагины как профиль, например «Игры» или «Работа», и переключайся между ними в один клик.'),
+      Object.keys(profs).length ? chips : null,
+      ...extra,
+      h('div', { class: 'ec-bigrow', onclick: () => ipcRenderer.invoke('crystaldiscord:open-plugins') },
+        h('div', {}, h('b', {}, 'Папка плагинов'), h('span', {}, 'Положи сюда .js файл, и он появится в списке')), iconFor('chevron')),
+      h('div', { class: 'ec-filters' }, search, fSel, tagSel),
+      grid,
+      h('div', { class: 'ec-prof-h', style: 'margin-top:14px' }, h('span', {}, 'Автозамена: правила')),
+      h('div', { class: 'ec-note', style: 'margin:0 2px 6px' }, 'Одно правило на строку в виде «слово => замена». Работает, когда включён плагин «Автозамена текста».'),
+      rulesBox(),
+      btn('Перезагрузить Discord', () => location.reload(), true),
+      h('div', { class: 'ec-note' }, 'Включённые плагины запускаются сразу, а выключенные полностью отключаются после перезагрузки. Ставь только плагины, которым доверяешь: они получают полный доступ к странице Discord.'),
+    ];
+  }
+
+  function tabOpt() {
+    const heap = h('div', { class: 'ec-stat' }, '…');
+    const cpuEl = h('div', { class: 'ec-stat' }, '…');
+    const upd = async () => {
+      if (!heap.isConnected) { clearInterval(heapTimer); return; }
+      try { const r = await inv('mem-usage'); heap.textContent = r.mb + ' ' + tx('МБ', 'MB'); cpuEl.textContent = r.cpu + ' %'; }
+      catch { heap.textContent = tx('обнови loader.js', 'update loader.js'); cpuEl.textContent = '—'; }
+    };
+    clearInterval(heapTimer);
+    heapTimer = setInterval(upd, 1000);
+    setTimeout(upd, 0);
+    const status = h('span', { class: 'ec-note' }, '');
+    const E = cfg.eco || (cfg.eco = { freeze: false, mode: 'light', delay: 15, wake: 10, lowPriority: true, gc: true, throttle: 6 });
+    const setE = (k, v) => { E[k] = v; save(); };
+    const sel = (opts, key, num) => {
+      const el = h('select', { class: 'ec-sel' }, ...opts.map(([v, t]) => h('option', { value: String(v) }, t)));
+      el.value = String(E[key]);
+      el.onchange = () => setE(key, num ? Number(el.value) : el.value);
+      return el;
+    };
+    const ecoInfo = h('div', { class: 'ec-note', style: 'white-space:pre-line' }, '');
+    const refreshEco = async () => {
+      try {
+        const r = await inv('eco-status');
+        const names = {
+          idle: tx('Окно открыто, всё работает как обычно', 'Window is open, everything works as usual'),
+          waiting: tx('Окно скрыто, жду перед включением', 'Window is hidden, waiting before turning on'),
+          light: tx('В фоне: лёгкий режим', 'In background: light mode'),
+          voice: tx('В фоне: идёт звонок, экономия не мешает', 'In background: a call is on, saving stays out of the way'),
+          frozen: tx('В фоне: заморожен', 'In background: frozen'),
+        };
+        ecoInfo.textContent = (names[r.phase] || r.phase) + '\n' +
+          tx('Память всех процессов Discord: ', 'Memory of all Discord processes: ') + r.mem + ' ' + tx('МБ', 'MB') + '\n' +
+          tx('За эту сессию: в лёгком режиме ', 'This session: light mode ') + r.lightMin + tx(' мин, заморожен ', ' min, frozen ') + r.frozenMin + tx(' мин, циклов заморозки ', ' min, freeze cycles ') + r.cycles +
+          (r.log && r.log.length ? '\n\n' + r.log.join('\n') : '');
+      } catch { ecoInfo.textContent = tx('Фоновый режим недоступен: обнови loader.js (нужна версия 1.9.0).', 'Background mode is unavailable: update loader.js (version 1.9.0 needed).'); }
+    };
+    refreshEco();
+    return [
+      h('h2', {}, labelOf('opt')),
+      h('p', { class: 'ec-sub' }, 'Снижают нагрузку на видеокарту и процессор, особенно на слабых ПК.'),
+      h('div', { class: 'ec-ultra' + (E.ultra ? ' on' : '') },
+        h('div', { class: 'ec-ultra-t' },
+          h('b', {}, 'Сверхэкономия в фоне'),
+          h('span', {}, 'Когда Discord свёрнут, окно перестаёт рисоваться, интерфейс замедляется в 10 раз, а неиспользуемая память выносится из оперативки. Обычно это в разы меньше памяти. Сообщения и уведомления приходят как обычно.'),
+          h('span', {}, 'В звонке режим мягче: голос не трогается, поэтому ни твой микрофон, ни голоса друзей не лагают. Развернул окно — всё сразу вернулось.')),
+        toggle(() => !!E.ultra, (v) => { setE('ultra', v); render(); })),
+      h('div', { class: 'ec-sec' }, 'Фоновый режим (когда Discord свёрнут)'),
+      row('Экономия в фоне', 'Когда Discord свёрнут или спрятан в трей, он остаётся работать, но тратит гораздо меньше. Уведомления приходят, а во время звонка ничего не останавливается, так что ты слышишь друзей и они слышат тебя.',
+        toggle(() => !!E.freeze, (v) => setE('freeze', v))),
+      row('Режим', 'Лёгкий: страница замедляется, уведомления приходят сразу. Заморозка: страница стоит почти всё время и просыпается на пару секунд.',
+        sel([['light', 'Лёгкий'], ['freeze', 'Заморозка']], 'mode')),
+      row('Включать через', 'Сколько ждать после сворачивания.', sel([[0, 'Сразу'], [5, '5 секунд'], [15, '15 секунд'], [30, '30 секунд'], [60, '1 минута'], [120, '2 минуты']], 'delay', true)),
+      row('Просыпаться каждые', 'Только для заморозки. Так приходят уведомления и не пропадает соединение. Уведомление может задержаться на это время.',
+        sel([[5, '5 секунд'], [10, '10 секунд'], [15, '15 секунд'], [20, '20 секунд']], 'wake', true)),
+      row('Замедление в лёгком режиме', 'Во сколько раз замедлить страницу, пока она свёрнута.', sel([[2, '2 раза'], [4, '4 раза'], [6, '6 раз'], [10, '10 раз']], 'throttle', true)),
+      row('Низкий приоритет в фоне', 'Игры и другие программы получают больше процессора, пока Discord свёрнут.', toggle(() => E.lowPriority !== false, (v) => setE('lowPriority', v))),
+      row('Очистка памяти при сворачивании', 'Освобождает неиспользуемую память страницы, когда окно уходит в фон.', toggle(() => E.gc !== false, (v) => setE('gc', v))),
+      h('div', { class: 'ec-sec' }, 'Состояние фонового режима'),
+      ecoInfo,
+      btn('Обновить состояние', refreshEco, true),
+      btn('Освободить память сейчас', async () => {
+        try { const r = await inv('free-memory'); status.textContent = tx('Память: ', 'Memory: ') + r.before + ' → ' + r.after + ' ' + tx('МБ', 'MB'); refreshEco(); }
+        catch { status.textContent = tx('Не удалось: обнови loader.js.', 'Failed: update loader.js.'); }
+      }),
+      h('div', { class: 'ec-note' }, 'Режим «Заморозка» использует отладочный интерфейс Chromium. Если он не поддерживается, мод сам останется в лёгком режиме. Что именно произошло, видно в состоянии выше.'),
+      h('div', { class: 'ec-sec' }, 'Discord сейчас'),
+      row('Память', 'Все процессы Discord, как в диспетчере задач. Обновляется каждую секунду.', heap),
+      row('Процессор', 'Нагрузка Discord на процессор, как в диспетчере задач.', cpuEl),
+      h('div', { class: 'ec-sec' }, 'Настройки'),
+      OPTS.map((o) => row(o.name, o.desc, toggle(() => !!cfg.opt[o.id], (v) => { cfg.opt[o.id] = v; applyStyles(); save(); }))),
+      h('div', { class: 'ec-sec' }, 'Обслуживание'),
+      btn('Очистить кэш', async () => { await ipcRenderer.invoke('crystaldiscord:clear-cache'); status.textContent = 'Кэш очищен.'; }),
+      btn('Перезагрузить Discord', () => location.reload(), true),
+      status,
+    ];
+  }
+
+  function tabProfile() {
+    const id = 'ec-pf-host';
+    const host = h('div', { id });
+    setTimeout(() => { try { webFrame.executeJavaScript('window.__crystalRC&&window.__crystalRC.mountProfile(' + JSON.stringify(id) + ')').catch(() => {}); } catch {} }, 0);
+    return [
+      h('h2', {}, labelOf('profile')),
+      h('p', { class: 'ec-sub' }, 'Так твой профиль выглядит с косметикой из мода. Ниже можно поменять имя, юзернейм и «Обо мне».'),
+      host,
+    ];
+  }
+
+  function tabAbout() {
+    return [
+      h('h2', {}, 'CrystalDiscord'),
+      h('p', { class: 'ec-sub' }, 'Версия ' + VERSION),
+      row('Где меню', 'Кристалл в верхней панели (на главной) и «Настройки мода» в настройках Discord', h('b', {}, '\u2699')),
+      row('Запасной вариант', 'Если пункта в настройках нет, открой меню горячей клавишей', h('b', {}, 'Ctrl + Shift + E')),
+      row('Папка мода', 'Настройки и плагины', h('b', {}, '%APPDATA%\\CrystalDiscord')),
+      h('div', { class: 'ec-note' }, 'После обновления Discord мод нужно переустановить через установщик CrystalDiscord. Это нормально: Discord пересоздаёт свои файлы при каждом обновлении.'),
+    ];
+  }
+
+  // ---------- Страницы раздела «CrystalDiscord Settings» ----------
+  const asText = (v) => String(v == null ? '' : v);
+  const inv = (ch, ...a) => ipcRenderer.invoke('crystaldiscord:' + ch, ...a);
+  const verCmp = (a, b) => {
+    const pa = asText(a).split('.').map((x) => parseInt(x, 10) || 0), pb = asText(b).split('.').map((x) => parseInt(x, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+    return 0;
+  };
+  const metaOf = (src, file) => ({
+    name: ((/@name\s+(.+)/.exec(src) || [])[1] || file).trim(),
+    desc: ((/@description\s+(.+)/.exec(src) || [])[1] || '').trim(),
+  });
+  async function loadThemes() {
+    try { themes = (await withTimeout(inv('get-themes'), 3000)).map((t) => ({ ...t, ...metaOf(t.source, t.file) })); } catch { themes = []; }
+  }
+  async function checkUpdate() {
+    if (!cfg.updateUrl) return { ok: false, error: 'Сначала укажи ссылку на файл обновлений' };
+    const r = await inv('check-update', cfg.updateUrl);
+    if (r && r.ok) { r.newer = verCmp(r.version, VERSION) > 0; updateInfo = r; }
+    return r;
+  }
+  function applyConfig(c) {
+    cfg = merge(DEFAULTS, c || {});
+    applyStyles(); save(); render();
+  }
+
+  const gameModeOn = () => !!(cfg.opt.noAnimations && cfg.opt.noBlur && cfg.opt.noShadows);
+  const setGameMode = (v) => { for (const k of ['noAnimations', 'noBlur', 'noShadows']) cfg.opt[k] = v; applyStyles(); save(); };
+  let memTimer;
+
+  function tabHome() {
+    const p = cfg.profile;
+    const quick = (icon, title, get, set) => h('div', { class: 'ec-quick' },
+      h('div', { class: 'ec-qi' }, iconFor(icon)), h('div', { class: 'ec-qt' }, title), toggle(get, set));
+    const segs = [['Нет', null, '#3a3a46'], ...Object.keys(PRESETS).map((n) => [n, n, PRESETS[n].accent])];
+    const active = (n) => (n ? p.accent === PRESETS[n].accent && p.panelBg === PRESETS[n].panelBg : !p.accent && !p.panelBg);
+    const mem = h('span', { class: 'v' }, '…');
+    const memStatus = h('span', { class: 'ec-link', style: 'display:none' }, '');
+    const updMem = async () => {
+      if (!mem.isConnected) { clearInterval(memTimer); return; }
+      try { const r = await inv('mem-usage'); mem.textContent = r.mb + ' MB · CPU ' + r.cpu + '%'; } catch { mem.textContent = '—'; }
+    };
+    clearInterval(memTimer); memTimer = setInterval(updMem, 1000); setTimeout(updMem, 0);
+    const enabledMods = MODS.filter((m) => cfg.mods[m.id]).length + plugins.filter((x) => cfg.plugins[x.file]).length;
+    const enabledThemes = THEMES_BUILTIN.filter((t) => cfg.themes[t.id]).length + themes.filter((t) => cfg.themes[t.file]).length;
+    const core = ['[class*="sidebar"]', 'section[class*="panels"]'];
+    const broken = core.filter((q) => !document.querySelector(q)).length;
+    const li = (icon, title, meta, metaCls, to) => h('div', { class: 'ec-li', onclick: () => { tab = to; render(); } },
+      iconFor(icon), h('span', {}, title), meta ? h('span', { class: 'm ' + (metaCls || '') }, meta) : h('span', { class: 'm' }), iconFor('chevron', 'chev'));
+    return [
+      h('div', { class: 'ec-hero' }, h('img', { src: CRYSTAL_IMG, alt: '' }),
+        h('div', {}, h('h2', {}, 'CrystalDiscord', h('span', { class: 'ec-badge' }, 'v' + VERSION), isVip ? h('span', { class: 'ec-badge', style: 'background:#e6b84a33;color:#ffd76a' }, 'VIP') : null),
+          h('p', { class: 'ec-sub', style: 'margin:0' }, 'Моды, темы, оптимизация и профиль для Discord.'))),
+      updateInfo && updateInfo.newer
+        ? row('Доступно обновление ' + updateInfo.version, updateInfo.notes || 'Открой Updater, чтобы узнать подробности', btn('Открыть Updater', () => { tab = 'updater'; render(); }))
+        : null,
+      quick('game', 'Игровой режим', gameModeOn, (v) => setGameMode(v)),
+      quick('safe', 'Безопасный режим', () => !!cfg.safeMode, (v) => { cfg.safeMode = v; applyStyles(); save(); }),
+      quick('compact', 'Компактный чат', () => !!cfg.mods.compactChat, (v) => { cfg.mods.compactChat = v; applyStyles(); save(); }),
+      quick('game', isVip ? 'Активность «Играет в CrystalDiscord» · VIP' : 'Активность «Играет в CrystalDiscord» · выключить можно с VIP',
+        () => (isVip ? cfg.rpc !== false : true),
+        (v) => {
+          const apply = () => { cfg.rpc = v; save(); setRpc(v); render(); };
+          if (isVip) { apply(); return; }
+          // статус VIP мог ещё не дойти до меню: спрашиваем заново, прежде чем отказать
+          webFrame.executeJavaScript('window.__crystalRC?window.__crystalRC.isVip():false').then((ok) => {
+            isVip = !!ok;
+            if (isVip) apply();
+            else { toast(tx('Выключить активность могут только VIP-пользователи', 'Only VIP users can turn the activity off')); render(); }
+          }).catch(() => { toast(tx('Выключить активность могут только VIP-пользователи', 'Only VIP users can turn the activity off')); render(); });
+        }),
+      h('div', { class: 'ec-mem' }, iconFor('chip'), h('b', {}, 'Память'), mem,
+        h('button', { class: 'ec-link', onclick: async (e) => { e.target.textContent = '…'; try { await inv('clear-cache'); e.target.textContent = 'Готово'; } catch { e.target.textContent = 'Ошибка'; } setTimeout(() => { e.target.textContent = 'Освободить'; }, 1800); } }, 'Освободить')),
+      h('div', { class: 'ec-list' },
+        li('plugins', 'Плагины', 'Включено: ' + enabledMods, '', 'plugins'),
+        li('themes', 'Темы', 'Включено: ' + enabledThemes, '', 'themes'),
+        li('patch', 'Диагностика', broken ? 'исправить: ' + broken : 'всё в порядке', broken ? 'warn' : 'ok', 'patch'),
+        li('news', 'Что нового', 'v' + VERSION, '', 'news')),
+      h('div', { class: 'ec-more' }, h('span', {}, 'Другие действия'), h('span', { style: 'flex:1' }),
+        btn('Перезагрузить Discord', () => location.reload(), true),
+        btn('Папка мода', () => inv('open-data'), true)),
+      h('div', { class: 'ec-note' }, 'Меню: кристалл вверху на главной или Ctrl + Shift + E. После обновления Discord мод может пропасть: запусти CrystalDiscord Setup и нажми «Починка».'),
+    ];
+  }
+
+  function tabNews() {
+    const e = (v, t, d) => h('div', { class: 'ec-news' }, h('b', {}, 'v' + v + ' · ' + t), h('span', {}, d));
+    return [
+      h('h2', {}, labelOf('news')),
+      h('p', { class: 'ec-sub' }, 'История версий CrystalDiscord.'),
+      e('1.12.0', 'Косметика из магазина Discord', 'Вкладка «Косметика» теперь показывает настоящие украшения аватара, таблички имени и эффекты профиля из магазина Discord, а также значки и стиль ника. Видно друзьям с CrystalDiscord через сервер синхронизации.'),
+      e('1.11.0', 'Наборы и свои файлы', 'Наборы Снежный барс, Тёмные розы, Тёмное сердце и свои файлы косметики.'),
+      e('1.10.0', 'Косметика профиля', '16 украшений аватара, 8 табличек имени, 6 рамок и 10 эффектов профиля. Видны только тебе.'),
+      e('1.9.1', 'Кристалл всегда на месте', 'Кристалл в верхней панели больше не пропадает в чатах и на других страницах.'),
+      e('1.9.0', 'Фоновый режим', 'Экономия при свёрнутом Discord: лёгкий режим и заморозка, которая не мешает звонкам и уведомлениям. Новые оптимизации.'),
+      e('1.8.0', 'Тема как у Nitro', 'Редактор тем: 12 готовых видов, цвета с мгновенным применением, режим «Красить всё», кнопка «Удиви меня».'),
+      e('1.7.0', 'Сорок плагинов', '30 новых плагинов: приватность, чат, интерфейс, автозамена, чистые ссылки, часы, эмодзи ссылкой. Новые правила в стартовых наборах.'),
+      e('1.6.0', 'Новые плагины, тонкий скроллбар', 'ViewIcons + ImageZoom, Тихий набор, Без телеметрии, Скрыть недоступные эмодзи. Скроллбар в цвет темы.'),
+      e('1.5.0', 'Страница плагинов, язык', 'Новая страница плагинов со статистикой, профилями, поиском и фильтрами; переключатель языка RU / EN.'),
+      e('1.4.0', 'Новое меню', 'Быстрые переключатели, оформление, память, список разделов с разделителями, более тёмная тема.'),
+      e('1.3.0', 'Settings', 'Раздел CrystalDiscord Settings: плагины, темы, оптимизация, профиль, Updater, Backup & Restore, Patch Helper. Безопасный режим.'),
+      e('1.2.0', 'Кристалл', 'Кристалл в верхней панели на главной странице, меню по клику.'),
+      e('1.1.0', 'Настройки Discord', 'Пункт мода в настройках Discord, запасная горячая клавиша.'),
+      e('1.0.0', 'Первый релиз', 'Моды, оптимизация и профиль.'),
+    ];
+  }
+
+  function thumb(c) {
+    const P = lookPalette(c);
+    const box = (st) => h('i', { style: 'position:absolute;' + st });
+    return h('div', { class: 'ec-thumb', style: `background:${P.bg}` },
+      box(`left:0;top:0;bottom:0;width:13%;background:${P.deep}`),
+      box(`left:13%;top:0;bottom:0;width:27%;background:${P.side}`),
+      box(`left:3.5%;top:10%;width:6%;height:9%;border-radius:50%;background:${P.accent}`),
+      box(`left:3.5%;top:26%;width:6%;height:9%;border-radius:50%;background:${P.card}`),
+      box(`left:50%;top:16%;width:34%;height:6%;border-radius:3px;background:${P.muted};opacity:.7`),
+      box(`left:50%;top:30%;width:26%;height:6%;border-radius:3px;background:${P.muted};opacity:.45`),
+      box(`right:6%;bottom:9%;width:24%;height:15%;border-radius:4px;background:${P.accent}`));
+  }
+
+  function randomLook() {
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const hh = Math.random(), ah = (hh + rnd(-0.12, 0.12) + 1) % 1, sat = rnd(0.18, 0.45);
+    const hx = (x, y, z) => rgb2hex(...hsl2rgb(x, y, z));
+    const l = rnd(0.07, 0.13);
+    return {
+      accent: hx(ah, rnd(0.7, 0.95), rnd(0.55, 0.64)), bg: hx(hh, sat, l), side: hx(hh, sat, l - 0.03), deep: hx(hh, sat, l - 0.06),
+      card: hx(hh, sat, l + 0.05), text: hx(hh, 0.25, 0.92),
+    };
+  }
+
+  // Каталог готовых тем с GitHub (refact0r: Midnight и System24 со своими вариантами). Файлы и превью проверены.
+  const GH_M = 'https://raw.githubusercontent.com/refact0r/midnight-discord/master/';
+  const GH_S = 'https://raw.githubusercontent.com/refact0r/system24/main/';
+  const GH_C = 'https://raw.githubusercontent.com/catppuccin/discord/main/';
+  const THEME_CATALOG = [
+    { file: 'midnight.css', name: 'Midnight', by: 'refact0r', desc: 'Тёмная, скруглённая, спокойная.', url: GH_M + 'themes/midnight.theme.css', img: GH_M + 'assets/flavors/thumbs/midnight.jpg' },
+    { file: 'midnight-catppuccin-mocha.css', name: 'Midnight · Catppuccin Mocha', by: 'refact0r', desc: 'Пастельные тёплые цвета.', url: GH_M + 'themes/flavors/midnight-catppuccin-mocha.theme.css', img: GH_M + 'assets/flavors/thumbs/catppuccin-mocha.jpg' },
+    { file: 'midnight-nord.css', name: 'Midnight · Nord', by: 'refact0r', desc: 'Холодные северные оттенки.', url: GH_M + 'themes/flavors/midnight-nord.theme.css', img: GH_M + 'assets/flavors/thumbs/nord.jpg' },
+    { file: 'midnight-tokyo-night.css', name: 'Midnight · Tokyo Night', by: 'refact0r', desc: 'Ночной неоновый Токио.', url: GH_M + 'themes/flavors/midnight-tokyo-night.theme.css', img: GH_M + 'assets/flavors/thumbs/tokyo-night.jpg' },
+    { file: 'midnight-rose-pine.css', name: 'Midnight · Rosé Pine', by: 'refact0r', desc: 'Розово-сосновые приглушённые тона.', url: GH_M + 'themes/flavors/midnight-rose-pine.theme.css', img: GH_M + 'assets/flavors/thumbs/rose-pine.jpg' },
+    { file: 'system24.css', name: 'System24', by: 'refact0r', desc: 'Discord в стиле терминала.', url: GH_S + 'theme/system24.theme.css', img: GH_S + 'assets/flavors/thumbs/system24.jpg' },
+    { file: 'system24-catppuccin-mocha.css', name: 'System24 · Catppuccin Mocha', by: 'refact0r', desc: 'Терминал в пастельных цветах.', url: GH_S + 'theme/flavors/system24-catppuccin-mocha.theme.css', img: GH_S + 'assets/flavors/thumbs/catppuccin-mocha.jpg' },
+    { file: 'system24-everforest.css', name: 'System24 · Everforest', by: 'refact0r', desc: 'Терминал в лесных тонах.', url: GH_S + 'theme/flavors/system24-everforest.theme.css', img: GH_S + 'assets/flavors/thumbs/everforest.jpg' },
+    { file: 'system24-tokyo-night.css', name: 'System24 · Tokyo Night', by: 'refact0r', desc: 'Терминал в ночных неоновых цветах.', url: GH_S + 'theme/flavors/system24-tokyo-night.theme.css', img: GH_S + 'assets/flavors/thumbs/tokyo-night.jpg' },
+    { file: 'catppuccin-mocha.css', name: 'Catppuccin Mocha', by: 'catppuccin', desc: 'Самая тёмная пастельная палитра.', url: GH_C + 'themes/mocha.theme.css', img: GH_C + 'assets/mocha.webp' },
+    { file: 'catppuccin-mocha-pink.css', name: 'Catppuccin Mocha · розовый', by: 'catppuccin', desc: 'Mocha с розовым акцентом.', url: 'https://catppuccin.github.io/discord/dist/catppuccin-mocha-pink.theme.css', img: GH_C + 'assets/mocha.webp' },
+    { file: 'catppuccin-macchiato.css', name: 'Catppuccin Macchiato', by: 'catppuccin', desc: 'Мягкая тёмная, чуть светлее Mocha.', url: GH_C + 'themes/macchiato.theme.css', img: GH_C + 'assets/macchiato.webp' },
+    { file: 'catppuccin-frappe.css', name: 'Catppuccin Frappé', by: 'catppuccin', desc: 'Приглушённая сине-серая.', url: GH_C + 'themes/frappe.theme.css', img: GH_C + 'assets/frappe.webp' },
+    { file: 'catppuccin-latte.css', name: 'Catppuccin Latte', by: 'catppuccin', desc: 'Светлая пастельная тема.', url: GH_C + 'themes/latte.theme.css', img: GH_C + 'assets/latte.webp' },
+    { file: 'frosted-glass.css', name: 'Frosted Glass', by: 'DiscordStyles', desc: 'Полупрозрачные панели «матовое стекло».', url: 'https://raw.githubusercontent.com/DiscordStyles/FrostedGlass/deploy/FrostedGlass.theme.css', img: '', grad: 'linear-gradient(135deg,#7f5af0,#2cb67d 55%,#16161a)' },
+  ];
+  // Темы из каталога, поставленные старой версией (там ломался @import шрифтов), один раз переустанавливаем сами
+  async function repairCatalogThemes() {
+    let fixed = 0;
+    for (const t of themes) {
+      const c = THEME_CATALOG.find((x) => x.file === t.file);
+      if (!c || /@crystal 2/.test(t.source)) continue;
+      const r = await inv('install-theme', { url: c.url, file: c.file, name: c.name }).catch(() => null);
+      if (r && r.ok) fixed++;
+    }
+    if (fixed) { await loadThemes(); applyStyles(); try { render(); } catch {} }
+  }
+  const themePrev = new Map(); // превью грузятся один раз за сессию
+  let themeSub = 'colors', themeBusy = '';
+
+  function typingRows() {
+    const T = cfg.typing || (cfg.typing = TY());
+    const setT = (k, v) => { T[k] = v; applyTyping(); save(); };
+    const sel = (opts, key, num) => {
+      const el = h('select', { class: 'ec-sel' }, ...opts.map(([v, t]) => h('option', { value: String(v) }, t)));
+      el.value = String(T[key]);
+      el.onchange = () => setT(key, num ? Number(el.value) : el.value);
+      return el;
+    };
+    const color = h('input', { class: 'ec-color', type: 'color' });
+    color.value = /^#[0-9a-f]{6}$/i.test(T.caretColor || '') ? T.caretColor : '#ffffff';
+    color.addEventListener('input', () => setT('caretColor', color.value));
+    const volVal = h('b', { class: 'ec-volv' }, String(T.vol ?? 35) + '%');
+    const vol = h('input', { class: 'ec-range', type: 'range', min: '0', max: '100', step: '1' });
+    vol.value = String(T.vol ?? 35);
+    vol.addEventListener('input', () => { volVal.textContent = vol.value + '%'; T.vol = Number(vol.value); });
+    vol.addEventListener('change', () => { setT('vol', Number(vol.value)); typeSound('char', true); });
+    return [
+      row('Шрифт как в CrystalDiscord', 'Фирменный шрифт CrystalDiscord (Barlow, а если его нет — Bahnschrift из Windows). Для всего Discord и меню мода.',
+        toggle(() => T.font !== false, (v) => setT('font', v))),
+      row('Плавный курсор', 'Курсор в поле сообщения плавно «доезжает» до каждой новой буквы, как SmoothType в Endcord.',
+        h('div', { class: 'ec-ctl' }, sel([[30, 'Быстро'], [60, 'Обычно'], [100, 'Плавно'], [160, 'Очень плавно']], 'caretMs', true), color,
+          toggle(() => T.caret !== false, (v) => setT('caret', v)))),
+      row('Звук набора', 'Мягкий звук на каждую букву в поле сообщения. Звук создаётся на лету, файлы не нужны.',
+        h('div', { class: 'ec-ctl' }, sel([['soft', 'Мягкий'], ['bubble', 'Пузырь'], ['key', 'Клавиша']], 'style'),
+          toggle(() => T.sound !== false, (v) => setT('sound', v)))),
+      row('Громкость звука набора', 'Отпусти ползунок, чтобы услышать.',
+        h('div', { class: 'ec-ctl' }, vol, volVal, btn('Проверить', () => { typeSound('char', true); setTimeout(() => typeSound('char', true), 120); setTimeout(() => typeSound('space', true), 240); }, true))),
+    ];
+  }
+
+  function tabThemes() {
+    const subs = [['colors', 'Цвета'], ['typing', 'Набор текста и шрифт'], ['css', 'CSS-темы']];
+    const head = [
+      h('h2', {}, labelOf('themes')),
+      h('div', { class: 'ec-stabs' }, subs.map(([id, t]) => h('div', { class: 'ec-stab' + (themeSub === id ? ' on' : ''), onclick: () => { themeSub = id; render(); } }, t))),
+    ];
+    if (themeSub === 'typing') return [...head, h('p', { class: 'ec-sub' }, 'Шрифт, плавный курсор и звук при наборе сообщений.'), ...typingRows()];
+    if (themeSub === 'css') return [...head, ...cssThemesPage()];
+
+    const L = cfg.look || (cfg.look = { on: false, preset: '', deep: true, c: {} });
+    if (!L.c) L.c = {};
+    const heroSlot = h('div', { class: 'ec-hero-thumb' });
+    const paintHero = () => heroSlot.replaceChildren(thumb(L.on ? L.c : LOOK_PRESETS.Discord));
+    const commit = () => { L.on = true; L.preset = ''; applyLook(); save(); paintHero(); document.querySelectorAll('.ec-pcard.on').forEach((e) => e.classList.remove('on')); };
+    const pick = (name) => { L.c = { ...LOOK_PRESETS[name] }; L.preset = name; L.on = true; applyLook(); save(); render(); };
+    paintHero();
+    const hero = h('div', { class: 'ec-hero' }, heroSlot,
+      h('div', { class: 'ec-hero-r' },
+        h('p', {}, 'Цвета применяются ко всему Discord сразу, пока ты двигаешь выбор цвета. Сохранять ничего не нужно.'),
+        h('div', { class: 'ec-hero-b' },
+          btn('Удиви меня', () => { L.c = randomLook(); L.preset = ''; L.on = true; applyLook(); save(); render(); }),
+          btn('Вернуть вид Discord', () => { L.on = false; L.preset = ''; applyLook(); save(); render(); }, true))));
+    const presets = h('div', { class: 'ec-presets' }, Object.keys(LOOK_PRESETS).map((n) =>
+      h('div', { class: 'ec-pcard' + (L.on && L.preset === n ? ' on' : ''), onclick: () => pick(n) }, thumb(LOOK_PRESETS[n]), h('b', {}, n))));
+    const P = lookPalette(L.on ? L.c : LOOK_PRESETS.Discord);
+    const crow = (key, title, desc, eff) => {
+      const input = h('input', { class: 'ec-swatch', type: 'color' });
+      input.value = eff;
+      input.addEventListener('input', () => { L.c[key] = input.value; commit(); });
+      return h('div', { class: 'ec-crow' }, input, h('div', { class: 'ec-crow-t' }, h('b', {}, title), h('span', {}, desc)),
+        h('button', { class: 'ec-btn ghost', onclick: () => { delete L.c[key]; if (L.on) { applyLook(); save(); } render(); } }, 'Сбросить'));
+    };
+    const found = deepVars ? deepVars.length : 0;
+    setTimeout(refreshDeep, 50);
+    return [
+      ...head,
+      cssThemeOn() ? h('div', { class: 'ec-note ec-warn' }, 'Сейчас включена CSS-тема, поэтому эти цвета не применяются. Выключи тему во вкладке «CSS-темы», чтобы вернуть свои цвета.') : null,
+      hero,
+      h('div', { class: 'ec-sec' }, 'Начни с готового вида'),
+      presets,
+      h('div', { class: 'ec-sec' }, 'Цвета'),
+      crow('accent', 'Акцент', 'Кнопки, ссылки и переключатели.', P.accent),
+      crow('bg', 'Фон чата', 'Основная область сообщений.', P.bg),
+      crow('side', 'Боковая панель', 'Список каналов и личных сообщений.', P.side),
+      crow('deep', 'Самый тёмный', 'Список серверов и верхняя полоса.', P.deep),
+      crow('card', 'Карточки и поля', 'Окна, меню и поле ввода.', P.card),
+      crow('text', 'Текст', 'Основной цвет текста.', P.text),
+      crow('muted', 'Приглушённый текст', 'Подписи и неактивные значки.', P.muted),
+      crow('link', 'Ссылки', 'Цвет ссылок и упоминаний.', P.link),
+      row('Красить всё', 'Находит в Discord ещё больше цветов и перекрашивает их, чтобы тема покрыла всё окно. Найдено цветов: ' + found + '.',
+        toggle(() => L.deep !== false, (v) => { L.deep = v; applyLook(); save(); if (v) refreshDeep(); })),
+    ];
+  }
+
+  function cssThemesPage() {
+    const installed = new Set(themes.map((t) => t.file));
+    const cards = THEME_CATALOG.map((t) => {
+      const img = h('img', { alt: '', decoding: 'async' });
+      const has = installed.has(t.file);
+      if (!t.img) img.style.display = 'none';
+      else if (themePrev.has(t.img)) img.src = themePrev.get(t.img);
+      else inv('theme-preview', t.img).then((r) => { if (r && r.ok) { themePrev.set(t.img, r.data); img.src = r.data; } }).catch(() => {});
+      const on = has && !!cfg.themes[t.file];
+      const action = themeBusy === t.file ? h('span', { class: 'ec-note', style: 'margin:0' }, 'Устанавливаю…')
+        : has ? toggle(() => !!cfg.themes[t.file], (v) => { for (const x of THEME_CATALOG) if (x.file !== t.file && v) cfg.themes[x.file] = false; cfg.themes[t.file] = v; applyStyles(); save(); render(); })
+          : btn('Установить', async () => {
+            themeBusy = t.file; render();
+            const r = await inv('install-theme', { url: t.url, file: t.file, name: t.name }).catch((e) => ({ ok: false, error: String(e && e.message || e) }));
+            themeBusy = '';
+            if (r && r.ok) {
+              await loadThemes();
+              for (const x of THEME_CATALOG) if (x.file !== t.file) cfg.themes[x.file] = false; // одна тема из каталога за раз
+              cfg.themes[t.file] = true; applyStyles(); save(); toast(tx('Тема установлена и включена', 'Theme installed and enabled'));
+            } else toast(tx('Не удалось установить: ', 'Install failed: ') + ((r && r.error) || ''));
+            render();
+          });
+      return h('div', { class: 'ec-tcard' + (on ? ' on' : '') },
+        h('div', { class: 'ec-tprev', style: t.grad ? 'background:' + t.grad : '' }, img),
+        h('div', { class: 'ec-tinfo' }, h('div', {}, h('b', {}, t.name), h('span', {}, t.desc + ' · ' + t.by)), action));
+    });
+    const own = themes.filter((t) => !THEME_CATALOG.some((x) => x.file === t.file));
+    const ta = h('textarea', { class: 'ec-ta', spellcheck: 'false', placeholder: '/* твой CSS, применяется сразу */' });
+    ta.value = cfg.customCss || '';
+    ta.addEventListener('input', () => { cfg.customCss = ta.value; applyStyles(); save(); });
+    return [
+      h('p', { class: 'ec-sub' }, 'Готовые темы с GitHub: один клик — и тема скачана в папку тем и включена. Пока включена CSS-тема, свои цвета из вкладки «Цвета» не применяются, чтобы не перекрывать её.'),
+      h('div', { class: 'ec-tgrid' }, cards),
+      h('div', { class: 'ec-sec' }, 'Твои темы (папка themes)'),
+      own.length ? own.map((t) => row(t.name, t.desc || t.file, toggle(() => !!cfg.themes[t.file], (v) => { cfg.themes[t.file] = v; applyStyles(); save(); })))
+        : h('div', { class: 'ec-note' }, 'Своих тем пока нет. Положи .css файл в папку тем и нажми «Обновить список».'),
+      h('div', {}, btn('Открыть папку тем', () => inv('open-themes')), btn('Обновить список', async () => { await loadThemes(); applyStyles(); render(); }, true)),
+      h('div', { class: 'ec-sec' }, 'Свой CSS'), ta,
+      h('div', { class: 'ec-note' }, 'Если тема сломала внешний вид, выключи её здесь или включи «Безопасный режим» на главной странице.'),
+    ];
+  }
+
+  function tabUpdater() {
+    const status = h('div', { class: 'ec-note' }, '');
+    const relaunch = h('div', {});
+    const show = (st) => {
+      relaunch.replaceChildren();
+      if (!st) return;
+      const fresh = modUpdated || st.installed;
+      if (fresh) {
+        status.className = 'ec-note ec-ok';
+        status.textContent = 'Скачана версия ' + fresh + '. Перезапусти Discord, чтобы она включилась.';
+        relaunch.append(btn('Перезапустить Discord', () => inv('relaunch')));
+      } else if (st.error) { status.className = 'ec-note ec-bad'; status.textContent = 'Не удалось проверить: ' + st.error; }
+      else if (st.checked) { status.className = 'ec-note ec-ok'; status.textContent = 'У тебя последняя версия (' + VERSION + ').'; }
+      else { status.className = 'ec-note'; status.textContent = 'Ещё не проверялось. Первая проверка идёт через полминуты после запуска Discord.'; }
+    };
+    inv('mod-update-state').then(show).catch(() => {});
+    return [
+      h('h2', {}, labelOf('updater')),
+      h('p', { class: 'ec-sub' }, 'Мод обновляется сам: при запуске Discord и раз в 6 часов он проверяет новую версию в репозитории CrystalDiscord на GitHub, скачивает её и включает при следующем запуске Discord. Настройки, темы и плагины не трогаются.'),
+      row('Текущая версия', 'CrystalDiscord', h('b', {}, 'v' + VERSION)),
+      row('Обновлять автоматически', 'Если выключить, мод не будет ничего скачивать сам. Проверить можно кнопкой ниже.',
+        toggle(() => cfg.autoUpdate !== false, (v) => { cfg.autoUpdate = v; save(); })),
+      btn('Проверить сейчас', async () => { status.className = 'ec-note'; status.textContent = 'Проверяю…'; show(await inv('mod-update', true).catch((e) => ({ error: String(e && e.message || e) }))); }),
+      status, relaunch,
+    ];
+  }
+
+  function tabBackup() {
+    const status = h('div', { class: 'ec-note' }, '');
+    const snaps = h('div', {});
+    const say = (t, cls) => { status.className = 'ec-note ' + (cls || ''); status.textContent = t; };
+    async function loadSnaps() {
+      let list = []; try { list = await inv('list-snapshots'); } catch {}
+      snaps.replaceChildren(...(list.length ? list.map((n) => row(n.replace(/^config-/, '').replace(/\.json$/, ''), 'Снимок настроек',
+        btn('Восстановить', async () => { const c = await inv('restore-snapshot', n); if (c) { applyConfig(c); say('Настройки восстановлены', 'ec-ok'); } else say('Снимок повреждён', 'ec-bad'); }, true)))
+        : [h('div', { class: 'ec-note' }, 'Снимков пока нет.')]));
+    }
+    let armed = false;
+    const reset = btn('Сбросить все настройки', () => {
+      if (!armed) { armed = true; reset.textContent = 'Точно сбросить? Нажми ещё раз'; setTimeout(() => { armed = false; reset.textContent = 'Сбросить все настройки'; }, 4000); return; }
+      inv('make-snapshot').catch(() => {}); applyConfig({}); say('Настройки сброшены (перед этим создан снимок)', 'ec-ok');
+    }, true);
+    setTimeout(loadSnaps, 0);
+    return [
+      h('h2', {}, labelOf('backup')),
+      h('p', { class: 'ec-sub' }, 'Сохрани настройки в файл, перенеси на другой ПК или откатись к снимку.'),
+      h('div', { class: 'ec-sec' }, 'Файл настроек'),
+      btn('Экспорт в файл', async () => { const r = await inv('export-config', cfg); say(r.ok ? 'Сохранено: ' + r.file : (r.canceled ? '' : 'Не удалось сохранить'), r.ok ? 'ec-ok' : 'ec-bad'); }),
+      btn('Импорт из файла', async () => { const r = await inv('import-config'); if (r.ok) { applyConfig(r.config); say('Настройки импортированы', 'ec-ok'); } else if (!r.canceled) say(r.error || 'Ошибка', 'ec-bad'); }, true),
+      status,
+      h('div', { class: 'ec-sec' }, 'Снимки'),
+      btn('Создать снимок сейчас', async () => { await inv('make-snapshot'); say('Снимок создан', 'ec-ok'); loadSnaps(); }),
+      snaps,
+      h('div', { class: 'ec-sec' }, 'Сброс'),
+      reset,
+    ];
+  }
+
+  const SELECTOR_CHECKS = [
+    ['Боковая панель Discord', '[class*="sidebar"]'],
+    ['Панель пользователя (внизу слева)', 'section[class*="panels"]'],
+    ['Аватар в панели пользователя', 'section[class*="panels"] [class*="avatarWrapper"]'],
+    ['Список сообщений (только внутри чата)', 'li[class*="messageListItem"]'],
+    ['Колонка «Активность» (только на главной)', '[class*="nowPlayingColumn"]'],
+    ['Меню настроек Discord (только когда открыты)', '[class*="sidebarRegion"] [role="tablist"]'],
+  ];
+
+  function buildReport() {
+    const lines = [
+      'CrystalDiscord ' + VERSION,
+      'Electron ' + ((typeof process !== 'undefined' && process.versions && process.versions.electron) || '?') + ', Chrome ' + ((typeof process !== 'undefined' && process.versions && process.versions.chrome) || '?'),
+      'Страница: ' + location.pathname,
+      'Раздел в настройках встроен: ' + !!document.getElementById('ec-set-head'),
+      'Кристалл в панели: ' + !!document.getElementById('ec-gem'),
+      'Безопасный режим: ' + !!cfg.safeMode,
+      'Тем в папке: ' + themes.length + ', плагинов в папке: ' + plugins.length,
+      '--- Проверка селекторов ---',
+      ...SELECTOR_CHECKS.map(([n, s]) => (document.querySelector(s) ? 'OK   ' : 'нет  ') + n),
+    ];
+    return lines.join('\n');
+  }
+
+  function tabPatch() {
+    const logBox = h('div', { class: 'ec-pre' }, 'Загружаю журнал…');
+    inv('read-log').then((t) => { logBox.textContent = t || '(журнал пуст)'; }).catch(() => { logBox.textContent = '(не удалось прочитать)'; });
+    const report = h('textarea', { class: 'ec-ta', readonly: 'readonly', style: 'min-height:150px' });
+    report.value = buildReport();
+    const status = h('span', { class: 'ec-note' }, '');
+    return [
+      h('h2', {}, labelOf('patch')),
+      h('p', { class: 'ec-sub' }, 'Диагностика: показывает, что работает, а что сломалось после обновления Discord.'),
+      h('div', { class: 'ec-sec' }, 'Проверка элементов Discord'),
+      SELECTOR_CHECKS.map(([name, sel]) => { const n = document.querySelectorAll(sel).length; return h('div', { class: 'ec-chk' }, h('span', {}, name), h('b', { class: n ? 'ec-ok' : 'ec-warn' }, n ? 'найдено: ' + n : 'не найдено')); }),
+      h('div', { class: 'ec-note' }, 'Если элемент «не найден» на нужной странице, значит Discord сменил вёрстку и связанный мод нужно обновить. Некоторые элементы видны только на своей странице.'),
+      h('div', { class: 'ec-sec' }, 'Отчёт для поддержки'),
+      report,
+      btn('Скопировать отчёт', async () => { try { await navigator.clipboard.writeText(report.value); status.textContent = ' Скопировано'; } catch { report.select(); status.textContent = ' Выдели и скопируй вручную (Ctrl+C)'; } }),
+      btn('Обновить отчёт', () => { report.value = buildReport(); }, true),
+      status,
+      h('div', { class: 'ec-sec' }, 'Действия'),
+      btn('Применить стили заново', () => { applyStyles(); try { injectSettings(); } catch {} status.textContent = ' Готово'; }),
+      btn('Очистить кэш', async () => { await inv('clear-cache'); status.textContent = ' Кэш очищен'; }, true),
+      btn('Открыть папку мода', () => inv('open-data'), true),
+      btn('Перезагрузить Discord', () => location.reload(), true),
+      h('div', { class: 'ec-sec' }, 'Журнал загрузчика (последние строки)'),
+      logBox,
+    ];
+  }
+
+  function renderOverlay() {
+    const nodes = [h('div', { class: 'ec-head' }, h('img', { src: CRYSTAL_IMG, alt: '' }), h('div', {}, h('b', {}, 'CrystalDiscord'), h('span', {}, 'v' + VERSION)))];
+    GROUPS.forEach((g, i) => {
+      if (i) nodes.push(h('div', { class: 'ec-sep' }));
+      for (const [id] of g) nodes.push(h('div', { class: 'ec-tab' + (tab === id ? ' on' : ''), onclick: () => { tab = id; render(); } }, iconFor(id), labelOf(id)));
+    });
+    nodes.push(h('div', { class: 'ec-grow' }), h('div', { class: 'ec-sep' }), h('div', { class: 'ec-tab', onclick: () => rootEl.classList.remove('open') }, 'Закрыть'));
+    sideEl.replaceChildren(...nodes);
+    const content = PAGES()[tab]();
+    mainEl.replaceChildren(h('div', { class: 'ec-main-top' }, langSwitch()), ...content.flat().filter(Boolean)); // язык — только вверху страницы
+    mainEl.scrollTop = 0;
+    applyLang(rootEl);
+  }
+
+  // Обновляет всё, что сейчас на экране: запасную панель и вкладку в настройках Discord
+  function render() {
+    if (rootEl && rootEl.classList.contains('open')) renderOverlay();
+    renderSettings();
+    syncLang();
+  }
+
+  // ---------- Вкладка CrystalDiscord в настройках Discord ----------
+  let setPanel = null, setTabEl = null, setTl = null;
+
+  function findSettings() {
+    const tl = document.querySelector('[class*="sidebarRegion"] [role="tablist"]') || document.querySelector('[class*="standardSidebarView"] [role="tablist"]');
+    if (!tl) return null;
+    const tabs = [...tl.querySelectorAll('[role="tab"]')];
+    const ids = tabs.map((t) => t.getAttribute('data-list-item-id') || '');
+    const hasIds = ids.some(Boolean);
+    const isUser = hasIds ? ids.some((i) => /(account|appearance|accessibility|keybind|privacy|connections|billing)/i.test(i)) : tabs.length >= 15;
+    if (!isUser) return null;
+    const region = tl.closest('[class*="sidebarRegion"]') || tl.parentElement;
+    const content = region && region.nextElementSibling;
+    return content ? { tl, content } : null;
+  }
+
+  function closeDiscordSettings() {
+    const btn = document.querySelector('[class*="closeButton"]');
+    if (btn) btn.click();
+    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+  }
+
+  let settingsContent = null;
+
+  function buildPanel() {
+    return h('div', { id: 'ec-set-panel' },
+      h('div', { class: 'ec-set-inner' },
+        h('div', { class: 'ec-set-top' },
+          h('div', { class: 'ec-set-title' }, h('img', { src: CRYSTAL_IMG, alt: '' }), h('span', {}, headTitle())),
+          h('div', { class: 'ec-set-right' }, langSwitch(), h('div', { class: 'ec-set-close', title: 'Закрыть настройки (Esc)', onclick: closeDiscordSettings }, '\u2715'))),
+        h('div', { class: 'ec-main ec-in-set' })));
+  }
+
+  function renderSettings() {
+    const open = !!setPanel && setPanel.isConnected && setPanel.style.display !== 'none';
+    document.querySelectorAll('.ec-set-item').forEach((el) => el.classList.toggle('on', open && el.dataset.page === tab));
+    if (!open) return;
+    const content = PAGES()[tab]();
+    setPanel.querySelector('.ec-in-set').replaceChildren(...content.flat().filter(Boolean));
+    watchLang(setPanel);
+    applyLang(setPanel);
+  }
+
+  function showSettings(content) {
+    if (!setPanel || !setPanel.isConnected) setPanel = buildPanel();
+    if (getComputedStyle(content).position === 'static') content.style.position = 'relative';
+    content.appendChild(setPanel);
+    setPanel.style.display = 'block';
+    setPanel.scrollTop = 0;
+    if (setTl) setTl.setAttribute('data-ec-active', '1');
+    renderSettings();
+  }
+
+  function hideSettings() {
+    if (setPanel) setPanel.style.display = 'none';
+    if (setTl) setTl.removeAttribute('data-ec-active');
+    renderSettings();
+  }
+
+  // Свои простые иконки пунктов (контурные, в цвет текста)
+  const NS = 'http://www.w3.org/2000/svg';
+  const ICON_PATHS = {
+    plugins: 'M4 8h4V6a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4H4z',
+    themes: 'M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 0 0 4-4 9 9 0 0 0-9-10z',
+    opt: 'M13 2L4 14h7l-1 8 9-12h-7z',
+    profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0z',
+    cosmetics: 'M12 3l2.1 5.2L20 9l-4.3 3.7L17 18.5 12 15.6 7 18.5l1.3-5.8L4 9l5.9-.8z',
+    updater: 'M12 3v12M8 11l4 4 4-4M4 20h16',
+    backup: 'M5 3h11l3 3v15H5zM8 3v5h7M8 21v-7h8v7',
+    patch: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+    game: 'M7 6h10a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-1l-2-2h-4l-2 2H7a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4zM8 10v4M6 12h4M15.5 11h.01M18 13h.01',
+    safe: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v5M12 16h.01',
+    compact: 'M4 6h16M4 11h16M4 16h16M4 21h10',
+    chip: 'M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
+    news: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+    chevron: 'M9 6l6 6-6 6',
+    info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
+    power: 'M12 3v8M6.4 6.4a8 8 0 1 0 11.2 0',
+    sleep: 'M4 5h5L4 11h5M13 12h4l-4 5h4',
+    grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  };
+  function iconFor(id, cls) {
+    if (id === 'home') return h('img', { src: CRYSTAL_IMG, alt: '' });
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    if (cls) svg.setAttribute('class', cls);
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', ICON_PATHS[id] || '');
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function injectSettings() {
+    const f = findSettings();
+    if (!f || f.tl.querySelector('#ec-set-head')) return;
+    setTl = f.tl;
+    settingsContent = f.content;
+    const nodes = [
+      h('div', { class: 'ec-sep', id: 'ec-sep-top' }),
+      h('div', { id: 'ec-set-head' }, h('img', { src: CRYSTAL_IMG, alt: '' }), h('span', { id: 'ec-set-head-t' }, headTitle())),
+      ...GROUPS.flatMap((g, i) => [
+        i ? h('div', { class: 'ec-sep ec-sep-in' }) : null,
+        ...g.map(([id]) => h('div', { class: 'ec-set-item', 'data-page': id, role: 'button',
+          onclick: (e) => { e.stopPropagation(); tab = id; showSettings(f.content); } }, iconFor(id), h('span', { class: 'ec-lbl', 'data-id': id }, labelOf(id)))),
+      ]).filter(Boolean),
+      h('div', { class: 'ec-sep', id: 'ec-sep-bottom' }),
+    ];
+    f.tl.prepend(...nodes);
+    f.tl.addEventListener('click', (e) => {
+      if (e.target.closest && e.target.closest('[role="tab"]')) hideSettings();
+    }, true);
+    L('settings: section injected');
+  }
+
+  let loggedMiss = false;
+  function startSettingsWatcher() {
+    let pending = false;
+    const run = () => {
+      pending = false;
+      try {
+        if (!loggedMiss && !document.getElementById('ec-set-head')) {
+          const tl = document.querySelector('[role="tablist"]');
+          if (tl && tl.querySelectorAll('[role="tab"]').length >= 8 && !findSettings()) { loggedMiss = true; L('settings: tablist found but not matched; parent=' + (tl.parentElement && tl.parentElement.className)); }
+        }
+        injectSettings();
+      } catch (e) { console.error('[CrystalDiscord] settings', e); } };
+    new MutationObserver(() => { if (!pending) { pending = true; setTimeout(run, 250); } }) // не чаще 4 раз в секунду
+      .observe(document.body, { childList: true, subtree: true });
+    run();
+  }
+
+  // ---------- ViewIcons + ImageZoom: Alt + клик по картинке открывает её крупно ----------
+  const IMG_RE = /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\/(avatars|icons|banners|guilds|attachments|app-icons|role-icons|stickers|emojis)\//;
+  const tx = (ru, en) => (cfg.lang === 'en' ? en : ru);
+
+  function bigUrl(src) {
+    const u = new URL(src);
+    if (/\/(avatars|icons|banners|guilds|role-icons|app-icons)\//.test(u.pathname)) u.searchParams.set('size', '1024');
+    else for (const k of ['width', 'height', 'format', 'quality']) u.searchParams.delete(k);
+    return u.href;
+  }
+
+  function closeLightbox() {
+    const el = document.getElementById('ec-lightbox');
+    if (el) el.remove();
+  }
+
+  function openLightbox(url) {
+    closeLightbox();
+    let scale = 1, x = 0, y = 0, drag = null;
+    const img = h('img', { src: url, alt: '', draggable: 'false' });
+    const apply = () => { img.style.transform = `translate(${x}px,${y}px) scale(${scale})`; };
+    const copied = h('span', {}, '');
+    const bar = h('div', { class: 'ec-lb-bar' },
+      h('span', {}, tx('Колесо: масштаб · перетаскивание: сдвиг · Esc: закрыть', 'Wheel: zoom · drag: move · Esc: close')),
+      btn(tx('Открыть в браузере', 'Open in browser'), () => ipcRenderer.invoke('crystaldiscord:open-external', url), true),
+      btn(tx('Копировать ссылку', 'Copy link'), async () => { try { await navigator.clipboard.writeText(url); copied.textContent = tx('Скопировано', 'Copied'); } catch { copied.textContent = tx('Не удалось', 'Failed'); } }, true),
+      copied,
+      btn('\u2715', closeLightbox, true));
+    const box = h('div', { id: 'ec-lightbox' }, img, bar);
+    box.addEventListener('mousedown', (e) => {
+      if (e.target === box) { closeLightbox(); return; }
+      if (e.target === img) { drag = { x: e.clientX - x, y: e.clientY - y }; e.preventDefault(); }
+    });
+    window.addEventListener('mousemove', function mv(e) {
+      if (!box.isConnected) { window.removeEventListener('mousemove', mv); return; }
+      if (drag) { x = e.clientX - drag.x; y = e.clientY - drag.y; apply(); }
+    });
+    window.addEventListener('mouseup', () => { drag = null; });
+    box.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      scale = Math.min(12, Math.max(0.2, scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      apply();
+    }, { passive: false });
+    document.body.append(box);
+  }
+
+  function onViewClick(e) {
+    if (!viewOn || !e.altKey || e.shiftKey || e.button !== 0) return;
+    let found = null;
+    for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+      if (el.closest && el.closest('#ec-lightbox, #ec-root, #ec-set-panel')) return;
+      if (el.tagName === 'IMG' && IMG_RE.test(el.src)) { found = el; break; }
+    }
+    if (!found) return;
+    e.preventDefault(); e.stopPropagation();
+    try { openLightbox(bigUrl(found.src)); } catch (err) { L('viewIcons error: ' + (err && err.message)); }
+  }
+
+  function toast(msg) {
+    let el = document.getElementById('ec-toast');
+    if (el) el.remove();
+    el = h('div', { id: 'ec-toast' }, msg);
+    document.body.append(el);
+    setTimeout(() => el.remove(), 1800);
+  }
+  async function copyText(t, okMsg) {
+    try { await navigator.clipboard.writeText(t); toast(okMsg); } catch { toast(tx('Не удалось скопировать', 'Could not copy')); }
+  }
+
+  function emojiUrl(src) {
+    try {
+      const u = new URL(src);
+      const m = u.pathname.match(/^\/(emojis|stickers)\/(\d+)\.(\w+)/);
+      if (!m || !/(cdn\.discordapp\.com|media\.discordapp\.net)$/.test(u.hostname)) return null;
+      const animated = u.searchParams.get('animated') === 'true' || m[3] === 'gif';
+      const ext = m[1] === 'stickers' ? (m[3] === 'json' ? 'png' : m[3]) : (animated ? 'gif' : 'png');
+      return 'https://cdn.discordapp.com/' + m[1] + '/' + m[2] + '.' + ext + (m[1] === 'emojis' ? '?size=64&quality=lossless' : '?size=160');
+    } catch { return null; }
+  }
+
+  function onToolClick(e) {
+    if (e.button !== 0 || (!linkOn && !copyOn)) return;
+    const t = e.target;
+    if (!t || !t.closest || t.closest('#ec-lightbox, #ec-root, #ec-set-panel')) return;
+    if (linkOn && e.altKey && e.shiftKey) {
+      const img = t.tagName === 'IMG' ? t : t.closest('img');
+      const url = img && emojiUrl(img.src);
+      if (url) { e.preventDefault(); e.stopPropagation(); copyText(url, tx('Ссылка скопирована', 'Link copied')); }
+      return;
+    }
+    if (copyOn && e.ctrlKey && e.altKey) {
+      const li = t.closest('li[id^="chat-messages-"]');
+      const c = li && li.querySelector('[id^="message-content-"]');
+      if (c && c.innerText.trim()) { e.preventDefault(); e.stopPropagation(); copyText(c.innerText.trim(), tx('Текст скопирован', 'Text copied')); }
+    }
+  }
+
+  function toggleOverlay() {
+    if (!rootEl) return;
+    renderOverlay();
+    rootEl.classList.toggle('open');
+  }
+
+  // ---------- Косметика из магазина Discord (выполняется в самой странице Discord) ----------
+  // Подменяет украшение аватара, табличку имени, эффект профиля, значки и стиль ника.
+  // Видно тебе и друзьям, у которых стоит CrystalDiscord с тем же сервером синхронизации.
+  function realCosMain() {
+    'use strict';
+    if (window.__crystalRC) return;
+    const CD = window.CrystalDiscord || {};
+    const NAME = 'RealCosmetics';
+    const CDN = 'https://cdn.discordapp.com';
+    const log = (...a) => console.log('[CrystalDiscord cosmetics]', ...a);
+
+    const randHex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const S = { enabled: true, showOthers: true, me: {}, server: '', groupKey: '', secret: '', localUsername: '' };
+    const BUILTIN_SERVER = (() => { try { return String((CD.cosServer && CD.cosServer()) || ''); } catch { return ''; } })();
+    const server = () => S.server || BUILTIN_SERVER;
+    try { Object.assign(S, (CD.getData && CD.getData(NAME)) || {}); } catch (e) { log('getData', e); }
+    if (!/^[a-f0-9]{64}$/.test(S.secret || '')) S.secret = randHex(32);
+    const persist = () => { try { CD.setData && CD.setData(NAME, S); } catch (e) { log('setData', e); } };
+
+    // Проверка данных: свои и чужие данные проходят через одну функцию
+    const RE = { sku: /^\d{0,22}$/, asset: /^[\w\-/.]{1,160}$/, icon: /^[a-f0-9]{32}$/i, id: /^\d{1,22}$/ };
+    const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+    function clean(d) {
+      if (!d || typeof d !== 'object') return {};
+      const o = {};
+      if (d.deco && RE.asset.test(str(d.deco.asset, 200)) && RE.sku.test(str(d.deco.skuId, 30)))
+        o.deco = { asset: str(d.deco.asset, 160), skuId: str(d.deco.skuId, 22) };
+      if (d.plate && RE.asset.test(str(d.plate.asset, 200)) && RE.sku.test(str(d.plate.skuId, 30)))
+        o.plate = { asset: str(d.plate.asset, 160), skuId: str(d.plate.skuId, 22), label: str(d.plate.label, 80), palette: str(d.plate.palette, 40).replace(/[^\w-]/g, '') };
+      if (d.fx && RE.id.test(str(d.fx.id, 30)))
+        o.fx = { id: str(d.fx.id, 22), skuId: RE.sku.test(str(d.fx.skuId, 30)) ? str(d.fx.skuId, 22) : '' };
+      if (Array.isArray(d.badges)) {
+        const b = d.badges.slice(0, 40).filter((x) => x && RE.icon.test(str(x.icon, 40)))
+          .map((x) => {
+            const o2 = { id: str(x.id, 40).replace(/[^\w-]/g, '') || 'crystal_' + str(x.icon, 8), description: str(x.description, 80), icon: str(x.icon, 32) };
+            const su = str(x.simple_icon_url, 200);
+            if (/^https:\/\/cdn\.discordapp\.com\/assets\/content\/[0-9a-f]{64}\.(svg|png)$/.test(su)) o2.simple_icon_url = su; // картинка новых значков (уровни)
+            return o2;
+          });
+        if (b.length) o.badges = b;
+      }
+      // Отображаемое имя и «Обо мне» (видят все пользователи мода)
+      const nick = str(d.nick, 64).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32);
+      if (nick) o.nick = nick;
+      if (typeof d.bio === 'string') { const bio = d.bio.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').slice(0, 190); if (bio.trim()) o.bio = bio; }
+      if (d.nameStyle && typeof d.nameStyle === 'object') {
+        const n = d.nameStyle, int = (v) => (Number.isInteger(+v) && +v >= 0 && +v < 2 ** 32 ? +v : null);
+        const ns = { fontId: int(n.fontId), effectId: int(n.effectId), colors: (Array.isArray(n.colors) ? n.colors : []).slice(0, 2).map(int).filter((x) => x != null) };
+        if (ns.fontId != null || ns.effectId != null || ns.colors.length) o.nameStyle = ns;
+      }
+      return o;
+    }
+    S.me = clean(S.me);
+    persist();
+
+    // Модули Discord (webpack). Discord держит несколько загрузчиков модулей:
+    // берём все, что поймал перехватчик в начале загрузки, плюс тот, что доступен через массив чанков.
+    let legacy = null;
+    function runtimes() {
+      const out = (window.__crystalWreqs || []).filter((r) => typeof r === 'function' && r.m);
+      if (!legacy) {
+        const ch = window.webpackChunkdiscord_app;
+        if (ch && ch.push) { try { ch.push([[Symbol('crystal')], {}, (r) => { legacy = r; }]); ch.pop(); } catch (e) { log('webpack', e); } }
+      }
+      if (legacy && !out.includes(legacy)) out.push(legacy);
+      return out;
+    }
+    // Ищем модуль по его исходному коду. Исходники не храним (это десятки МБ): один проход сразу по всем нужным словам,
+    // в памяти остаются только найденные номера модулей.
+    const WANT = ['displayName="UserStore"', 'displayName="UserProfileStore"', 'displayName="MessageStore"', 'displayName="CollectiblesCategoryStore"', 'type:"COLLECTIBLES_CATEGORIES_FETCH"'];
+    const hitCache = new Map(); let hitCount = -1;
+    function scan(terms) {
+      const found = new Map(terms.map((t) => [t, []]));
+      for (const r of runtimes()) {
+        for (const id in r.m) {
+          let s; try { s = Function.prototype.toString.call(r.m[id]); } catch { continue; }
+          for (const t of terms) if (s.includes(t)) found.get(t).push([r, id]);
+        }
+      }
+      return found;
+    }
+    function modulesWith(text) {
+      const total = runtimes().reduce((a, r) => a + Object.keys(r.m).length, 0);
+      if (total !== hitCount) { hitCache.clear(); hitCount = total; } // Discord догрузил модули — ищем заново
+      if (!hitCache.has(text)) {
+        const terms = WANT.includes(text) ? WANT.filter((t) => !hitCache.has(t)) : [text];
+        for (const [t, hits] of scan(terms)) hitCache.set(t, hits);
+      }
+      return hitCache.get(text) || [];
+    }
+    function exportValues(ex) {
+      const vals = [ex];
+      if (ex && (typeof ex === 'object' || typeof ex === 'function')) for (const k of Object.getOwnPropertyNames(ex)) { try { const v = ex[k]; if (v && v !== ex) vals.push(v); } catch {} }
+      return vals;
+    }
+    function findStore(name) {
+      for (const [r, id] of modulesWith('displayName="' + name + '"')) {
+        let ex; try { ex = r(id); } catch (e) { continue; }
+        for (const v of exportValues(ex)) {
+          try {
+            if (v && typeof v === 'object' && v.constructor && v.constructor.displayName === name && (typeof v.emitChange === 'function' || typeof v.addChangeListener === 'function')) return v;
+            if (v && typeof v.getName === 'function' && v.getName() === name && typeof v.addChangeListener === 'function') return v;
+          } catch {}
+        }
+      }
+      return null;
+    }
+    function findRest() {
+      for (const r of runtimes()) {
+        if (!r.c) continue;
+        for (const id in r.c) {
+          const ex = r.c[id] && r.c[id].exports;
+          if (!ex || typeof ex !== 'object') continue;
+          for (const v of exportValues(ex)) {
+            try { if (v && typeof v === 'object' && ['get', 'post', 'put', 'patch', 'del'].every((k) => typeof v[k] === 'function') && !v.emitChange && !v.getName) return v; } catch {}
+          }
+        }
+      }
+      return null;
+    }
+    // Функция Discord, которой магазин загружает каталог (как при открытии магазина)
+    function findCatalogFetch() {
+      for (const [r, id] of modulesWith('type:"COLLECTIBLES_CATEGORIES_FETCH"')) {
+        let ex; try { ex = r(id); } catch { continue; }
+        for (const k of Object.getOwnPropertyNames(ex || {})) {
+          try { const f = ex[k]; if (typeof f === 'function' && Function.prototype.toString.call(f).includes('type:"COLLECTIBLES_CATEGORIES_FETCH"')) return f; } catch {}
+        }
+      }
+      return null;
+    }
+
+    // Подмена данных пользователей и профилей
+    let UserStore = null, ProfileStore = null, MessageStore = null, meId = '', ready = false, bootError = '';
+    let ver = 1;
+    const others = new Map();
+    const ORIG = new WeakMap();
+    const U_FIELDS = ['avatarDecorationData', 'avatarDecoration', 'collectibles', 'displayNameStyles', 'globalName', 'username'];
+    const P_FIELDS = ['profileEffectId', 'profileEffect', 'badges', 'bio', 'collectibles'];
+    const isEmpty = (d) => !d || !Object.keys(d).length;
+    function dataFor(id) {
+      if (!S.enabled || !id) return null;
+      if (id === meId) return S.me;
+      return S.showOthers ? others.get(id) || null : null;
+    }
+    function setProp(o, k, v) {
+      try { Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: true }); } catch { try { o[k] = v; } catch {} }
+    }
+    function snapshot(o, fields) {
+      const s = { ver: -1, vals: {} };
+      for (const k of fields) s.vals[k] = { own: Object.prototype.hasOwnProperty.call(o, k), v: o[k] };
+      return s;
+    }
+    function restore(o, s) {
+      for (const k in s.vals) { const x = s.vals[k]; if (x.own) setProp(o, k, x.v); else { try { delete o[k]; } catch {} } }
+    }
+    function patchUser(u) {
+      if (!u || typeof u !== 'object' || !u.id) return u;
+      const d = dataFor(u.id) || {};
+      // Юзернейм меняется только у тебя на экране: у других он остаётся настоящим, чтобы никто не мог выдать себя за другого
+      const localU = u.id === meId && S.enabled ? S.localUsername || '' : '';
+      let s = ORIG.get(u);
+      if (isEmpty(d) && !localU) { if (s) { restore(u, s); ORIG.delete(u); } return u; }
+      if (!s) { s = snapshot(u, U_FIELDS); ORIG.set(u, s); }
+      if (s.ver === ver) return u;
+      s.ver = ver;
+      restore(u, s);
+      if (d.deco) { const dd = { asset: d.deco.asset, skuId: d.deco.skuId, expiresAt: null }; setProp(u, 'avatarDecorationData', dd); setProp(u, 'avatarDecoration', dd); }
+      if (d.plate) {
+        const base = s.vals.collectibles.v && typeof s.vals.collectibles.v === 'object' ? s.vals.collectibles.v : {};
+        setProp(u, 'collectibles', Object.assign({}, base, { nameplate: { skuId: d.plate.skuId, asset: d.plate.asset, label: d.plate.label, palette: d.plate.palette, expiresAt: null } }));
+      }
+      if (d.nameStyle) setProp(u, 'displayNameStyles', d.nameStyle);
+      if (d.nick) setProp(u, 'globalName', d.nick);
+      if (localU) setProp(u, 'username', localU);
+      return u;
+    }
+    function patchProfile(p, id) {
+      if (!p || typeof p !== 'object') return p;
+      const d = dataFor(id || p.userId);
+      let s = ORIG.get(p);
+      if (isEmpty(d) || !(d.fx || d.badges || d.bio || d.plate)) { if (s) { restore(p, s); ORIG.delete(p); } return p; }
+      if (!s) { s = snapshot(p, P_FIELDS); ORIG.set(p, s); }
+      if (s.ver === ver) return p;
+      s.ver = ver;
+      restore(p, s);
+      if (d.bio) setProp(p, 'bio', d.bio);
+      if (d.plate) {
+        const base = s.vals.collectibles.v && typeof s.vals.collectibles.v === 'object' ? s.vals.collectibles.v : {};
+        setProp(p, 'collectibles', Object.assign({}, base, { nameplate: { skuId: d.plate.skuId, asset: d.plate.asset, label: d.plate.label, palette: d.plate.palette, expiresAt: null } }));
+      }
+      if (d.fx) { setProp(p, 'profileEffectId', d.fx.id); setProp(p, 'profileEffect', { id: d.fx.id, skuId: d.fx.skuId || d.fx.id, expiresAt: null }); }
+      if (d.badges) {
+        // Значок, выбранный в моде, заменяет настоящий значок того же вида (например, Nitro на Nitro)
+        const fams = new Set(d.badges.map((b) => badgeFamily(b.id)).filter(Boolean));
+        const base = (Array.isArray(s.vals.badges.v) ? s.vals.badges.v : []).filter((b) => !(b && fams.has(badgeFamily(b.id))));
+        const have = new Set(base.map((b) => b && b.icon));
+        setProp(p, 'badges', base.concat(d.badges.filter((b) => !have.has(b.icon))));
+      }
+      return p;
+    }
+    const FAMILIES = ['premium', 'guild_booster', 'game_variety', 'game_time', 'streaming', 'account_age', 'gifting', 'orb_void', 'orb_profile', 'hypesquad_house', 'bug_hunter'];
+    function badgeFamily(id) { id = String(id || ''); return FAMILIES.find((f) => id === f || id.startsWith(f + '_') || id.startsWith(f)) || null; }
+
+    function wrap(obj, key, after) {
+      const orig = obj && obj[key];
+      if (typeof orig !== 'function' || orig.__crystal) return;
+      const f = function (...a) { return after(orig.apply(this, a), a); };
+      f.__crystal = true; f.__orig = orig;
+      obj[key] = f;
+    }
+    const raw = (obj, key) => obj[key].__orig || obj[key];
+    function refresh() {
+      ver++;
+      for (const st of [UserStore, ProfileStore, MessageStore]) { try { st && st.emitChange && st.emitChange(); } catch {} }
+    }
+
+    // Синхронизация с друзьями (запросы делает loader.js)
+    const sync = { last: '', error: '', count: 0 };
+    async function pull() {
+      if (!server() || typeof CD.cosSync !== 'function') return;
+      try {
+        const r = await CD.cosSync('get', { server: server(), key: S.groupKey });
+        if (!r || !r.ok) { sync.error = (r && r.error) || 'ошибка'; render(); return; }
+        const prof = (r.data && r.data.profiles) || {};
+        const vipNow = Array.isArray(r.data && r.data.vip) && r.data.vip.map(String).includes(meId);
+        if (vipNow !== isVip) { isVip = vipNow; log('VIP', isVip); applyRpc(); }
+        try { CD.vipChanged && CD.vipChanged(isVip); } catch {}
+        others.clear();
+        for (const id of Object.keys(prof).slice(0, 500)) if (RE.id.test(id) && id !== meId) { const c = clean(prof[id]); if (!isEmpty(c)) others.set(id, c); }
+        sync.error = ''; sync.count = others.size; sync.last = new Date().toLocaleTimeString();
+        // Бесплатный сервер теряет данные, когда засыпает: если нашего профиля там нет, отправляем заново
+        if (meId && S.enabled && !isEmpty(S.me) && !prof[meId]) pushSoon();
+        refresh();
+      } catch (e) { sync.error = String((e && e.message) || e); }
+      render();
+    }
+    let pushTimer = 0;
+    const pushSoon = () => { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); };
+    async function push() {
+      if (!server() || !meId || typeof CD.cosSync !== 'function') return;
+      try {
+        const r = await CD.cosSync('put', { server: server(), key: S.groupKey, userId: meId, secret: S.secret, data: S.enabled ? S.me : null });
+        sync.error = r && r.ok ? '' : (r && r.error) || 'ошибка';
+      } catch (e) { sync.error = String((e && e.message) || e); }
+      render();
+    }
+    function setMe(patch) {
+      const next = Object.assign({}, S.me, patch);
+      for (const k of Object.keys(patch)) if (patch[k] == null) delete next[k];
+      S.me = clean(next);
+      persist(); refresh(); pushSoon(); render();
+    }
+
+    // Каталог магазина Discord
+    const cat = { loaded: false, loading: false, error: '', decos: [], plates: [], fx: [] };
+    async function loadCatalog() {
+      if (cat.loading) return;
+      cat.loading = true; cat.error = ''; render();
+      const rest = findRest();
+      let cats = null, effects = null;
+      const fetchCats = findCatalogFetch();
+      if (fetchCats) { try { await fetchCats({ includeBundles: true }); } catch (e) { log('загрузка каталога через Discord', e); } }
+      if (rest) {
+        const get = async (url) => { try { return (await rest.get({ url })).body; } catch (e) { try { return (await rest.get(url)).body; } catch (e2) { log('запрос', url, e2); return null; } } };
+        cats = await get('/collectibles-categories');
+        // старый адрес /user-profile-effects Discord больше не отдаёт: эффекты приходят вместе с каталогом магазина
+      }
+      if (!Array.isArray(cats) || !cats.length) {
+        const st = findStore('CollectiblesCategoryStore');
+        try { const c = st && st.categories; cats = c ? (typeof c.values === 'function' ? [...c.values()] : Object.values(c)) : null; } catch {}
+      }
+      const seen = new Set(), decos = [], plates = [], fx = new Map();
+      for (const c of Array.isArray(cats) ? cats : []) {
+        const cn = String(c.name || c.title || c.categoryName || 'Другое').slice(0, 80);
+        const prods = c.products ? (Array.isArray(c.products) ? c.products : typeof c.products.values === 'function' ? [...c.products.values()] : Object.values(c.products)) : [];
+        for (const p of prods) {
+          for (const it of p.items || []) {
+            const sku = String(it.sku_id || it.skuId || p.sku_id || p.skuId || '');
+            const key = it.type + ':' + (it.asset || it.id || it.profileEffectId || sku); // у эффектов нет asset и id, поэтому ключ по skuId
+            if (seen.has(key)) continue; seen.add(key);
+            if (it.type === 0 && it.asset) decos.push({ asset: it.asset, skuId: sku, name: p.name || '', cat: cn });
+            else if (it.type === 2 && it.asset) plates.push({ asset: it.asset, skuId: sku, label: it.label || p.name || '', palette: it.palette || '', name: p.name || '', cat: cn });
+            else if (it.type === 1 && (it.id || it.profileEffectId || sku)) {
+              // В новых версиях Discord у эффекта нет id: эффект определяется по skuId
+              const fid = String(it.id || it.profileEffectId || sku);
+              fx.set(fid, { id: fid, skuId: sku, name: it.title || p.name || '', thumb: it.thumbnailPreviewSrc || it.reducedMotionSrc || it.staticFrameSrc || '', cat: cn,
+                still: it.reducedMotionSrc || it.staticFrameSrc || '', layers: Array.isArray(it.effects) ? it.effects.slice(0, 12) : [] });
+            }
+          }
+        }
+      }
+      for (const e of (effects && (effects.profile_effect_configs || effects.profileEffectConfigs)) || []) {
+        const id = String(e.id), old = fx.get(id) || {};
+        fx.set(id, { id, skuId: String(e.sku_id || e.skuId || old.skuId || ''), name: e.title || old.name || '', thumb: e.thumbnailPreviewSrc || e.reducedMotionSrc || '', cat: old.cat || 'Эффекты профиля' });
+      }
+      cat.decos = decos.filter((x) => RE.asset.test(x.asset));
+      cat.plates = plates.filter((x) => RE.asset.test(x.asset));
+      cat.fx = [...fx.values()].filter((x) => RE.id.test(x.id));
+      cat.loaded = true; cat.loading = false;
+      log('каталог: функция Discord', !!fetchCats, 'запросы', !!rest, 'украшений', cat.decos.length, 'табличек', cat.plates.length, 'эффектов', cat.fx.length);
+      if (!cat.decos.length && !cat.plates.length && !cat.fx.length) cat.error = 'Каталог не загрузился. Открой один раз Магазин в Discord и нажми «Обновить каталог».';
+      render();
+    }
+
+    // Копирование значков и стиля ника с другого пользователя
+    function copyFrom(id) {
+      if (!RE.id.test(id)) return 'Нужен ID пользователя (правый клик по нику → «Копировать ID»).';
+      if (!UserStore) return 'Discord ещё загружается.';
+      const u = raw(UserStore, 'getUser').call(UserStore, id);
+      if (!u) return 'Пользователь не загружен: открой его профиль или чат с ним.';
+      const s = ORIG.get(u), val = (k) => (s ? s.vals[k].v : u[k]);
+      const p = ProfileStore ? raw(ProfileStore, 'getUserProfile').call(ProfileStore, id) : null;
+      const ps = p && ORIG.get(p), pval = (k) => (p ? (ps ? ps.vals[k].v : p[k]) : null);
+      const deco = val('avatarDecorationData'), coll = val('collectibles'), np = coll && coll.nameplate;
+      const got = {};
+      if (deco && deco.asset) got.deco = { asset: deco.asset, skuId: String(deco.skuId || '') };
+      if (np && np.asset) got.plate = { asset: np.asset, skuId: String(np.skuId || ''), label: np.label || '', palette: np.palette || '' };
+      if (val('displayNameStyles')) got.nameStyle = val('displayNameStyles');
+      if (pval('profileEffectId')) got.fx = { id: String(pval('profileEffectId')), skuId: '' };
+      if (Array.isArray(pval('badges'))) got.badges = pval('badges');
+      return got;
+    }
+
+    // Интерфейс: рисуется внутри вкладки «Косметика» меню CrystalDiscord
+    const CSS = `
+.rc-tabs{display:flex;gap:20px;border-bottom:1px solid #ffffff14;margin:4px 0 14px}
+.rc-tab{padding:0 0 10px;cursor:pointer;color:#8c8ca3;font-weight:600}.rc-tab:hover{color:#d0d0dc}.rc-tab.on{color:#fff;box-shadow:inset 0 -2px #e0115f}
+.rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:6px}
+.rc-card{background:#0d0d11;border:1px solid #ffffff12;border-radius:10px;padding:8px;cursor:pointer;text-align:center;transition:border-color .12s,transform .12s}
+.rc-card:hover{border-color:#e0115f77;transform:translateY(-1px)}.rc-card.on{border-color:#e0115f;box-shadow:0 0 0 1px #e0115f55}
+.rc-card img{width:100%;height:84px;object-fit:contain;display:block}
+.rc-card span{display:block;margin-top:6px;font-size:12px;font-weight:600;color:#e6e6ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-plate img{height:44px;object-fit:cover;border-radius:6px;margin-top:20px;margin-bottom:20px}
+.rc-none{height:84px;display:grid;place-items:center;color:#8c8ca3;font-size:20px}
+.rc-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rc-bar .ec-in{flex:1;min-width:180px}.rc-bar .ec-btn{margin:0}
+.rc-ok{color:#3ddc97}.rc-bad{color:#ff8da7}
+.rc-bgrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.rc-badge img{width:40px!important;height:40px!important;margin:6px auto 0;object-fit:contain}
+.rc-badge span{white-space:normal!important;font-size:11px!important;line-height:1.3;height:2.6em;overflow:hidden}
+.rc-group{display:flex;align-items:baseline;gap:8px;margin:18px 2px 2px;padding-bottom:6px;border-bottom:1px solid #ffffff12}
+.rc-group b{font:700 14px system-ui;color:#fff}.rc-group span{font:600 12px system-ui;color:#8c8ca3}
+.rc-sel{background:#0d0d11;color:#e8e8f0;border:1px solid #ffffff1a;border-radius:8px;padding:8px 10px;font:600 13px system-ui;max-width:240px;outline:none}
+.rc-badges img{width:22px;height:22px;margin-right:4px;vertical-align:middle}
+.rc-cur{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
+.rc-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:#14141a;border:1px solid #ffffff14;font:600 12px system-ui;color:#c9c9d6}
+.rc-chip.on{border-color:#e0115f77;color:#fff}
+`;
+    if (CD.addStyle) CD.addStyle('real-cosmetics', CSS);
+
+    function el(tag, props, ...kids) {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+      }
+      for (const c of kids.flat(Infinity)) if (c != null && c !== false) e.append(c);
+      return e;
+    }
+    const toggle = (on, fn) => el('div', { class: 'ec-toggle' + (on ? ' on' : ''), role: 'switch', onclick: fn });
+    const row = (title, desc, control) => el('div', { class: 'ec-row' }, el('div', { class: 'ec-row-t' }, el('b', {}, title), desc ? el('span', {}, desc) : null), control);
+    const btn = (text, fn, ghost) => el('button', { class: 'ec-btn' + (ghost ? ' ghost' : ''), onclick: fn }, text);
+    const decoUrl = (a) => CDN + '/avatar-decoration-presets/' + a + '.png?size=96&passthrough=true';
+    const plateUrl = (a) => CDN + '/assets/collectibles/' + a + 'static.png';
+    const badgeUrl = (i) => CDN + '/badge-icons/' + i + '.png';
+
+    // Официальные значки Discord (картинки проверены на cdn.discordapp.com/badge-icons)
+    const BADGES = [
+      ['Discord', [
+        ['staff', 'Сотрудник Discord', '5e74e9b61934fc1f67c65515d1f7e60d'],
+        ['partner', 'Владелец сервера-партнёра', '3f9748e53446a137a052f3454e2de41e'],
+        ['hypesquad', 'События HypeSquad', 'bf01d1073931f921909045f3a39fd264'],
+        ['bug_hunter_level_1', 'Охотник за багами Discord', '2717692c7dca7289b35297368a940dd0'],
+        ['bug_hunter_level_2', 'Охотник за багами Discord (золотой)', '848f79194d4be5ff5f81505cbd0ce1e6'],
+        ['certified_moderator', 'Выпускник программ модераторов', 'fee1624003e2fee35cb398e125dc479b'],
+        ['early_supporter', 'Ранний сторонник', '7060786766c9c840eb3019e725d2b358'],
+        ['verified_developer', 'Ранний верифицированный разработчик ботов', '6df5892e0f35b051f8b61eace34f4967'],
+        ['active_developer', 'Активный разработчик', '6bdc42827a38498929a4920da12695d9'],
+        ['legacy_username', 'Ранее известен как…', '6de6d34650760ba5551a79732e98ed60'],
+        ['quest_completed', 'Выполнил задание', '7d9ae358c8c5e118768335dbe68b4fb8'],
+        ['orb_profile_badge', 'Сферы', '83d8a1eb09a8d64e59233eec5d4d5c2d'],
+        ['bot_commands', 'Поддерживает команды', '6f9e37f9029ff57aef81db857890005e'],
+        ['automod', 'Использует AutoMod', 'f2459b691ac7453ed6039bbcfaccbfcd'],
+      ]],
+      ['HypeSquad', [
+        ['hypesquad_house_1', 'HypeSquad Bravery', '8a88d63823d8a71cd5e390baa45efa02'],
+        ['hypesquad_house_2', 'HypeSquad Brilliance', '011940fd013da3f7fb926e4a1cd2e618'],
+        ['hypesquad_house_3', 'HypeSquad Balance', '3aa41de486fa12454c3761e8e223442e'],
+      ]],
+      ['Nitro', [
+        ['premium', 'Подписчик Nitro', '2ba85e8026a8614b640c2837bcdfe21b'],
+        ['premium_tenure_1_month_v2', 'Nitro: бронза', '4f33c4a9c64ce221936bd256c356f91f'],
+        ['premium_tenure_3_month_v2', 'Nitro: серебро', '4514fab914bdbfb4ad2fa23df76121a6'],
+        ['premium_tenure_6_month_v2', 'Nitro: золото', '2895086c18d5531d499862e41d1155a6'],
+        ['premium_tenure_12_month_v2', 'Nitro: платина', '0334688279c8359120922938dcb1d6f8'],
+        ['premium_tenure_24_month_v2', 'Nitro: бриллиант', '0d61871f72bb9a33a7ae568c1fb4f20a'],
+        ['premium_tenure_36_month_v2', 'Nitro: изумруд', '11e2d339068b55d3a506cff34d3780f3'],
+        ['premium_tenure_60_month_v2', 'Nitro: рубин', 'cd5e2cfd9d7f27a8cdcd3e8a8d5dc9f4'],
+        ['premium_tenure_72_month_v2', 'Nitro: опал', '5b154df19c53dce2af92c9b61e6be5e2'],
+      ]],
+      ["Разные игры", [
+        ["game_variety_sampler", "Разные игры: Пробующий", "cbd75cae9bca1c49b35eb0d9c189af4c", "https://cdn.discordapp.com/assets/content/ed18d5976c01a4ea19f5a13af08f0547582405cbe48b098b0822e352b8e0a822.svg", "https://cdn.discordapp.com/assets/content/cbd75cae9bca1c49b35eb0d9c189af4c8604b4f69a1de17ae550db9f03cbd371.png"],
+        ["game_variety_dabbler", "Разные игры: Интересующийся", "c9fe2cefaf224c0fb73a5fe114769879", "https://cdn.discordapp.com/assets/content/e450d5279537db06ee47a104af520b884adaa7ffc3ef2627157526bf1c58e840.svg", "https://cdn.discordapp.com/assets/content/c9fe2cefaf224c0fb73a5fe11476987930809fa307069deb8bbb2f0b99bac545.png"],
+        ["game_variety_enthusiast", "Разные игры: Энтузиаст", "e016406cec55df228f6e4e7ee9ec5ac1", "https://cdn.discordapp.com/assets/content/158a9d91b8ca9e96d4afeee38cd640fc51483a8196edb9af0c26e44727acafae.svg", "https://cdn.discordapp.com/assets/content/e016406cec55df228f6e4e7ee9ec5ac10cf0ccd5037c5926da5c26c44e32d374.png"],
+        ["game_variety_ranger", "Разные игры: Рейнджер", "7265bc6f9ff0a47962dafe01b6f9c8f7", "https://cdn.discordapp.com/assets/content/9e491942070007f64011ae4fc478926b96433698c07621fc43bafdd5efe83912.svg", "https://cdn.discordapp.com/assets/content/7265bc6f9ff0a47962dafe01b6f9c8f75927392aaf48d48c3619d123d2b584f5.png"],
+        ["game_variety_explorer", "Разные игры: Исследователь", "ffd4938d41c57d27fec0f253a54756c4", "https://cdn.discordapp.com/assets/content/e25fc55814262150e154ddb1a2b55fc5ed8ed5ba2ff1a22a33d4a41e651e370a.svg", "https://cdn.discordapp.com/assets/content/ffd4938d41c57d27fec0f253a54756c40add56f761c5b1471b531d838e8669db.png"],
+        ["game_variety_adventurer", "Разные игры: Искатель приключений", "dcfdce8dfc254b6e8fa9cfba5dcd918f", "https://cdn.discordapp.com/assets/content/542d5277e0001ea738d5eb57b247dcab9ce6e0c29493d5892203f6258fde55b9.svg", "https://cdn.discordapp.com/assets/content/dcfdce8dfc254b6e8fa9cfba5dcd918f027e27554c3aa2403fe01eb319cf2194.png"],
+        ["game_variety_voyager", "Разные игры: Открыватель", "183d6521c3696b0b42f73dd9c3193074", "https://cdn.discordapp.com/assets/content/082e693cb9ce98b81af618978d449409efc6522b061bc0eac6e88a949fd888c6.svg", "https://cdn.discordapp.com/assets/content/183d6521c3696b0b42f73dd9c319307490982a5dffdc34a923b760d82b20916a.png"],
+        ["game_variety_maverick", "Разные игры: Свободный дух", "84d4695cdcbb350ad5385c06e87caf06", "https://cdn.discordapp.com/assets/content/6fc242e9e8259c471a5e4599cd09af5476e622a572ff235883173913bf506103.svg", "https://cdn.discordapp.com/assets/content/84d4695cdcbb350ad5385c06e87caf06835872135625a8bff6bac300af858412.png"],
+        ["game_variety_polymath", "Разные игры: Многосторонняя личность", "1d8d9e3254727d1a1c01b194f2d01ade", "https://cdn.discordapp.com/assets/content/be9a4d119b8e0d7fc1df7e5a12081332637cb9c978a90377cb9c930500b2fbe6.svg", "https://cdn.discordapp.com/assets/content/1d8d9e3254727d1a1c01b194f2d01ade4525dc8b85c39b877af09768eaf031be.png"],
+        ["game_variety_universalist", "Разные игры: Универсал", "4731855cd51c1d45fd14dc088b80815e", "https://cdn.discordapp.com/assets/content/fcc34d343451505c642f3397cec2669a2de3a4a410fb968f794b3a1a0dcd1728.svg", "https://cdn.discordapp.com/assets/content/4731855cd51c1d45fd14dc088b80815ea0562a353b48db369092019fbcb44ec7.png"]
+      ]],
+      ["Возраст учётной записи", [
+        ["account_age_one_year", "Возраст учётной записи: Зёрнышко", "8da9339b9d405f0194947e607c839b1b", "https://cdn.discordapp.com/assets/content/465f6cc202c60d0e250f986fa035ed461e275adddbf875106089527a2c16ef2c.svg", "https://cdn.discordapp.com/assets/content/8da9339b9d405f0194947e607c839b1bd43436211e5bf07fe7f4ce005578e9e4.png"],
+        ["account_age_two_years", "Возраст учётной записи: Росток", "f12847ebadd9022c3d67e5b31b5f3608", "https://cdn.discordapp.com/assets/content/2f2f1d83c3abedbbd2346212343e3f45bd215ddd3d97fdf2272f3c3b4ea52dae.svg", "https://cdn.discordapp.com/assets/content/f12847ebadd9022c3d67e5b31b5f3608e1ff48a222528fb6059e0fd310fc71b7.png"],
+        ["account_age_three_years", "Возраст учётной записи: Молодое дерево", "dccc28b53d39406e65e76541d6b940b2", "https://cdn.discordapp.com/assets/content/b9f15d9592f7a4fab4f7295e59bbc9cf45cc4787505eafc17e1586e499d4b64a.svg", "https://cdn.discordapp.com/assets/content/dccc28b53d39406e65e76541d6b940b23a9d31ef418100d77d6eb30c4adb9098.png"],
+        ["account_age_four_years", "Возраст учётной записи: Бутон", "7c0a10981060861722c0216fd6c01a9f", "https://cdn.discordapp.com/assets/content/5a8088ae64ce072f086049e862b9c6fb94a34be8c1de85870cebd4a7db0596ff.svg", "https://cdn.discordapp.com/assets/content/7c0a10981060861722c0216fd6c01a9fd8b10accbd3d6a04dcde275896e82e8b.png"],
+        ["account_age_five_years", "Возраст учётной записи: Цветок", "52c374af536a4621a65503b4350f7459", "https://cdn.discordapp.com/assets/content/6b236652251f52ab8d0183934bbcd2f3246ac531cecb8d86569d24cbdc8eb1f4.svg", "https://cdn.discordapp.com/assets/content/52c374af536a4621a65503b4350f7459e3d00f3ed4e3b941c3902c0d9af45f4a.png"],
+        ["account_age_six_years", "Возраст учётной записи: Секвойя", "4a3f89677b6a5dbcface45d639af5621", "https://cdn.discordapp.com/assets/content/018ba2a1ebd7321265af6496af5f131d59002c4f90eadcf93d0da023dea486fa.svg", "https://cdn.discordapp.com/assets/content/4a3f89677b6a5dbcface45d639af5621a9e44a5258b961acc90701b97bb00cba.png"],
+        ["account_age_seven_years", "Возраст учётной записи: Гигантская секвойя", "7c5a1b1ce27181145c7e37bf6ad32335", "https://cdn.discordapp.com/assets/content/2a598969188c36a8292855ca82a6acd953b7adab398721a65bfd360f55eed26a.svg", "https://cdn.discordapp.com/assets/content/7c5a1b1ce27181145c7e37bf6ad323353c14e8db201cfa3cb336292ad9a5d03d.png"],
+        ["account_age_eight_years", "Возраст учётной записи: Сосна остистая", "53b3a2b4307df9dfc05a4c9da977baa4", "https://cdn.discordapp.com/assets/content/5dc6789b3102d1d63b3a4e257bc0067555702116f392d54cd3f83c0c137e6e11.svg", "https://cdn.discordapp.com/assets/content/53b3a2b4307df9dfc05a4c9da977baa4a6fd822f5a3d24843f949d1c93398322.png"],
+        ["account_age_nine_years", "Возраст учётной записи: Строматолит", "d30993594816cc6035041941291dc7a5", "https://cdn.discordapp.com/assets/content/3251cbd59d4b048fc5ea83890cfb78fe2e092865ebbf8eff61dcd861af4b5fc7.svg", "https://cdn.discordapp.com/assets/content/d30993594816cc6035041941291dc7a5862e55676ce85eef91f89fd0c59f2931.png"],
+        ["account_age_ten_years", "Возраст учётной записи: Ископаемое", "1930d04a8a1d0aba6f97b19b7e7b8715", "https://cdn.discordapp.com/assets/content/895ded0aa669176a4c45b41f18f992ea1a762a57d99edab380377162d54851e5.svg", "https://cdn.discordapp.com/assets/content/1930d04a8a1d0aba6f97b19b7e7b87158ab154ebffd5468d6ada66671285968b.png"]
+      ]],
+      ["Стриминг", [
+        ["streaming_newcomer", "Стриминг: Начинающий", "571a6f607289dfc034d5735ea020bb53", "https://cdn.discordapp.com/assets/content/c56b451e3bf04181182c2529e9bd3659e569ea80f582858090007f0752401b38.svg", "https://cdn.discordapp.com/assets/content/571a6f607289dfc034d5735ea020bb53f29e9d53dcc54ee852f9f070538ff73a.png"],
+        ["streaming_fledgling", "Стриминг: Любитель", "3e1ec0a72ca812e53ecd53d55c18c2d9", "https://cdn.discordapp.com/assets/content/2e25ba794f6f371ea0f52eb2d3c8fb2b04094a56f388515e13a9bd6d7949a018.svg", "https://cdn.discordapp.com/assets/content/3e1ec0a72ca812e53ecd53d55c18c2d9765cc89eee08b1e74f7e0bdbfe2e96a2.png"],
+        ["streaming_breakout", "Стриминг: Активный", "443707ffced738635bb0ee5c054544c6", "https://cdn.discordapp.com/assets/content/4e847b4dca20fbf1c56d3a47cac3c9204f02113c9d5a270ebebdf12909c75848.svg", "https://cdn.discordapp.com/assets/content/443707ffced738635bb0ee5c054544c67ec9dfab63b03e661bc1295d5399cac7.png"],
+        ["streaming_standout", "Стриминг: Инфлюэнсер", "522de4edcb75e0544633b9ccb55c58d6", "https://cdn.discordapp.com/assets/content/27d0e6939f13dcf113243fc9eac642b15e9764ad891e06c5ed78d45a17678582.svg", "https://cdn.discordapp.com/assets/content/522de4edcb75e0544633b9ccb55c58d672c4a2fa70a81231bd42bb56cd6555bd.png"],
+        ["streaming_trendsetter", "Стриминг: Трендсеттер", "9482ad3a1104986a4cce2979291c733e", "https://cdn.discordapp.com/assets/content/af681483be2035f14b0f2bfe2e25a8944c97149172938888ca1008edbe037aad.svg", "https://cdn.discordapp.com/assets/content/9482ad3a1104986a4cce2979291c733eca0707f6218ddfb6ff36e32e3fd709e9.png"],
+        ["streaming_headliner", "Стриминг: Кумир", "2cf2a4ab39800a963efdb900b823dc8c", "https://cdn.discordapp.com/assets/content/e69a0c86a476c9782ea1d3e7b5ba308eec3d9d6a3eae6ab8af3180f67d16b468.svg", "https://cdn.discordapp.com/assets/content/2cf2a4ab39800a963efdb900b823dc8ccb23464434f3e11d329851ae566cac22.png"],
+        ["streaming_star", "Стриминг: Звезда", "20e0b4ff7fc63681efe95082a69f9bfe", "https://cdn.discordapp.com/assets/content/06b6206db966635cf626651bdb94eacce5a23ab05dc7f600f7d31aa482b2058c.svg", "https://cdn.discordapp.com/assets/content/20e0b4ff7fc63681efe95082a69f9bfe7259f1485fa6fa6cebaf709336f42b90.png"],
+        ["streaming_sensation", "Стриминг: Сенсация", "7ceb7fc55dba1fd4c4c5a9acd8345e3b", "https://cdn.discordapp.com/assets/content/1a3b9120ecd64c342083c37980b225d29ebf4544da6ab546c9268f87904c9dfe.svg", "https://cdn.discordapp.com/assets/content/7ceb7fc55dba1fd4c4c5a9acd8345e3b74bca789bf8503445f3bf89109ae47a4.png"],
+        ["streaming_visionary", "Стриминг: Визионер", "5fbabf24366e08c5f7a56219d7d39f29", "https://cdn.discordapp.com/assets/content/85f714b90ed3ceb1e00e1f2069bf3ebd564962fa940c92540061537a045e54ab.svg", "https://cdn.discordapp.com/assets/content/5fbabf24366e08c5f7a56219d7d39f29c41034b5bd091573600f07a904af0035.png"],
+        ["streaming_phenomenon", "Стриминг: Феномен", "dd20ac476f0bb7ea9a553abc699c0d6b", "https://cdn.discordapp.com/assets/content/61331d04b7a9542b38bfa59583360c0b9b93c6496a04f99c0ab37fa1d83ec58a.svg", "https://cdn.discordapp.com/assets/content/dd20ac476f0bb7ea9a553abc699c0d6b9854a3f802187e3bf9bf2e45c37a766a.png"]
+      ]],
+      ["Время игры", [
+        ["game_time_casual", "Время игры: Любитель", "c2844b37da74241525c1001c2ae5dd27", "https://cdn.discordapp.com/assets/content/b75fcc4dd1c65dfd4169a203e21023453fd6fe853c9b5c1fd839781fda98e80d.svg", "https://cdn.discordapp.com/assets/content/c2844b37da74241525c1001c2ae5dd2719beb0095af8f88dcb35a37ceb0e1892.png"],
+        ["game_time_recreational", "Время игры: Энтузиаст", "157b789531c602542070e680c410d742", "https://cdn.discordapp.com/assets/content/68b84fae379e1370b3216b3fe1243b6d7c9d9ae631c5f7416d35d20d3ea0fa04.svg", "https://cdn.discordapp.com/assets/content/157b789531c602542070e680c410d74275e796b6c45cd717292f6d2a59593972.png"],
+        ["game_time_dedicated", "Время игры: Увлечённый игрок", "d6ab0696aae97fca8e6b2b88d4117f09", "https://cdn.discordapp.com/assets/content/e0c82f41bcad94a2a52713800fbef7687d0d2c6a6066b09d5e5876156d086e1a.svg", "https://cdn.discordapp.com/assets/content/d6ab0696aae97fca8e6b2b88d4117f09f9ea895d4f0cebee770564369ff06873.png"],
+        ["game_time_committed", "Время игры: Целеустремлённый игрок", "cc1edd8d955872cd9fbd9bafec80c973", "https://cdn.discordapp.com/assets/content/8e0ecf91470745aef93dc5b7bdce31b4e43c44632141a3d71da93bd89ca4db2d.svg", "https://cdn.discordapp.com/assets/content/cc1edd8d955872cd9fbd9bafec80c973287817560d0895587686e3e1671a698e.png"],
+        ["game_time_serious", "Время игры: Серьёзный игрок", "4039caeef586467d50939f3154f87828", "https://cdn.discordapp.com/assets/content/ba26e83fa68189b41837184e38706f41c288dd29ffba266035d1a5ad9adbae22.svg", "https://cdn.discordapp.com/assets/content/4039caeef586467d50939f3154f87828645d6f1bd699b8f0c1da686b02cefe68.png"],
+        ["game_time_devoted", "Время игры: Преданный игрок", "3d39b6cef7f00fe9e2d51f229034650b", "https://cdn.discordapp.com/assets/content/851b194288f1913ece6c8d99976519e48210580d6f42d994f21e37801611ad54.svg", "https://cdn.discordapp.com/assets/content/3d39b6cef7f00fe9e2d51f229034650b900481823af05d09e6537e912de30301.png"],
+        ["game_time_seasoned", "Время игры: Опытный игрок", "46512ce94203c84d7919904acfbd07fc", "https://cdn.discordapp.com/assets/content/8b10f5c0c30abbd521be5afc2e0dd4ec6da18bfbc689f06d93a51d06577cd84a.svg", "https://cdn.discordapp.com/assets/content/46512ce94203c84d7919904acfbd07fc5a8316010a610b8fd6a1cc937e5ac75e.png"],
+        ["game_time_ironclad", "Время игры: Страстный игрок", "9bff716e6bae2ef42dc959bac05a0dfc", "https://cdn.discordapp.com/assets/content/d705628490898f2cc22d669cf8b415bc03fed1ddaf98a2a8cbd97442a509293c.svg", "https://cdn.discordapp.com/assets/content/9bff716e6bae2ef42dc959bac05a0dfc480bf89484c111ed7fb4aa0332cb22d8.png"],
+        ["game_time_unshakeable", "Время игры: Неостановимый игрок", "1f51d59934543176d8b585c4e5a62d77", "https://cdn.discordapp.com/assets/content/2bddcbc9f9959dab805eb7196c8112ce9dc68b09766c8193ab499b1870e44ac7.svg", "https://cdn.discordapp.com/assets/content/1f51d59934543176d8b585c4e5a62d77ca3677c6e26ae4da74b1b639f9091b5e.png"],
+        ["game_time_eternal", "Время игры: Вечный игрок", "8a62ba720addf7584d3e7f82170104e6", "https://cdn.discordapp.com/assets/content/457ce4e657f0ced23197891cc3d75b7de29cafa065cdb8cbb81060ac0e63b07f.svg", "https://cdn.discordapp.com/assets/content/8a62ba720addf7584d3e7f82170104e6a2b35aea4aba5ffc7260cfd706f40c37.png"]
+      ]],
+      ["Бездна", [
+        ["orb_void_1564699957682765824", "Бездна: Затмение", "c02b0163e8dc7c752b3f75d998af7098", "https://cdn.discordapp.com/assets/content/245254324ed396cba104b95281717ff3bcdb1da8a1f2f0c60f52a20ad9a7fa2f.svg", "https://cdn.discordapp.com/assets/content/c02b0163e8dc7c752b3f75d998af7098f172bd39d58c88776eac98007f2000e4.png"],
+        ["orb_void_1564699957682765825", "Бездна: Метеорит", "046bd96084b2afee4e1e735fb56eab39", "https://cdn.discordapp.com/assets/content/9799b0a6cab8087d6fc324e6c1a5a5b76554abbeb9a2e5a7a695d2e56a7f5046.svg", "https://cdn.discordapp.com/assets/content/046bd96084b2afee4e1e735fb56eab39f609e292356d9f3f8d771744ed498816.png"],
+        ["orb_void_1564699957682765826", "Бездна: Комета", "3b049ffebe197e1ad6964812922bb9fb", "https://cdn.discordapp.com/assets/content/e561cba47eeeae23469bc98813068d84a655188de455287b5f903bef075303c8.svg", "https://cdn.discordapp.com/assets/content/3b049ffebe197e1ad6964812922bb9fb814409c29095045e876acf4e07d34ff8.png"],
+        ["orb_void_1564699957682765827", "Бездна: Космическое сияние", "ce62002ac0475430ca931747644c1b16", "https://cdn.discordapp.com/assets/content/c391143eb1a59bf70f0ecb84aef3c14f1f33453ecf48ea32d4017162ba90d457.svg", "https://cdn.discordapp.com/assets/content/ce62002ac0475430ca931747644c1b16c00c36527f6541287d1c7e124ad933e8.png"],
+        ["orb_void_1564699957682765828", "Бездна: Протозвезда", "358a9cecb89eb975fd077f0dd7836b32", "https://cdn.discordapp.com/assets/content/931ecbd50f06c41df5e34873c223e05cd9663a9520081905a51c3cd3ca3c970b.svg", "https://cdn.discordapp.com/assets/content/358a9cecb89eb975fd077f0dd7836b32629ae9e87693c15f633aa52e1cc987a2.png"],
+        ["orb_void_1564699957682765829", "Бездна: Сверхгигант", "bc51ec16c329c6201ada2255090f47e9", "https://cdn.discordapp.com/assets/content/113d215a211f126aa0438e82a2f63337d41bcabf39d2f779ae64f4fe234e3d2a.svg", "https://cdn.discordapp.com/assets/content/bc51ec16c329c6201ada2255090f47e982bf4a9176690ea4ef870a141f59badc.png"],
+        ["orb_void_1564699957682765830", "Бездна: Туманность", "63aa67cb0dbdec72755b7473d3b6b8ab", "https://cdn.discordapp.com/assets/content/7740cdb7e58cf441911630d0e4c3988e0d85b52a7a8d7e2f4f178ca6e3f5a340.svg", "https://cdn.discordapp.com/assets/content/63aa67cb0dbdec72755b7473d3b6b8ab8b5b330182365d8dc6968aa107e61782.png"],
+        ["orb_void_1564699957682765831", "Бездна: Магнитар", "7a002e639f51ac5ec123ae08ae1b96fe", "https://cdn.discordapp.com/assets/content/d84a2cdc598b3172bf9bc18d16a566bc3cd7b3d0b5b7dcf981ffaf63e0e08870.svg", "https://cdn.discordapp.com/assets/content/7a002e639f51ac5ec123ae08ae1b96fe5af00021447c206f8a23cea24784d4f6.png"],
+        ["orb_void_1564699957682765832", "Бездна: Сверхновая", "06e53bb6f903b2d29b67a0be1787cf02", "https://cdn.discordapp.com/assets/content/6cccf2813576e5fd4be7e11bfd388377aac44b6925cb1237c7c546f91782eb83.svg", "https://cdn.discordapp.com/assets/content/06e53bb6f903b2d29b67a0be1787cf025068a693b0283f065576bb5fa660f40a.png"],
+        ["orb_void_1564699957682765833", "Бездна: Квазар", "c37d60e27c9b11153634f17d39ab4ea5", "https://cdn.discordapp.com/assets/content/9da857d5fcba3c98fc10ac51f5be43bb6f8a33e6738d3739568c4e1f15498a6d.svg", "https://cdn.discordapp.com/assets/content/c37d60e27c9b11153634f17d39ab4ea50fcdf5beeab85b3516bfe92c119f02e6.png"]
+      ]],
+      ["Подарки", [
+        ["gifting_1495878284498440192", "Подарки: Филантроп", "5a2c578f82445956549c6454a2d65f8b", "https://cdn.discordapp.com/assets/content/5a2c578f82445956549c6454a2d65f8ba35b53f59120a4aa55855098ce5a653d.png", "https://cdn.discordapp.com/assets/content/5a2c578f82445956549c6454a2d65f8ba35b53f59120a4aa55855098ce5a653d.png"],
+        ["gifting_1495878348587536515", "Подарки: Чемпион", "ac865fd339fbaa75d77278cd695936f1", "https://cdn.discordapp.com/assets/content/ac865fd339fbaa75d77278cd695936f168cd9b88dbbd72fdaeb76174bc0039d3.png", "https://cdn.discordapp.com/assets/content/ac865fd339fbaa75d77278cd695936f168cd9b88dbbd72fdaeb76174bc0039d3.png"],
+        ["gifting_1495878394632474785", "Подарки: Звезда", "35885be90179a2b4cc4e29aaf1285fe5", "https://cdn.discordapp.com/assets/content/35885be90179a2b4cc4e29aaf1285fe561c837f037aa805df40e921fd8db4867.png", "https://cdn.discordapp.com/assets/content/35885be90179a2b4cc4e29aaf1285fe561c837f037aa805df40e921fd8db4867.png"],
+        ["gifting_1495878436579840091", "Подарки: Икона", "70b46c1ea400bc57e2d5ac937c70b7ef", "https://cdn.discordapp.com/assets/content/70b46c1ea400bc57e2d5ac937c70b7ef25599feb1c62d7817c257f19051f1460.png", "https://cdn.discordapp.com/assets/content/70b46c1ea400bc57e2d5ac937c70b7ef25599feb1c62d7817c257f19051f1460.png"],
+        ["gifting_1506325197932990504", "Подарки: Герой", "779d517e251fd2f6c4d64b4bf5839ea2", "https://cdn.discordapp.com/assets/content/779d517e251fd2f6c4d64b4bf5839ea20cc5e061a2f971c7811ab2486ccf4553.png", "https://cdn.discordapp.com/assets/content/779d517e251fd2f6c4d64b4bf5839ea20cc5e061a2f971c7811ab2486ccf4553.png"],
+        ["gifting_1506325268141314208", "Подарки: Легенда", "eb5ce89c01c7884a614b5be0ebadb0d8", "https://cdn.discordapp.com/assets/content/eb5ce89c01c7884a614b5be0ebadb0d86215b61b55c04a01d27cffb131b4a070.png", "https://cdn.discordapp.com/assets/content/eb5ce89c01c7884a614b5be0ebadb0d86215b61b55c04a01d27cffb131b4a070.png"]
+      ]],
+      ['Другие новые', [
+        ["orb_profile_badge", "Orbs ур. «Ученик»", "d899474b7635326e96b66f7c923558af", "https://cdn.discordapp.com/assets/content/d899474b7635326e96b66f7c923558af6e21e41c13e18e6c1d402efb434a4098.png", "https://cdn.discordapp.com/assets/content/d899474b7635326e96b66f7c923558af6e21e41c13e18e6c1d402efb434a4098.png"],
+        ["april_fools_2026", "Last Meadow", "ca105ad9cfc8580c765101d17bbb2323", "https://cdn.discordapp.com/assets/content/8027918b79231a73168d3763fe73bf585e38fcba2b0167c1695194719768e7c3.svg", ""],
+      ]],
+      ['Буст сервера', [
+        ['guild_booster_lvl1', 'Буст сервера: 1 месяц', '51040c70d4f20a921ad6674ff86fc95c'],
+        ['guild_booster_lvl2', 'Буст сервера: 2 месяца', '0e4080d1d333bc7ad29ef6528b6f2fb7'],
+        ['guild_booster_lvl3', 'Буст сервера: 3 месяца', '72bed924410c304dbe3d00a6e593ff59'],
+        ['guild_booster_lvl4', 'Буст сервера: 6 месяцев', 'df199d2050d3ed4ebf84d64ae83989f8'],
+        ['guild_booster_lvl5', 'Буст сервера: 9 месяцев', '996b3e870e8a22ce519b3a50e6bdd52f'],
+        ['guild_booster_lvl6', 'Буст сервера: 12 месяцев', '991c9f39ee33d7537d9f408c3e53141e'],
+        ['guild_booster_lvl7', 'Буст сервера: 15 месяцев', 'cb3ae83c15e970e8f3d410bc62cb8b99'],
+        ['guild_booster_lvl8', 'Буст сервера: 18 месяцев', '7142225d31238f6387d9f09efaa02759'],
+        ['guild_booster_lvl9', 'Буст сервера: 24 месяца', 'ec92202290b48d0879b7413d2dde3bab'],
+      ]],
+    ];
+    // Картинки новых значков: Discord рисует значок по адресу /badge-icons/<icon>.png,
+    // а у уровней новых значков картинки лежат в /assets/content/. Подменяем адрес картинки на лету.
+    const BADGE_IMG = new Map();
+    for (const [, list] of BADGES) for (const [, , icon, svg, png] of list) if (png || svg) BADGE_IMG.set(icon, png || svg);
+    const BADGE_RE = /\/badge-icons\/([0-9a-f]{32})\.png/;
+    function fixBadgeImg(img) {
+      try {
+        const m = BADGE_RE.exec(img.getAttribute('src') || '');
+        if (m && BADGE_IMG.has(m[1])) { img.src = BADGE_IMG.get(m[1]); img.removeAttribute('srcset'); }
+      } catch {}
+    }
+    function fixBadgeImgs(root) {
+      if (!root || !root.querySelectorAll) return;
+      if (root.tagName === 'IMG') fixBadgeImg(root);
+      root.querySelectorAll('img[src*="/badge-icons/"]').forEach(fixBadgeImg);
+    }
+    try {
+      new MutationObserver((muts) => {
+        for (const m of muts) {
+          if (m.type === 'attributes') fixBadgeImg(m.target);
+          else m.addedNodes.forEach(fixBadgeImgs);
+        }
+      }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+    } catch (e) { log('значки: наблюдатель', e); }
+
+    function toggleBadge(id, description, icon, svg) {
+      const cur = (S.me.badges || []).slice();
+      const i = cur.findIndex((b) => b.icon === icon);
+      if (i >= 0) cur.splice(i, 1); else cur.push(svg ? { id, description, icon, simple_icon_url: svg } : { id, description, icon });
+      setMe({ badges: cur.length ? cur : null });
+    }
+
+    let host = null, tab = 'deco', query = '', copyMsg = '', coll = '';
+    const PAGE = 96; let shown = PAGE; // каталог рисуется порциями: меньше памяти и нагрузки
+
+    function grid(list, isOn, pick, imgOf, nameOf, cls, clearKey) {
+      const q = query.trim().toLowerCase();
+      const all = list.filter((x) => (!coll || x.cat === coll) && (!q || ((nameOf(x) || '') + ' ' + (x.cat || '')).toLowerCase().includes(q)));
+      const items = all.slice(0, shown);
+      const none = el('div', { class: 'rc-card' + (S.me[clearKey] ? '' : ' on'), onclick: () => setMe({ [clearKey]: null }) }, el('div', { class: 'rc-none' }, '—'), el('span', {}, 'Нет'));
+      if (!items.length) return [el('div', { class: 'rc-grid' }, none), el('div', { class: 'ec-note' }, cat.loading ? 'Загружаю каталог Discord…' : cat.loaded ? 'Ничего не найдено.' : '')];
+      const card = (x) => {
+        const img = el('img', { alt: '', loading: 'lazy', decoding: 'async' });
+        const src = imgOf(x); if (src) img.src = src;
+        return el('div', { class: 'rc-card ' + (cls || '') + (isOn(x) ? ' on' : ''), title: nameOf(x), onclick: () => pick(x) }, img, el('span', {}, nameOf(x) || '—'));
+      };
+      // Раскладываем по коллекциям магазина, в том порядке, в каком они идут в магазине
+      const groups = new Map();
+      for (const x of items) { const g = x.cat || 'Другое'; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
+      const out = [el('div', { class: 'rc-grid' }, none)];
+      for (const [g, arr] of groups) {
+        out.push(el('div', { class: 'rc-group' }, el('b', {}, g), el('span', {}, String(arr.length))));
+        out.push(el('div', { class: 'rc-grid' }, arr.map(card)));
+      }
+      if (all.length > items.length) out.push(el('div', { style: 'text-align:center;margin:14px 0' }, btn('Показать ещё (' + (all.length - items.length) + ')', () => { shown += PAGE * 2; render(); }, true)));
+      return out;
+    }
+    function collSelect(list) {
+      const names = [...new Set(list.map((x) => x.cat || 'Другое'))];
+      const sel = el('select', { class: 'rc-sel' }, el('option', { value: '' }, 'Все коллекции (' + names.length + ')'), names.map((n) => el('option', { value: n }, n)));
+      sel.value = names.includes(coll) ? coll : '';
+      sel.addEventListener('change', () => { coll = sel.value; shown = PAGE; render(); });
+      return sel;
+    }
+
+    function render() {
+      try { renderProfile(); } catch (e) { log('профиль', e); }
+      if (!host || !host.isConnected) return;
+      const me = S.me;
+      const search = el('input', { class: 'ec-in', type: 'text', placeholder: 'Поиск по названию…' });
+      search.value = query;
+      search.addEventListener('input', () => {
+        query = search.value; shown = PAGE; const pos = search.selectionStart; render();
+        const s2 = host.querySelector('.rc-bar .ec-in'); if (s2) { s2.focus(); s2.setSelectionRange(pos, pos); }
+      });
+      const curList = tab === 'deco' ? cat.decos : tab === 'plate' ? cat.plates : tab === 'fx' ? cat.fx : [];
+      const bar = el('div', { class: 'rc-bar' }, search, curList.length ? collSelect(curList) : null, btn(cat.loading ? 'Загружаю…' : 'Обновить каталог', () => { cat.loaded = false; loadCatalog(); }, true));
+      const err = cat.error ? el('div', { class: 'ec-note rc-bad' }, cat.error) : null;
+
+      let body;
+      if (tab === 'deco') {
+        body = [bar, err, grid(cat.decos, (x) => me.deco && me.deco.asset === x.asset, (x) => setMe({ deco: { asset: x.asset, skuId: x.skuId } }), (x) => decoUrl(x.asset), (x) => x.name, '', 'deco')];
+      } else if (tab === 'plate') {
+        body = [bar, err, el('div', { class: 'ec-note' }, 'Табличка видна в списке участников и в списке личных сообщений.'),
+          grid(cat.plates, (x) => me.plate && me.plate.asset === x.asset, (x) => setMe({ plate: { asset: x.asset, skuId: x.skuId, label: x.label, palette: x.palette } }), (x) => plateUrl(x.asset), (x) => x.name || x.label, 'rc-plate', 'plate')];
+      } else if (tab === 'fx') {
+        body = [bar, err, el('div', { class: 'ec-note' }, 'Эффект рисует сам Discord. Если он не появился в профиле, открой один раз эффекты профиля в Магазине, чтобы Discord их подгрузил.'),
+          grid(cat.fx, (x) => me.fx && me.fx.id === x.id, (x) => setMe({ fx: { id: x.id, skuId: x.skuId } }), (x) => (/^https:\/\/cdn\.discordapp\.com\//.test(x.thumb) ? x.thumb : ''), (x) => x.name, '', 'fx')];
+      } else if (tab === 'copy') {
+        const inp = el('input', { class: 'ec-in', type: 'text', placeholder: 'ID пользователя' });
+        const parts = ['badges', 'nameStyle', 'deco', 'plate', 'fx'];
+        const labels = { deco: 'Украшение', plate: 'Табличку', fx: 'Эффект', badges: 'Значки', nameStyle: 'Стиль ника' };
+        const take = (which) => {
+          const got = copyFrom(inp.value.trim());
+          if (typeof got === 'string') { copyMsg = got; render(); return; }
+          const patch = {};
+          for (const k of which) if (got[k]) patch[k] = got[k];
+          copyMsg = Object.keys(patch).length ? 'Скопировано: ' + Object.keys(patch).map((k) => labels[k]).join(', ') : 'У этого пользователя нечего копировать, или его профиль ещё не открывали.';
+          setMe(patch);
+        };
+        const have = new Set((me.badges || []).map((b) => b.icon));
+        const badgeGroups = BADGES.map(([g, list]) => [
+          el('div', { class: 'rc-group' }, el('b', {}, g), el('span', {}, String(list.length))),
+          el('div', { class: 'rc-grid rc-bgrid' }, list.map(([id, d, icon, svg, png]) => el('div', { class: 'rc-card rc-badge' + (have.has(icon) ? ' on' : ''), title: d, onclick: () => toggleBadge(id, d, icon, svg) },
+            el('img', { alt: '', src: png || svg || badgeUrl(icon) }), el('span', {}, d)))),
+        ]);
+        body = [
+          el('div', { class: 'ec-note' }, 'Нажми на значок, чтобы добавить его в профиль, нажми ещё раз, чтобы убрать. Можно выбрать сколько угодно, порядок как ты нажимал.'),
+          btn('Убрать все значки', () => setMe({ badges: null }), true),
+          badgeGroups,
+          el('div', { class: 'ec-sec' }, 'Скопировать у другого пользователя'),
+          el('div', { class: 'ec-note' }, 'Стиль ника и редкие значки можно скопировать у любого пользователя. Сначала открой его профиль, затем вставь ID.'),
+          inp,
+          el('div', {}, btn('Скопировать всё', () => take(parts)), ...parts.map((k) => btn(labels[k], () => take([k]), true))),
+          copyMsg ? el('div', { class: 'ec-note' }, copyMsg) : null,
+          el('div', { class: 'ec-sec' }, 'Сейчас у тебя'),
+          el('div', { class: 'ec-note rc-badges' }, me.badges ? me.badges.map((b) => el('img', { src: b.simple_icon_url || badgeUrl(b.icon), title: b.description })) : 'Значков нет', me.nameStyle ? ' · стиль ника задан' : ''),
+          btn('Убрать значки', () => setMe({ badges: null }), true),
+          btn('Убрать стиль ника', () => setMe({ nameStyle: null }), true),
+        ];
+      } else {
+        body = [
+          row('Вернуть всё как в Discord', 'Временно убирает всё, что меняет мод: косметику, значки, имя, юзернейм и «Обо мне». Выключи — и всё вернётся как было.',
+            toggle(!S.enabled, () => { S.enabled = !S.enabled; persist(); refresh(); pushSoon(); render(); })),
+          row('Показывать косметику других', 'Косметику видно у всех, кто пользуется CrystalDiscord, даже если вы не друзья. Выключи, чтобы видеть только свою.',
+            toggle(S.showOthers, () => { S.showOthers = !S.showOthers; persist(); refresh(); render(); })),
+        ];
+      }
+
+      const chip = (on, t) => el('span', { class: 'rc-chip' + (on ? ' on' : '') }, (on ? '✓ ' : '') + t);
+      const tabs = [['deco', 'Украшение аватара'], ['plate', 'Табличка имени'], ['fx', 'Эффект профиля'], ['copy', 'Значки и ник'], ['sync', 'Прочее']];
+      host.replaceChildren(...[
+        !ready ? el('div', { class: 'ec-note rc-bad' }, bootError || 'Discord ещё загружается…') : null,
+        row('Косметика включена', 'Выключи, чтобы вернуть свой обычный профиль.', toggle(S.enabled, () => { S.enabled = !S.enabled; persist(); refresh(); pushSoon(); render(); })),
+        el('div', { class: 'rc-cur' }, chip(me.deco, 'Украшение'), chip(me.plate, 'Табличка'), chip(me.fx, 'Эффект'), chip(me.badges, 'Значки'), chip(me.nameStyle, 'Стиль ника')),
+        btn('Снять всё', () => setMe({ deco: null, plate: null, fx: null, badges: null, nameStyle: null }), true),
+        el('div', { class: 'rc-tabs' }, tabs.map(([id, t]) => el('div', { class: 'rc-tab' + (tab === id ? ' on' : ''), onclick: () => { tab = id; query = ''; coll = ''; shown = PAGE; render(); } }, t))),
+        el('div', {}, body)].filter(Boolean));
+    }
+
+    // Активность «Играет в CrystalDiscord»: передаём Discord локальную активность, как это делают игры и CustomRPC
+    let rpcWanted = null, rpcStart = Date.now();
+    let isVip = false; // приходит с сервера мода; выключить активность могут только VIP
+    function applyRpc() {
+      if (!ready || rpcWanted === null) return;
+      const d = UserStore && UserStore._dispatcher;
+      if (!d || typeof d.dispatch !== 'function') { log('активность: нет диспетчера Discord'); return; }
+      const on = rpcWanted || !isVip; // не-VIP: активность всегда включена
+      const activity = on ? {
+        application_id: '0', name: 'CrystalDiscord', type: 0, flags: 1,
+        details: 'Мод для Discord', state: 'Версия ' + (CD.version || ''),
+        timestamps: { start: rpcStart },
+      } : null;
+      try { d.dispatch({ type: 'LOCAL_ACTIVITY_UPDATE', socketId: 'CrystalDiscord', activity }); log('активность', on ? 'включена' : 'выключена'); }
+      catch (e) { log('активность: ошибка', e); }
+    }
+
+    // ---------- Вкладка «Профиль»: предпросмотр и настройки ----------
+    let pfHost = null;
+    const PF_CSS = `
+.pf-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin:4px 0 18px}
+@media (max-width:720px){.pf-wrap{grid-template-columns:1fr}}
+.pf-card{position:relative;width:100%;border-radius:8px;overflow:hidden;background:#232428;box-shadow:0 4px 14px #0008;font-family:"gg sans","Noto Sans",system-ui,sans-serif}
+.pf-card.theme{padding:4px;background:linear-gradient(var(--pf-a),var(--pf-b))}
+.pf-card.theme .pf-in{border-radius:6px;background:linear-gradient(#0009,#0009),linear-gradient(var(--pf-a),var(--pf-b))}
+.pf-in{position:relative;overflow:hidden}
+.pf-banner{aspect-ratio:300/105;background:#5865f2 center/cover no-repeat}
+.pf-card.theme .pf-banner{border-radius:4px 4px 0 0}
+.pf-head{display:flex;align-items:flex-start;padding:0 12px 0 16px}
+.pf-av{position:relative;flex:none;width:80px;height:80px;margin-top:-44px;z-index:2}
+.pf-av .ring{width:92px;height:92px;margin:-6px;border-radius:50%;background:#232428;display:grid;place-items:center}
+.pf-card.theme .pf-av .ring{background:var(--pf-a)}
+.pf-av img.a{width:80px;height:80px;border-radius:50%;object-fit:cover;background:#1e1f22;display:block}
+.pf-av img.d{position:absolute;left:-8px;top:-8px;width:96px;height:96px;pointer-events:none;z-index:3}
+.pf-av .st{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;border-radius:50%;background:#23a55a;border:5px solid #232428;z-index:4}
+.pf-card.theme .pf-av .st{border-color:var(--pf-a)}
+.pf-badges{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:2px;margin:10px 0 0 auto;padding:3px;border-radius:8px;background:#111214;min-height:22px;max-width:calc(100% - 96px)}
+.pf-badges img{width:22px;height:22px;display:block}
+.pf-body{position:relative;margin:8px 12px 12px;padding:12px;border-radius:8px;background:#111214}
+.pf-card.theme .pf-body{background:#0008}
+.pf-name{font-weight:700;font-size:20px;line-height:24px;color:#f2f3f5;word-break:break-word}
+.pf-user{font-size:14px;color:#dbdee1;margin-top:2px}
+.pf-hr{height:1px;background:#ffffff14;margin:12px 0}
+.pf-h{font-weight:700;font-size:12px;letter-spacing:.02em;text-transform:uppercase;color:#f2f3f5;margin-bottom:6px}
+.pf-bio{font-size:14px;line-height:18px;color:#dbdee1;white-space:pre-wrap;word-break:break-word}
+.pf-act{display:flex;gap:10px;align-items:center}
+.pf-act i{width:60px;height:60px;border-radius:8px;flex:none;background:linear-gradient(135deg,#ff4d7d,#c8102e)}
+.pf-act b{display:block;font-weight:600;font-size:14px;color:#f2f3f5}.pf-act span{display:block;font-size:12.5px;color:#b5bac1;line-height:16px}
+.pf-fx{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.pf-fx img{position:absolute;max-width:none}
+.pf-side{min-width:0}
+.pf-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;height:44px;padding:6px 8px;border-radius:6px;background:#2b2d31 center/cover no-repeat;margin:6px 0 14px}
+.pf-row img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.pf-row span{font-weight:600;font-size:15px;color:#f2f3f5;text-shadow:0 1px 3px #000}
+.pf-form label{display:block;font:700 12px system-ui;color:#c9c9d6;margin:12px 0 4px}
+.pf-form .ec-in{margin:0}
+.pf-form textarea.ec-in{min-height:90px;resize:vertical;font:13px/1.4 system-ui}
+.pf-hint{font:12px system-ui;color:#8c8ca3;margin-top:4px}
+.pf-count{float:right;font-weight:500;color:#8c8ca3}
+`;
+    if (CD.addStyle) CD.addStyle('real-cosmetics-profile', PF_CSS);
+
+    function avatarUrl(u) {
+      if (u && u.avatar) return CDN + '/avatars/' + u.id + '/' + u.avatar + (String(u.avatar).startsWith('a_') ? '.gif' : '.png') + '?size=160';
+      let n = 0; try { n = Number((BigInt(u.id) >> 22n) % 6n); } catch {}
+      return CDN + '/embed/avatars/' + n + '.png';
+    }
+    const hexOf = (n) => (Number.isInteger(n) ? '#' + n.toString(16).padStart(6, '0') : null);
+    const safeCdn = (u) => (typeof u === 'string' && /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(u) ? u : '');
+
+    // Эффект профиля: те же анимированные слои, из которых его собирает Discord
+    function effectLayer(id) {
+      const f = cat.fx.find((x) => x.id === id);
+      if (!f) return null;
+      const box = el('div', { class: 'pf-fx' });
+      const layers = (f.layers || []).filter((l) => l && safeCdn(l.src));
+      if (layers.length) {
+        // слои рассчитаны на свою ширину холста: масштабируем под ширину карточки
+        const W = Math.max(...layers.map((l) => (l.position && l.position.x || 0) + (l.width || 0)), 1);
+        box.dataset.w = String(W);
+        for (const l of layers.sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0))) {
+          const im = el('img', { alt: '', src: safeCdn(l.src), decoding: 'async' });
+          im.dataset.g = JSON.stringify([(l.position && l.position.x) || 0, (l.position && l.position.y) || 0, l.width || 0, l.height || 0]);
+          box.append(im);
+        }
+      } else if (safeCdn(f.still)) {
+        const im = el('img', { alt: '', src: safeCdn(f.still) }); im.style.cssText = 'left:0;top:0;width:100%;height:100%;object-fit:cover'; box.append(im);
+      } else return null;
+      return box;
+    }
+
+    function renderProfile() {
+      if (!pfHost || !pfHost.isConnected) return;
+      const me = S.me;
+      const u = ready && UserStore ? UserStore.getCurrentUser() : null; // уже с подменой мода
+      const prof = u && ProfileStore ? ProfileStore.getUserProfile(u.id) : null;
+      if (!u) { pfHost.replaceChildren(el('div', { class: 'ec-note' }, bootError || 'Discord ещё загружается…')); return; }
+      const display = (S.enabled && me.nick) || u.globalName || u.username;
+      const badges = prof && Array.isArray(prof.badges) ? prof.badges : me.badges || [];
+
+      // баннер и цвета темы профиля — как в настоящем профиле
+      const bannerHash = (prof && prof.banner) || u.banner;
+      const theme = prof && Array.isArray(prof.themeColors) && prof.themeColors.length >= 2 ? prof.themeColors.map(hexOf) : null;
+      const banner = el('div', { class: 'pf-banner' });
+      if (bannerHash) banner.style.backgroundImage = 'url("' + CDN + '/banners/' + u.id + '/' + bannerHash + (String(bannerHash).startsWith('a_') ? '.gif' : '.png') + '?size=600")';
+      else banner.style.backgroundColor = (theme && theme[0]) || hexOf(prof && prof.accentColor) || hexOf(u.accentColor) || '#5865f2';
+
+      const inner = el('div', { class: 'pf-in' },
+        banner,
+        el('div', { class: 'pf-head' },
+          el('div', { class: 'pf-av' },
+            el('div', { class: 'ring' }, el('img', { class: 'a', src: avatarUrl(u), alt: '' })),
+            S.enabled && me.deco ? el('img', { class: 'd', src: decoUrl(me.deco.asset), alt: '' }) : null,
+            el('div', { class: 'st' })),
+          badges.length ? el('div', { class: 'pf-badges' }, badges.map((b) => el('img', { src: BADGE_IMG.get(b.icon) || b.simple_icon_url || badgeUrl(b.icon), title: b.description || '' }))) : null),
+        el('div', { class: 'pf-body' },
+          el('div', { class: 'pf-name' }, display),
+          el('div', { class: 'pf-user' }, u.username),
+          (rpcWanted || !isVip) ? [el('div', { class: 'pf-hr' }), el('div', { class: 'pf-h' }, 'Играет'),
+            el('div', { class: 'pf-act' }, el('i', {}), el('div', {}, el('b', {}, 'CrystalDiscord'), el('span', {}, 'Мод для Discord'), el('span', {}, 'Версия ' + (CD.version || ''))))] : null,
+          (prof && prof.bio) ? [el('div', { class: 'pf-hr' }), el('div', { class: 'pf-h' }, 'Обо мне'), el('div', { class: 'pf-bio' }, prof.bio)] : null),
+        S.enabled && me.fx ? effectLayer(me.fx.id) : null);
+      const card = el('div', { class: 'pf-card' + (theme ? ' theme' : '') }, inner);
+      if (theme) { card.style.setProperty('--pf-a', theme[0]); card.style.setProperty('--pf-b', theme[1]); }
+
+      // табличка имени — как она выглядит в списке участников
+      const row = el('div', { class: 'pf-row' }, el('img', { src: avatarUrl(u), alt: '' }), el('span', {}, display));
+      if (S.enabled && me.plate) row.style.backgroundImage = 'url("' + plateUrl(me.plate.asset) + '")';
+
+      // форма
+      const nick = el('input', { class: 'ec-in', type: 'text', maxlength: '32', placeholder: (s0(u, 'globalName')) || 'Как в Discord' });
+      nick.value = me.nick || '';
+      const unameIn = el('input', { class: 'ec-in', type: 'text', maxlength: '32', placeholder: s0(u, 'username') || '' });
+      unameIn.value = S.localUsername || '';
+      const bio = el('textarea', { class: 'ec-in', maxlength: '190', placeholder: 'Расскажи о себе' });
+      bio.value = me.bio || '';
+      const cnt = el('span', { class: 'pf-count' }, bio.value.length + '/190');
+      bio.addEventListener('input', () => { cnt.textContent = bio.value.length + '/190'; });
+      const saveAll = () => {
+        S.localUsername = unameIn.value.replace(/[^a-z0-9_.]/gi, '').toLowerCase().slice(0, 32);
+        persist();
+        setMe({ nick: nick.value.trim() || null, bio: bio.value.trim() ? bio.value : null });
+      };
+      const form = el('div', { class: 'pf-form' },
+        el('label', {}, 'Отображаемое имя'), nick,
+        el('div', { class: 'pf-hint' }, 'Видят все пользователи CrystalDiscord. Пусто — как в Discord.'),
+        el('label', {}, 'Юзернейм'), unameIn,
+        el('div', { class: 'pf-hint' }, 'Меняется только у тебя на экране. У других остаётся настоящий, чтобы никто не мог выдать себя за другого.'),
+        el('label', {}, 'Обо мне ', cnt), bio,
+        el('div', { class: 'pf-hint' }, 'Видят все пользователи CrystalDiscord. Пусто — как в Discord.'),
+        el('div', { style: 'margin-top:12px' },
+          btn('Сохранить', saveAll),
+          btn('Вернуть как в Discord', () => { S.localUsername = ''; persist(); setMe({ nick: null, bio: null }); }, true)));
+      pfHost.replaceChildren(
+        el('div', { class: 'pf-wrap' }, card,
+          el('div', { class: 'pf-side' }, el('div', { class: 'ec-sec' }, 'Табличка в списке участников'), row, form)));
+      // эффект масштабируем под настоящую ширину карточки (слои Discord рассчитаны на свой размер холста)
+      requestAnimationFrame(() => {
+        const fx = card.querySelector('.pf-fx[data-w]');
+        if (!fx) return;
+        const k = card.clientWidth / Number(fx.dataset.w || 1);
+        fx.querySelectorAll('img[data-g]').forEach((im) => {
+          const [x, y, w, h] = JSON.parse(im.dataset.g);
+          im.style.left = x * k + 'px'; im.style.top = y * k + 'px';
+          if (w) im.style.width = w * k + 'px';
+          if (h) im.style.height = h * k + 'px';
+        });
+      });
+    }
+    // настоящее значение поля (без подмены мода)
+    function s0(u, k) { const s = ORIG.get(u); return s && s.vals[k] ? s.vals[k].v : u[k]; }
+
+    window.__crystalRC = {
+      mountProfile(id) { pfHost = document.getElementById(id); renderProfile(); },
+      setRpc(on) { rpcWanted = !!on; applyRpc(); },
+      isVip() { return isVip; },
+      mount(id) {
+        host = document.getElementById(id);
+        if (!cat.loaded && !cat.loading) loadCatalog();
+        render();
+      },
+    };
+
+    // Запуск: ждём, пока Discord загрузит свои модули и аккаунт
+    let tries = 0;
+    (function boot() {
+      try {
+        UserStore = UserStore || findStore('UserStore');
+        const cur = UserStore && raw(UserStore, 'getCurrentUser').call(UserStore);
+        if (!cur) {
+          if (++tries < 90) { setTimeout(boot, 2000); return; }
+          bootError = 'Не нашёл модули Discord: косметика не работает в этой версии Discord.';
+          log(bootError, 'загрузчиков', runtimes().length, (window.__crystalWreqs || []).map((r) => Object.keys(r.m || {}).length + '/' + Object.keys(r.c || {}).length).join(','));
+          render(); return;
+        }
+        meId = cur.id;
+        ProfileStore = findStore('UserProfileStore');
+        MessageStore = findStore('MessageStore');
+        wrap(UserStore, 'getUser', (r) => patchUser(r));
+        wrap(UserStore, 'getCurrentUser', (r) => patchUser(r));
+        if (ProfileStore) wrap(ProfileStore, 'getUserProfile', (r, a) => patchProfile(r, a[0]));
+        if (MessageStore) wrap(MessageStore, 'getMessages', (r) => { try { r && typeof r.forEach === 'function' && r.forEach((m) => m && m.author && patchUser(m.author)); } catch {} return r; });
+        ready = true;
+        refresh(); render();
+        applyRpc();
+        log('готово: загрузчиков', runtimes().length, 'профиль', !!ProfileStore, 'сообщения', !!MessageStore, 'запросы', !!findRest());
+        pull(); pushSoon();
+        setInterval(pull, 120000);
+        setTimeout(() => { if (!cat.loaded && !cat.loading) loadCatalog(); }, 3000); // каталог загружается сразу при запуске Discord
+      } catch (e) { bootError = 'Ошибка запуска косметики: ' + ((e && e.message) || e); log(e); render(); }
+    })();
+  }
+
+  let isVip = false;
+  function refreshVip() {
+    try {
+      webFrame.executeJavaScript('window.__crystalRC?window.__crystalRC.isVip():false').then((v) => {
+        if (isVip !== !!v) { isVip = !!v; render(); }
+      }).catch(() => {});
+    } catch {}
+  }
+  setInterval(refreshVip, 30000);
+  setTimeout(refreshVip, 8000);
+
+  function setRpc(on) {
+    try { webFrame.executeJavaScript('window.__crystalRC&&window.__crystalRC.setRpc(' + (on ? 'true' : 'false') + ')').catch(() => {}); } catch {}
+  }
+
+  function tabCosmetics() {
+    const id = 'ec-rc-host';
+    const host = h('div', { id });
+    setTimeout(() => { try { webFrame.executeJavaScript('window.__crystalRC&&window.__crystalRC.mount(' + JSON.stringify(id) + ')').catch(() => {}); } catch {} }, 0);
+    return [
+      h('h2', {}, labelOf('cosmetics')),
+      h('p', { class: 'ec-sub' }, 'Настоящая косметика из магазина Discord: украшения аватара, таблички имени, эффекты профиля, значки и стиль ника. Видна тебе и друзьям с CrystalDiscord.'),
+      host,
+      h('div', { class: 'ec-note' }, 'Это визуальная подмена: на аккаунте ничего не покупается и не меняется. Каталог загружается обычным запросом твоего Discord к магазину, только на чтение.'),
+    ];
+  }
+
+  // ---------- Кристалл в верхней панели (по умолчанию виден везде; cfg.gemAlways=false вернёт показ только на главной) ----------
+  function isHome() {
+    // Главная / друзья: /channels/@me без id личного чата; также магазин и библиотека не показываем
+    return /^\/channels\/@me\/?$/.test(location.pathname);
+  }
+
+  function mountGem() {
+    const gem = h('div', { id: 'ec-gem', title: 'CrystalDiscord' }, h('img', { src: CRYSTAL_IMG, alt: 'CrystalDiscord' }));
+    gem.addEventListener('click', (e) => { e.stopPropagation(); toggleOverlay(); });
+    document.body.append(gem);
+    let last = null;
+    const tick = () => {
+      const show = (cfg.gemAlways !== false || isHome()) && !!document.querySelector('[class*="sidebar"]');
+      if (show !== last) { gem.classList.toggle('show', show); last = show; }
+    };
+    tick();
+    setInterval(tick, 1000); // Discord меняет адрес без перезагрузки страницы, поэтому проверяем по таймеру (раз в секунду хватает)
+  }
+
+  function mountUI() {
+    setStyle('ui', PANEL_CSS);
+    sideEl = h('div', { class: 'ec-side' });
+    mainEl = h('div', { class: 'ec-main' });
+    rootEl = h('div', { id: 'ec-root' }, h('div', { class: 'ec-win' }, sideEl, mainEl));
+    watchLang(rootEl);
+    rootEl.addEventListener('mousedown', (e) => { if (e.target === rootEl) rootEl.classList.remove('open'); });
+    const open = toggleOverlay;
+    document.body.append(rootEl);
+    document.addEventListener('click', onViewClick, true);
+    document.addEventListener('click', onToolClick, true);
+    mountGem();
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.code === 'KeyE') { e.preventDefault(); open(); }
+      else if (e.key === 'Escape') { rootEl.classList.remove('open'); closeLightbox(); }
+    }, true);
+  }
+
+  // ---------- Старт ----------
+  const whenDom = (fn) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn());
+
+  const L = (m) => { try { ipcRenderer.send('crystaldiscord:log', m); } catch {} };
+  const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + ms + 'ms')), ms))]);
+  window.addEventListener('unhandledrejection', (e) => L('unhandled rejection: ' + (e.reason && e.reason.stack || e.reason)));
+
+  (async function init() {
+    L('init: start, readyState=' + document.readyState);
+    try { cfg = merge(DEFAULTS, (await withTimeout(ipcRenderer.invoke('crystaldiscord:get-config'), 3000)) || {}); L('init: config loaded'); }
+    catch (e) { L('init: config failed: ' + (e && e.message)); }
+    if (cfg.cos) { delete cfg.cos; save(); } // старая самодельная косметика больше не используется
+    await loadThemes();
+    setTimeout(() => { repairCatalogThemes().catch(() => {}); }, 8000);
+    try { applyStyles(); } catch (e) { L('init: applyStyles failed: ' + (e && e.stack)); }
+    whenDom(async () => {
+      L('dom ready, body=' + !!document.body);
+      try { applyStyles(); } catch (e) { L('dom applyStyles failed: ' + (e && e.message)); }
+      try { webFrame.executeJavaScript('(' + realCosMain.toString() + ')()').then(() => setRpc(cfg.rpc !== false)).catch((e) => L('cosmetics inject failed: ' + (e && e.message))); } catch (e) { L('cosmetics inject failed: ' + (e && e.message)); }
+      setTimeout(refreshDeep, 3500); setTimeout(refreshDeep, 9000); setTimeout(refreshDeep, 20000);
+      try { mountUI(); L('mountUI ok'); } catch (e) { L('mountUI FAILED: ' + (e && e.stack || e)); return; }
+      try { startSettingsWatcher(); L('settings watcher ok'); } catch (e) { L('settings watcher FAILED: ' + (e && e.stack || e)); }
+      try { plugins = (await withTimeout(ipcRenderer.invoke('crystaldiscord:get-plugins'), 3000)).map(parsePlugin); } catch (e) { L('plugins failed: ' + (e && e.message)); }
+      for (const p of plugins) if (!cfg.safeMode && cfg.plugins[p.file]) runPlugin(p);
+      if (cfg.autoCheck && cfg.updateUrl) checkUpdate().then(() => render()).catch(() => {});
+      setTimeout(() => {
+        const g = document.getElementById('ec-gem');
+        const r = g && g.getBoundingClientRect();
+        L('state: path=' + location.pathname + ' gem=' + !!g + ' shown=' + (g && g.classList.contains('show')) +
+          ' rect=' + (r ? [r.x, r.y, r.width, r.height].map(Math.round).join(',') : 'none') +
+          ' sidebar=' + !!document.querySelector('[class*="sidebar"]') + ' root=' + !!document.getElementById('ec-root'));
+      }, 4000);
+    });
+  })();
+})();
