@@ -395,6 +395,19 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     s.phase = phase; s.since = now;
   };
 
+  // Умная очистка памяти: чистим не по таймеру вслепую, а только когда память снова выросла.
+  // Каждая очистка заставляет Windows потом подгружать страницы обратно, а сборка мусора нагружает процессор,
+  // поэтому частая очистка «впустую» тратит процессор. Здесь: проверка раз в минуту, очистка — только при росте на 100+ МБ,
+  // полная сборка мусора — не чаще раза в 5 минут.
+  async function ecoClean(win, s, exceptPid, force) {
+    const now = Date.now(), mem = ecoMem();
+    if (!force && s.cleanBase && mem < s.cleanBase + 100) return;
+    try { await cdp(win, 'Memory.simulatePressureNotification', { level: 'critical' }); } catch {} // Chromium сам выбрасывает кэши картинок и шрифтов
+    if (force || !s.lastGc || now - s.lastGc > 300000) { s.lastGc = now; try { await cdp(win, 'HeapProfiler.collectGarbage'); } catch {} }
+    trimMemory(exceptPid);
+    setTimeout(() => { s.cleanBase = ecoMem(); }, 5000);
+  }
+
   async function ecoRelease(win) {
     const s = ecoState(win);
     if (s.timer) { clearTimeout(s.timer); s.timer = null; }
@@ -403,6 +416,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     const was = s.phase;
     setPhase(s, 'idle'); s.since = 0;
     if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; }
+    s.cleanBase = 0;
     try { if (!win.isDestroyed() && s.bgPrev !== undefined) { win.webContents.setBackgroundThrottling(s.bgPrev); } } catch {}
     s.bgPrev = undefined;
     try { if (!win.isDestroyed()) {
@@ -434,10 +448,9 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       if (c.ultra) {
         let mainPid = 0; try { mainPid = win.webContents.getOSProcessId(); } catch {}
         try { await cdp(win, 'Page.enable'); await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: 2 }); } catch {}
-        try { await cdp(win, 'HeapProfiler.collectGarbage'); } catch {}
-        setTimeout(() => { if (s.gen === gen) trimMemory(mainPid); }, 2000);
+        setTimeout(() => { if (s.gen === gen) ecoClean(win, s, mainPid, true); }, 2000);
         if (s.trimTimer) clearInterval(s.trimTimer);
-        s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) trimMemory(mainPid); }, 45000);
+        s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, mainPid, false); }, 60000);
         ecoLog('сверхэкономия во время звонка: мягкий режим, память ' + ecoMem() + ' МБ');
       } else ecoLog('идёт звонок или трансляция, фоновый режим пропущен');
       return ecoWatchVoice(win, gen);
@@ -449,16 +462,12 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       setPhase(s, 'light');
       try { s.bgPrev = typeof win.webContents.getBackgroundThrottling === 'function' ? win.webContents.getBackgroundThrottling() : false; win.webContents.setBackgroundThrottling(true); } catch {}
       try { await cdp(win, 'Page.enable'); await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: 20 }); } catch (e) { ecoLog('отладчик недоступен: ' + (e && e.message)); }
-      try { await cdp(win, 'HeapProfiler.collectGarbage'); } catch {}
       try { win.webContents.send('crystaldiscord:clear-render-cache'); } catch {}
       try { await session.defaultSession.clearCache(); } catch {}
       ecoPrio(true, true);
-      setTimeout(() => { if (s.gen === gen) trimMemory(0); }, 2500);
+      setTimeout(() => { if (s.gen === gen) ecoClean(win, s, 0, true); }, 2500);
       if (s.trimTimer) clearInterval(s.trimTimer);
-      s.trimTimer = setInterval(() => {
-        if (s.gen !== gen || !isHidden(win)) return;
-        cdp(win, 'HeapProfiler.collectGarbage').catch(() => {}).finally(() => trimMemory(0));
-      }, 30000);
+      s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, 0, false); }, 60000);
       ecoLog('сверхэкономия: окно не рисуется, интерфейс замедлен в 20 раз, заморозка между проверками, память ' + ecoMem() + ' МБ');
       if (!s.noFreeze) ecoLoop(win, gen);
       return;
@@ -495,7 +504,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
         setPhase(s, 'voice'); ecoPrio(false);
         try { await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: c.ultra ? 2 : 1 }); } catch {} // голос и микрофон не должны тормозить
         if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; }
-        if (c.ultra) { let mp = 0; try { mp = win.webContents.getOSProcessId(); } catch {} s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) trimMemory(mp); }, 45000); }
+        if (c.ultra) { let mp = 0; try { mp = win.webContents.getOSProcessId(); } catch {} s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, mp, false); }, 60000); }
         ecoLog('начался звонок, заморозка отключена'); return ecoWatchVoice(win, gen);
       }
       try {
