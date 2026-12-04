@@ -7,7 +7,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
   try { ipcRenderer.send('crystaldiscord:log', 'preload running on ' + location.hostname); } catch {}
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.16.3';
+  const VERSION = '1.17.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -2307,7 +2307,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     const log = (...a) => console.log('[CrystalDiscord cosmetics]', ...a);
 
     const randHex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
-    const S = { enabled: true, showOthers: true, me: {}, server: '', groupKey: '', secret: '', localUsername: '' };
+    const S = { enabled: true, showOthers: true, me: {}, server: '', groupKey: '', secret: '', localUsername: '', platforms: true };
     const BUILTIN_SERVER = (() => { try { return String((CD.cosServer && CD.cosServer()) || ''); } catch { return ''; } })();
     const server = () => S.server || BUILTIN_SERVER;
     try { Object.assign(S, (CD.getData && CD.getData(NAME)) || {}); } catch (e) { log('getData', e); }
@@ -2982,6 +2982,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
             toggle(!S.enabled, () => { S.enabled = !S.enabled; persist(); refresh(); pushSoon(); render(); })),
           row('Показывать косметику других', 'Косметику видно у всех, кто пользуется CrystalDiscord, даже если вы не друзья. Выключи, чтобы видеть только свою.',
             toggle(S.showOthers, () => { S.showOthers = !S.showOthers; persist(); refresh(); render(); })),
+          row('Значки устройств', 'Рядом с ником в списке участников и в чате видно, откуда сидит человек: компьютер, телефон, браузер или консоль. Цвет значка — статус на этом устройстве. Работает для всех пользователей Discord, как PlatformIndicators в Endcord/Vencord.',
+            toggle(S.platforms !== false, () => { S.platforms = S.platforms === false; persist(); platScan(true); render(); })),
         ];
       }
 
@@ -3377,6 +3379,100 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     // настоящее значение поля (без подмены мода)
     function s0(u, k) { const o = CLONE_SRC.get(u) || u; const s = ORIG.get(o); return s && s.vals[k] ? s.vals[k].v : o[k]; }
 
+    // ---------- Значки устройств (как PlatformIndicators в Vencord/Endcord) ----------
+    // Откуда сидит пользователь, Discord хранит в PresenceStore (clientStatuses), для себя — в SessionsStore.
+    const PLAT_ICONS = {
+      desktop: ['0 0 24 24', 'M4 2.5c-1.103 0-2 .897-2 2v11c0 1.104.897 2 2 2h7v2H7v2h10v-2h-4v-2h7c1.103 0 2-.896 2-2v-11c0-1.103-.897-2-2-2H4Zm16 2v9H4v-9h16Z'],
+      web: ['0 0 24 24', 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2Zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93Zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39Z'],
+      mobile: ['0 0 1000 1500', 'M 187 0 L 813 0 C 916.277 0 1000 83.723 1000 187 L 1000 1313 C 1000 1416.277 916.277 1500 813 1500 L 187 1500 C 83.723 1500 0 1416.277 0 1313 L 0 187 C 0 83.723 83.723 0 187 0 Z M 125 1000 L 875 1000 L 875 250 L 125 250 Z M 500 1125 C 430.964 1125 375 1180.964 375 1250 C 375 1319.036 430.964 1375 500 1375 C 569.036 1375 625 1319.036 625 1250 C 625 1180.964 569.036 1125 500 1125 Z'],
+      embedded: ['0 0 50 50', 'M14.8 2.7 9 3.1V47h3.3c1.7 0 6.2.3 10 .7l6.7.6V2l-4.2.2c-2.4.1-6.9.3-10 .5zm1.8 6.4c1 1.7-1.3 3.6-2.7 2.2C12.7 10.1 13.5 8 15 8c.5 0 1.2.5 1.6 1.1zM16 33c0 6-.4 10-1 10s-1-4-1-10 .4-10 1-10 1 4 1 10zm15-8v23.3l3.8-.7c2-.3 4.7-.6 6-.6H43V3h-2.2c-1.3 0-4-.3-6-.6L31 1.7V25z'],
+    };
+    const PLAT_NAME = { desktop: 'Компьютер', web: 'Браузер', mobile: 'Телефон', embedded: 'Консоль', vr: 'VR' };
+    const ST_COLOR = { online: '#23a55a', idle: '#f0b232', dnd: '#f23f43', streaming: '#593695' };
+    const ST_NAME = { online: 'в сети', idle: 'неактивен', dnd: 'не беспокоить', streaming: 'стримит' };
+    let PresenceStore = null, SessionsStore = null;
+    if (CD.addStyle) CD.addStyle('crystal-platforms', '.cd-pi{display:inline-flex;gap:2px;align-items:center;vertical-align:middle;margin:0 4px;position:relative;top:-1px}.cd-pi svg{display:block}');
+    function platStatuses(id) {
+      try {
+        if (id === meId && SessionsStore && typeof SessionsStore.getSessions === 'function') {
+          const out = {};
+          for (const ses of Object.values(SessionsStore.getSessions() || {})) {
+            const c = ses && ses.clientInfo && ses.clientInfo.client;
+            if (c && c !== 'unknown' && (!out[c] || ses.status === 'online')) out[c] = ses.status;
+          }
+          if (Object.keys(out).length) return out;
+        }
+        if (!PresenceStore) return null;
+        if (typeof PresenceStore.getClientStatus === 'function') return PresenceStore.getClientStatus(id) || null;
+        const st = PresenceStore.getState && PresenceStore.getState();
+        return (st && st.clientStatuses && st.clientStatuses[id]) || null;
+      } catch { return null; }
+    }
+    function platEl(stat, small) {
+      const box = document.createElement('span');
+      box.className = 'cd-pi';
+      for (const [plat, status] of Object.entries(stat)) {
+        const ic = PLAT_ICONS[plat] || PLAT_ICONS.desktop, sz = small ? 15 : 18;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', ic[0]); svg.setAttribute('width', plat === 'mobile' ? sz * 0.7 : sz); svg.setAttribute('height', sz);
+        svg.setAttribute('fill', ST_COLOR[status] || '#80848e');
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t.textContent = (PLAT_NAME[plat] || plat) + ' — ' + (ST_NAME[status] || status);
+        const pth = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pth.setAttribute('d', ic[1]);
+        svg.append(t, pth); box.append(svg);
+      }
+      return box;
+    }
+    // id пользователя берём из внутренних данных React у элемента (так делают и другие моды)
+    function fiberUserId(node) {
+      try {
+        const k = Object.keys(node).find((x) => x.startsWith('__reactFiber$'));
+        let f = k && node[k];
+        for (let i = 0; f && i < 25; i++, f = f.return) {
+          const p = f.memoizedProps;
+          if (!p) continue;
+          const u = p.user || (p.message && p.message.author) || p.author;
+          if (u && typeof u.id === 'string' && /^\d{5,22}$/.test(u.id)) return u.bot ? '' : u.id;
+        }
+      } catch {}
+      return '';
+    }
+    const PLAT_TARGETS = [
+      ['[class*="member__"] [class*="nameAndDecorators"], [class*="member_"] [class*="nameAndDecorators"]', true],
+      ['h3[class*="header"] [class*="username_"]', false],
+    ];
+    function platOne(node, small) {
+      const id = fiberUserId(node); // не кешируем: Discord переиспользует строки списка для разных людей
+      const old = node.parentNode && node.parentNode.querySelector(':scope > .cd-pi');
+      const stat = S.platforms !== false && id ? platStatuses(id) : null;
+      const sig = stat ? JSON.stringify(stat) : '';
+      const key = id + '|' + sig;
+      if (node.dataset.cdpi === key && (!sig || old)) return;
+      node.dataset.cdpi = key;
+      if (old) old.remove();
+      if (sig && Object.keys(stat).length) node.after(platEl(stat, small));
+    }
+    let platPending = false;
+    function platScan(all) {
+      if (platPending && !all) return;
+      platPending = true;
+      setTimeout(() => {
+        platPending = false;
+        if (document.hidden) return;
+        for (const [sel, small] of PLAT_TARGETS) document.querySelectorAll(sel).forEach((n) => platOne(n, small));
+      }, all ? 0 : 400);
+    }
+    function platStart() {
+      PresenceStore = findStore('PresenceStore');
+      SessionsStore = findStore('SessionsStore');
+      try { PresenceStore && PresenceStore.addChangeListener && PresenceStore.addChangeListener(() => platScan(false)); } catch {}
+      try {
+        new MutationObserver((muts) => { for (const m of muts) if (m.addedNodes.length) { platScan(false); return; } })
+          .observe(document.body || document.documentElement, { childList: true, subtree: true });
+      } catch {}
+      platScan(true);
+      log('значки устройств: присутствие', !!PresenceStore, 'сессии', !!SessionsStore);
+    }
+
     window.__crystalRC = {
       mountProfile(id) { pfHost = document.getElementById(id); renderProfile(); },
       setRpc(on) { rpcWanted = !!on; applyRpc(); },
@@ -3408,6 +3504,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
         if (ProfileStore) wrap(ProfileStore, 'getUserProfile', (r, a) => patchProfile(r, a[0]));
         if (MessageStore) wrap(MessageStore, 'getMessages', (r) => { try { r && typeof r.forEach === 'function' && r.forEach((m) => m && m.author && patchUser(m.author)); } catch {} return r; });
         ready = true;
+        try { platStart(); } catch (e) { log('значки устройств', e); }
         refresh(); render();
         applyRpc();
         log('готово: загрузчиков', runtimes().length, 'профиль', !!ProfileStore, 'сообщения', !!MessageStore, 'запросы', !!findRest());
