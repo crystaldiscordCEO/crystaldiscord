@@ -51,10 +51,19 @@ nav .links a:hover{color:var(--ink)}
 .me:hover{border-color:var(--ruby)}
 @media(max-width:600px){.acct{margin-left:auto}}
 </style>
+<style>
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;font:700 13px/1 "Barlow",system-ui,sans-serif;background:var(--card);flex:0 0 auto}
+.lang button{border:0;background:none;color:var(--mute);font:inherit;padding:9px 12px;cursor:pointer;letter-spacing:.04em}
+.lang button:hover{color:var(--ink)}
+.lang button.on{background:var(--ruby);color:#fff}
+.lang button:focus-visible{outline:2px solid var(--ruby2);outline-offset:-2px}
+@media(max-width:600px){.lang button{padding:8px 10px;font-size:12px}}
+</style>
 <nav>
   <div class="wrap">
     <a class="logo" href="#top"><svg viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#e0115f"/><polygon points="14,1 26,9 14,13" fill="#ff7aa3"/><polygon points="14,13 22,29 6,29" fill="#9b0b40"/><polygon points="2,9 14,13 6,29" fill="#c40e52"/></svg>CrystalDiscord</a>
     <div class="links"><a href="#features">Возможности</a><a href="#vip">VIP</a><a href="#install">Установка</a><a href="#faq">Вопросы</a><a href="#download">Скачать</a></div>
+    <div class="lang" id="langSw" role="group" aria-label="Язык / Language"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
     <div class="acct" id="acct"><button class="btn alt" type="button" data-open="login">Войти</button><button class="btn main" type="button" data-open="signup">Регистрация</button></div>
   </div>
 </nav>
@@ -538,6 +547,89 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
     sb.auth.onAuthStateChange((_ev, session) => { user = session ? session.user : null; paint(); });
     sb.auth.getSession().then(({ data }) => { authReady = true; user = data.session ? data.session.user : null; paint(); });
   } else paint();
+}
+</script>
+<script>
+{
+  // Переключатель языка сайта RU / EN. Русский текст в разметке — исходный, английский берётся из словаря.
+  const EN = {"Возможности": "Features", "VIP": "VIP", "Установка": "Install", "Вопросы": "FAQ", "Скачать": "Download", "Войти": "Log in", "Регистрация": "Sign up", "Вход": "Log in", "Войди, чтобы открыть личный кабинет CrystalDiscord.": "Log in to open your CrystalDiscord account.", "Через Discord": "With Discord", "Через Google": "With Google", "или по почте": "or with email", "Почта": "Email", "Пароль": "Password", "Пароль ещё раз": "Repeat password", "Забыли пароль?": "Forgot password?", "Личный кабинет": "My account", "Вход через": "Signed in with", "Не привязан": "Not linked", "Аккаунт создан": "Account created", "VIP за 50 ₴ в месяц": "VIP for 50 ₴ a month", "Выключение активности, эксклюзивный значок VIP, бета-версии раньше всех и роль на Discord-сервере. VIP привязывается к твоему Discord ID.": "Turn off the activity, an exclusive VIP badge, early beta access and a role on the Discord server. VIP is linked to your Discord ID.", "Подробнее и купить": "Learn more and buy", "Привязать Discord": "Link Discord", "Выйти": "Log out", "Мод для Discord: косметика из магазина, значки, темы и экономия ресурсов": "A Discord mod: shop cosmetics, badges, themes and resource saving", "Ставишь любое украшение аватара, табличку, эффект профиля и значки. Их видят все, у кого стоит CrystalDiscord. Когда ты в игре, Discord в фоне почти не ест память.": "Put on any avatar decoration, nameplate, profile effect and badges. Everyone with CrystalDiscord sees them. While you play, Discord in the background barely uses any memory.", "Скачать для Windows": "Download for Windows", "Что умеет": "What it does", "украшений аватара": "avatar decorations", "значков": "badges", "тем в один клик": "one-click themes", "Всё, что хочется поменять в Discord, в одном меню": "Everything you want to change in Discord, in one menu", "Меню открывается кристаллом в верхней панели Discord или в его настройках. Всё переключается сразу, без перезапуска.": "Open the menu with the crystal in Discord’s top bar or from its settings. Everything switches instantly, no restart needed.", "Discord не мешает играм": "Discord stays out of your games’ way", "Сверхэкономия в фоне: когда Discord свёрнут, окно не рисуется, интерфейс замедлен, а неиспользуемая память уходит из оперативки. В звонке режим мягче, голос не трогается.": "Ultra saving in the background: when Discord is minimized, the window stops drawing, the interface slows down and unused memory leaves RAM. During calls the mode is gentler and voice is never touched.", "Открыт": "Open", "обычно": "normal", "Свёрнут": "Minimized", "меньше": "less", "Сверхэкономия": "Ultra saving", "намного меньше": "much less", "Схема для наглядности, а не замер: сколько памяти освободится, зависит от ПК и того, что открыто в Discord. Точную цифру показывает счётчик в разделе «Оптимизация».": "An illustration, not a measurement: how much memory is freed depends on your PC and what is open in Discord. The counter in the “Optimization” section shows the exact number.", "Косметика из магазина": "Shop cosmetics", "Больше 700 украшений аватара, около 300 табличек имени и больше 350 эффектов профиля из магазина Discord, разложенные по коллекциям. Каталог подгружается сам.": "Over 700 avatar decorations, about 300 nameplates and over 350 profile effects from the Discord shop, sorted into collections. The catalog loads by itself.", "Все значки": "All badges", "Больше 90 значков: старые и новые многоуровневые — «Разные игры», «Время игры», «Стриминг», «Возраст учётной записи», Nitro и бусты. Выбранный значок заменяет настоящий того же вида.": "Over 90 badges: legacy ones and the new tiered ones — “Different games”, “Play time”, “Streaming”, “Account age”, Nitro and boosts. A chosen badge replaces your real one of the same kind.", "Профиль": "Profile", "Свой аватар и баннер, в том числе анимированные GIF, своё имя и «Обо мне». Видят все пользователи мода, предпросмотр как в Discord.": "Your own avatar and banner, animated GIFs included, your own name and “About me”. All mod users see them, with a preview just like in Discord.", "Темы": "Themes", "Свои цвета для всего Discord, девять готовых тем с GitHub в один клик с превью и шрифт CrystalDiscord.": "Your own colors for all of Discord, nine ready-made GitHub themes in one click with previews, and the CrystalDiscord font.", "Плавный набор": "Smooth typing", "Курсор плавно доезжает до каждой буквы, а мягкий звук набора настраивается по громкости и виду.": "The caret glides smoothly to every letter, and a soft typing sound can be tuned in volume and style.", "Русский и английский": "Russian and English", "Всё меню мода на русском или английском, переключатель в правом верхнем углу.": "The whole mod menu in Russian or English, with a switch in the top-right corner.", "Мод бесплатный и останется бесплатным. VIP — небольшая поддержка проекта, а взамен несколько приятных бонусов.": "The mod is free and will stay free. VIP is a small way to support the project, with a few nice perks in return.", "Выключить «Играет в CrystalDiscord»": "Turn off “Playing CrystalDiscord”", "Пока мод включён, у всех в профиле видна активность «Играет в CrystalDiscord». С VIP её можно выключить одним переключателем в меню мода.": "While the mod is on, everyone’s profile shows the “Playing CrystalDiscord” activity. With VIP you can turn it off with one switch in the mod menu.", "Эксклюзивный значок VIP": "Exclusive VIP badge", "Круглый значок VIP рядом с твоим ником: в чате, в списке участников, в личных сообщениях и в профиле. Его видят все, у кого стоит CrystalDiscord.": "A round VIP badge next to your name: in chat, in the member list, in DMs and in your profile. Everyone with CrystalDiscord sees it.", "Свои значки": "Custom badges", "скоро": "soon", "Создавай собственные значки со своей картинкой и подписью и показывай их рядом с ником всем пользователям мода.": "Create your own badges with your own picture and caption and show them next to your name to every mod user.", "Ранний доступ к бета-версиям": "Early access to betas", "Пробуй новые функции CrystalDiscord раньше всех, пока они ещё в разработке, и влияй на то, какими они станут.": "Try new CrystalDiscord features before anyone else while they are still in development, and help shape them.", "Роль VIP на Discord-сервере": "VIP role on the Discord server", "Особая роль на сервере CrystalDiscord: тебя сразу видно в списке участников сервера.": "A special role on the CrystalDiscord server: you stand out in the server’s member list.", "в месяц · примерно $1.2 · 30 дней VIP": "per month · about $1.2 · 30 days of VIP", "Твой Discord ID:": "Your Discord ID:", "Копировать": "Copy", "Скопировано": "Copied", "Не вышло": "Failed", "Узнай свой Discord ID: войди на сайт через Discord или в Discord включи «Режим разработчика» и нажми правой кнопкой на себя → «Копировать ID».": "Find your Discord ID: log in to this site with Discord, or turn on “Developer Mode” in Discord, right-click yourself → “Copy User ID”.", "Нажми кнопку ниже: откроется Donatello. Выбери 50 ₴, оплати картой (Visa/Mastercard) или криптовалютой и в поле «Повідомлення» обязательно напиши свой Discord ID.": "Press the button below to open Donatello. Choose 50 ₴, pay by card (Visa/Mastercard) or crypto, and be sure to write your Discord ID in the “Повідомлення” (message) field.", "VIP включится в течение 24 часов и будет действовать 30 дней. Перезапусти Discord — значок появится сам. Чтобы продлить, просто оплати ещё раз.": "VIP turns on within 24 hours and lasts 30 days. Restart Discord and the badge appears by itself. To renew, just pay again.", "Купить VIP за 50 ₴ / месяц": "Buy VIP for 50 ₴ / month", "Оплата скоро": "Payment coming soon", "Оплата проходит на Donatello — украинском сервисе донатов. Данные карты CrystalDiscord не видит.": "Payment goes through Donatello, a Ukrainian donation service. CrystalDiscord never sees your card details.", "Кнопка оплаты появится здесь в ближайшее время.": "The payment button will appear here soon.", "Установка за минуту": "Install in a minute", "Нужен обычный Discord для Windows. Мод живёт в папке": "You need the regular Discord for Windows. The mod lives in the", ", настройки и плагины переживают обновления.": " folder, and your settings and plugins survive updates.", "Скачай установщик": "Download the installer", "Файл": "Get", "по кнопке «Скачать».": "with the “Download” button.", "Закрой Discord": "Close Discord", "Через значок в трее → «Выйти», чтобы установщик мог подключить мод.": "Use the tray icon → “Quit” so the installer can attach the mod.", "Запусти установщик": "Run the installer", "Если Windows покажет «Система Windows защитила ваш компьютер», нажми «Подробнее» → «Выполнить в любом случае». Установщик сам найдёт Discord и подключит мод.": "If Windows shows “Windows protected your PC”, click “More info” → “Run anyway”. The installer finds Discord and attaches the mod by itself.", "Открой Discord": "Open Discord", "Вверху появится кристалл, а в настройках — раздел CrystalDiscord.": "A crystal appears at the top, and a CrystalDiscord section appears in settings.", "После обновления Discord": "After a Discord update", "Если мод пропал, просто запусти установщик ещё раз.": "If the mod is gone, just run the installer again.", "Частые вопросы": "FAQ", "Это безопасно для аккаунта?": "Is it safe for my account?", "Мод меняет только то, что видно в твоём клиенте, и не трогает твой токен. Но любые модификации клиента нарушают условия использования Discord, поэтому ставь мод на свой риск.": "The mod only changes what you see in your own client and never touches your token. But any client modification breaks Discord’s Terms of Service, so install it at your own risk.", "Кто видит мою косметику?": "Who sees my cosmetics?", "Ты и все, у кого стоит CrystalDiscord, даже если вы не друзья. В обычном Discord у тебя остаётся настоящий профиль. На аккаунте ничего не покупается и не меняется.": "You and everyone with CrystalDiscord, even if you are not friends. In regular Discord your real profile stays as it is. Nothing is bought or changed on your account.", "Почему в профиле «Играет в CrystalDiscord»?": "Why does my profile say “Playing CrystalDiscord”?", "Пока мод включён, в профиле показывается эта активность. Выключить её могут пользователи с VIP.": "While the mod is on, your profile shows this activity. VIP users can turn it off.", "Как получить VIP?": "How do I get VIP?", "Оплати 50 ₴ через Donatello в разделе «VIP» и укажи в комментарии свой Discord ID. VIP включится в течение 24 часов, после этого перезапусти Discord. VIP действует 30 дней, чтобы продлить, оплати ещё раз. Роль на Discord-сервере выдаётся вместе с VIP.": "Pay 50 ₴ through Donatello in the “VIP” section and put your Discord ID in the message. VIP turns on within 24 hours, then restart Discord. VIP lasts 30 days; to renew, pay again. The Discord server role comes with VIP.", "Что мод отправляет на сервер?": "What does the mod send to the server?", "Только твой ID Discord и выбранную косметику, имя и «Обо мне», чтобы их видели другие пользователи мода. Пароль и токен мод не трогает.": "Only your Discord ID and your chosen cosmetics, name and “About me”, so other mod users can see them. The mod never touches your password or token.", "Мод пропал после обновления Discord": "The mod disappeared after a Discord update", "Это нормально: Discord пересоздаёт свои файлы при каждом обновлении. Запусти установщик ещё раз. Настройки сохранятся.": "That’s normal: Discord recreates its files on every update. Run the installer again. Your settings are kept.", "Что-то сломалось во внешнем виде": "Something looks broken", "Выключи тему или свой CSS в разделе «Темы». Если не помогло, отключи недавно включённые плагины.": "Turn off the theme or your custom CSS in the “Themes” section. If that doesn’t help, disable recently enabled plugins.", "Скачать CrystalDiscord": "Download CrystalDiscord", "Бесплатно, для Windows 10 и 11. Один файл": "Free, for Windows 10 and 11. A single file,", ". Дальше мод обновляется сам.": ". After that the mod updates itself.", "Скачать .exe": "Download .exe", "Как установить": "How to install", "CrystalDiscord — неофициальный мод. Не связан с Discord Inc.": "CrystalDiscord is an unofficial mod, not affiliated with Discord Inc.", "Discord — товарный знак Discord Inc.": "Discord is a trademark of Discord Inc.", "Закрыть": "Close", "не меньше 6 символов": "at least 6 characters", "Раздел «Косметика» в меню CrystalDiscord: украшения аватара из магазина Discord": "The “Cosmetics” section of the CrystalDiscord menu: avatar decorations from the Discord shop", "Купить VIP": "Buy VIP", "Впиши почту, и мы пришлём ссылку для нового пароля.": "Enter your email and we’ll send you a link to set a new password.", "Вхожу…": "Logging in…", "Не загрузился модуль входа. Обнови страницу.": "The login module didn’t load. Refresh the page.", "Неверная почта или пароль.": "Wrong email or password.", "Пароли не совпадают.": "Passwords don’t match.", "Пароль слишком простой: минимум 6 символов.": "Password is too weak: at least 6 characters.", "Пароль — минимум 6 символов.": "Password must be at least 6 characters.", "Пользователь": "User", "Почта не подтверждена: открой письмо и нажми ссылку.": "Email not confirmed: open the email and click the link.", "Проверь почту.": "Check your email.", "Слишком много попыток. Подожди пару минут.": "Too many attempts. Wait a couple of minutes.", "Создай аккаунт CrystalDiscord. Лучше через Discord — тогда VIP сразу привяжется к твоему аккаунту Discord.": "Create a CrystalDiscord account. Discord is best — then VIP links to your Discord account right away.", "Создать аккаунт": "Create account", "Создаю аккаунт…": "Creating account…", "Такая почта уже зарегистрирована. Войди или восстанови пароль.": "This email is already registered. Log in or reset your password.", "Этот способ входа ещё настраивается. Попробуй другой.": "This login method is still being set up. Try another one."};
+  const RX = [
+    [new RegExp("^Готово! Мы отправили письмо на (.+)\\. Открой его и нажми ссылку, чтобы подтвердить почту\\.$"), "Done! We sent an email to $1. Open it and click the link to confirm your email."],
+    [new RegExp("^Письмо со ссылкой отправлено на (.+)\\.$"), "A link was sent to $1."],
+    [new RegExp("^Открываю (.+)…$"), "Opening $1…"],
+    [new RegExp("^Ошибка: (.*)$"), "Error: $1"],
+    [new RegExp("^(\\d{1,2}) (января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря) (\\d{4})( г\\.)?$"), (m, d, mo, y) => ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"].indexOf(mo)] + " " + d + ", " + y],
+  ];
+  const PART = [["почта и пароль", "email and password"]];
+  const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+  const orig = new WeakMap(); // узел/элемент -> { ru, out } или { attr: { ru, out } }
+  let lang = 'ru';
+  try { lang = localStorage.getItem('cd-lang') || ((navigator.language || '').toLowerCase().startsWith('ru') || (navigator.language || '').toLowerCase().startsWith('uk') ? 'ru' : 'en'); } catch {}
+  if (lang !== 'en') lang = 'ru';
+  const toEn = (s) => {
+    const t = s.trim();
+    if (!t || !/[а-яё]/i.test(t)) return null;
+    let e = EN[t];
+    if (e == null) for (const [r, x] of RX) { if (r.test(t)) { e = typeof x === 'function' ? t.replace(r, x) : t.replace(r, x); break; } }
+    if (e == null) { let c = t; for (const [a, b] of PART) c = c.split(a).join(b); if (c !== t) e = c; }
+    return e == null ? null : s.replace(t, e);
+  };
+  function doText(n) {
+    let rec = orig.get(n);
+    if (!rec || n.nodeValue !== rec.out) { rec = { ru: n.nodeValue, out: n.nodeValue }; orig.set(n, rec); }
+    const next = lang === 'en' ? (toEn(rec.ru) ?? rec.ru) : rec.ru;
+    if (n.nodeValue !== next) n.nodeValue = next;
+    rec.out = next;
+  }
+  function doAttrs(el) {
+    let recs = orig.get(el); if (!recs) { recs = {}; orig.set(el, recs); }
+    for (const a of ATTRS) {
+      const v = el.getAttribute(a); if (v == null) continue;
+      let rec = recs[a];
+      if (!rec || v !== rec.out) rec = recs[a] = { ru: v, out: v };
+      const next = lang === 'en' ? (toEn(rec.ru) ?? rec.ru) : rec.ru;
+      if (v !== next) el.setAttribute(a, next);
+      rec.out = next;
+    }
+  }
+  function walk(root) {
+    if (root.nodeType === 3) { if (!root.parentElement || !root.parentElement.closest('script,style')) doText(root); return; }
+    if (root.nodeType !== 1 || root.closest('script,style')) return;
+    doAttrs(root);
+    root.querySelectorAll('[placeholder],[aria-label],[title],[alt]').forEach(doAttrs);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest('script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    let n; while ((n = w.nextNode())) doText(n);
+  }
+  const titleRu = document.title;
+  let busy = false;
+  function apply() {
+    busy = true;
+    try {
+      document.documentElement.lang = lang;
+      document.title = lang === 'en' ? 'CrystalDiscord — a Discord mod' : titleRu;
+      walk(document.body);
+      document.querySelectorAll('#langSw button').forEach((b) => { const on = b.dataset.l === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    } finally { busy = false; }
+  }
+  new MutationObserver((muts) => {
+    if (busy) return;
+    busy = true;
+    try {
+      for (const m of muts) {
+        if (m.type === 'childList') m.addedNodes.forEach(walk);
+        else if (m.type === 'characterData') doText(m.target);
+        else if (m.type === 'attributes') doAttrs(m.target);
+      }
+    } finally { busy = false; }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  document.querySelectorAll('#langSw button').forEach((b) => b.addEventListener('click', () => {
+    if (lang === b.dataset.l) return;
+    lang = b.dataset.l;
+    try { localStorage.setItem('cd-lang', lang); } catch {}
+    apply();
+  }));
+  window.__cdLang = () => lang;
+  apply();
 }
 </script>
 </body>
