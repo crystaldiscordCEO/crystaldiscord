@@ -1,12 +1,12 @@
 {
-  "version": "1.13.0",
-  "notes": "Исправлена установка тем из каталога, добавлены темы Catppuccin и Frosted Glass, автообновление мода.",
+  "version": "1.14.0",
+  "notes": "Свои аватары и баннеры (в том числе анимированные GIF) во вкладке «Профиль».",
   "files": {
     "loader.js": {
-      "sha256": "fbdbf1d4a87e28b0cdaa1d340ed10ccda0282279818be5609dfda87b7d67ad52"
+      "sha256": "53b39bfc6214dc455078318d3e370b1f1d0b0c4cf65eea5ea2b64812f6da0fc1"
     },
     "preload.js": {
-      "sha256": "6354bfa6748ea5eed4e9d670b37dc603b713e8480efbadcc41d9e49c26bd08eb"
+      "sha256": "5f101ba9388ddf6f4fe58cbd27a41d2d77fcef0781373c84ecb61e798b1bc3ce"
     }
   }
 }

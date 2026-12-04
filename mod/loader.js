@@ -181,6 +181,61 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     } catch (err) { return { ok: false, error: String((err && err.message) || err).slice(0, 200) }; }
   }));
 
+  // ---------- Свои аватары и баннеры ----------
+  // Discord не даёт странице грузить картинки с чужих сайтов, поэтому качаем их здесь, храним на диске и отдаём как data: URI.
+  // Качаем только с известных хостингов картинок. Свои файлы загружаем на catbox.moe (бесплатный хостинг без регистрации).
+  const MEDIA = path.join(DIR, 'media');
+  const MEDIA_HOSTS = /^(files\.catbox\.moe|i\.imgur\.com|cdn\.discordapp\.com|media\.discordapp\.net)$/;
+  const MEDIA_MAX = 12 * 1024 * 1024;
+  const sniff = (b) => {
+    if (b.length > 12 && b.toString('ascii', 0, 4) === 'GIF8') return 'image/gif';
+    if (b.length > 12 && b[0] === 0x89 && b.toString('ascii', 1, 4) === 'PNG') return 'image/png';
+    if (b.length > 12 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+    if (b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+    return '';
+  };
+  const mediaFile = (href) => path.join(MEDIA, require('crypto').createHash('sha1').update(href).digest('hex'));
+  ipcMain.handle('crystaldiscord:media-get', guard(async (_e, url) => {
+    let u; try { u = new URL(String(url)); } catch { return { ok: false }; }
+    if (u.protocol !== 'https:' || !MEDIA_HOSTS.test(u.hostname)) return { ok: false };
+    const fp = mediaFile(u.href);
+    try {
+      let buf;
+      if (fs.existsSync(fp)) buf = fs.readFileSync(fp);
+      else {
+        const res = await net.fetch(u.href, { signal: AbortSignal.timeout(30000) });
+        if (!res.ok) return { ok: false };
+        buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > MEDIA_MAX || !sniff(buf)) return { ok: false };
+        fs.mkdirSync(MEDIA, { recursive: true }); fs.writeFileSync(fp, buf);
+      }
+      const mime = sniff(buf);
+      return mime ? { ok: true, data: 'data:' + mime + ';base64,' + buf.toString('base64') } : { ok: false };
+    } catch { return { ok: false }; }
+  }));
+  ipcMain.handle('crystaldiscord:media-upload', guard(async (_e, bytes, kind) => {
+    try {
+      const buf = Buffer.from(bytes instanceof Uint8Array ? bytes : []);
+      const mime = sniff(buf);
+      if (!mime) return { ok: false, error: 'это не картинка (нужен PNG, JPG, WEBP или GIF)' };
+      if (buf.length > (kind === 'a' ? 8 : 10) * 1024 * 1024) return { ok: false, error: 'файл слишком большой' };
+      const ext = { 'image/gif': 'gif', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[mime];
+      const boundary = '----crystal' + require('crypto').randomBytes(12).toString('hex');
+      const part = (name, val) => Buffer.from('--' + boundary + '\r\nContent-Disposition: form-data; name="' + name + '"\r\n\r\n' + val + '\r\n');
+      const body = Buffer.concat([
+        part('reqtype', 'fileupload'),
+        Buffer.from('--' + boundary + '\r\nContent-Disposition: form-data; name="fileToUpload"; filename="crystal.' + ext + '"\r\nContent-Type: ' + mime + '\r\n\r\n'),
+        buf, Buffer.from('\r\n--' + boundary + '--\r\n'),
+      ]);
+      const res = await net.fetch('https://catbox.moe/user/api.php', { method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=' + boundary }, body, signal: AbortSignal.timeout(120000) });
+      const text = (await res.text()).trim();
+      if (!res.ok || !/^https:\/\/files\.catbox\.moe\/[a-z0-9]+\.(gif|png|jpe?g|webp)$/i.test(text)) return { ok: false, error: 'хостинг ответил: ' + (text || res.status).toString().slice(0, 120) };
+      try { fs.mkdirSync(MEDIA, { recursive: true }); fs.writeFileSync(mediaFile(text), buf); } catch {}
+      log('своя картинка загружена:', kind, Math.round(buf.length / 1024) + ' КБ', text);
+      return { ok: true, url: text };
+    } catch (err) { return { ok: false, error: String((err && err.message) || err).slice(0, 200) }; }
+  }));
+
   // ---------- Бэкапы настроек ----------
   const SNAP_RE = /^config-\d{8}-\d{6}\.json$/;
   ipcMain.handle('crystaldiscord:list-snapshots', guard(() => {
