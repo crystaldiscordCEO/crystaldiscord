@@ -101,7 +101,9 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   // Запуск: preload синхронно забирает код Vencord и настройки, чтобы успеть до загрузки Discord
   ipcMain.on('crystaldiscord:vc-boot', (e) => {
     try {
-      if (!trusted(e) || readCfg().vencordOff) { e.returnValue = null; return; }
+      // Официальная сборка Vencord временно не запускается: в 1.21–1.22 с ней Discord оставался на пустом экране.
+      // Включить для проверки можно ключом "vencordReal": true в config.json.
+      if (!trusted(e) || readCfg().vencordOff || readCfg().vencordReal !== true) { e.returnValue = null; return; }
       const js = vcRead(VC_JS);
       e.returnValue = js ? { js, settings: vcSettings() } : null;
     } catch { e.returnValue = null; }
