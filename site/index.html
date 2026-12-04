@@ -349,7 +349,9 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
   const SB_KEY = 'sb_publishable_WMVe99ulEe9f5tBDkALgbw_d9DWU-mr';
   const $ = (id) => document.getElementById(id);
   const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
-  const back = location.origin + location.pathname + '#cabinet';
+  // Возвращаемся без #: Supabase сам дописывает данные входа после # и не понимает адрес с двумя #
+  const back = location.origin + location.pathname + '?cabinet=1';
+  const wantCab = () => location.hash === '#cabinet' || new URLSearchParams(location.search).has('cabinet');
   let mode = 'login', user = null;
 
   const say = (el, t, cls) => { el.textContent = t; el.className = 'msg' + (cls ? ' ' + cls : ''); };
@@ -390,7 +392,8 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
       const b = document.createElement('button'); b.className = 'btn main'; b.type = 'button'; b.textContent = 'Регистрация'; b.onclick = () => open('signup');
       acct.append(a, b);
     }
-    const onCab = location.hash === '#cabinet';
+    const onCab = wantCab();
+    if (user && new URLSearchParams(location.search).has('cabinet')) history.replaceState(null, '', location.pathname + '#cabinet');
     $('cabinet').classList.toggle('on', !!user && onCab);
     if (onCab && !user && sb) open('login');
     if (!user) return;
