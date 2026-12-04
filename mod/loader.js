@@ -294,7 +294,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   // Лёгкий режим: замедляет страницу, чистит память, понижает приоритет процессов. Уведомления приходят сразу.
   // Заморозка: страница полностью останавливается и просыпается раз в N секунд, чтобы принять уведомления и не отключиться от сервера.
   // Во время звонка или трансляции экрана заморозка и замедление не включаются.
-  const ECO_DEFAULT = { freeze: false, mode: 'light', delay: 15, wake: 10, lowPriority: true, gc: true, throttle: 6, ultra: false };
+  const ECO_DEFAULT = { freeze: false, mode: 'light', delay: 15, wake: 10, lowPriority: true, gc: true, throttle: 6, ultra: false, voiceHard: false };
 
   // ---------- Сверхэкономия: Windows выносит неиспользуемую память Discord из оперативки ----------
   // Небольшой постоянный помощник на PowerShell вызывает системную функцию EmptyWorkingSet для процессов Discord.
@@ -401,7 +401,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   // полная сборка мусора — не чаще раза в 5 минут.
   async function ecoClean(win, s, exceptPid, force) {
     const now = Date.now(), mem = ecoMem();
-    if (!force && s.cleanBase && mem < s.cleanBase + 100) return;
+    if (!force && s.cleanBase && mem < s.cleanBase + (s.cleanStep || 100)) return;
     try { await cdp(win, 'Memory.simulatePressureNotification', { level: 'critical' }); } catch {} // Chromium сам выбрасывает кэши картинок и шрифтов
     if (force || !s.lastGc || now - s.lastGc > 300000) { s.lastGc = now; try { await cdp(win, 'HeapProfiler.collectGarbage'); } catch {} }
     trimMemory(exceptPid);
@@ -447,10 +447,14 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       setPhase(s, 'voice');
       if (c.ultra) {
         let mainPid = 0; try { mainPid = win.webContents.getOSProcessId(); } catch {}
-        try { await cdp(win, 'Page.enable'); await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: 2 }); } catch {}
+        // «Сильнее во время звонка»: интерфейс медленнее в 5 раз, память проверяется раз в 30 с и чистится при росте на 50 МБ.
+        // Голос и трансляция работают в своих потоках и от замедления интерфейса не зависят.
+        try { await cdp(win, 'Page.enable'); await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: c.voiceHard ? 5 : 2 }); } catch {}
+        if (c.voiceHard) { ecoPrio(true); try { win.webContents.send('crystaldiscord:clear-render-cache'); } catch {} }
+        s.cleanStep = c.voiceHard ? 50 : 100;
         setTimeout(() => { if (s.gen === gen) ecoClean(win, s, mainPid, true); }, 2000);
         if (s.trimTimer) clearInterval(s.trimTimer);
-        s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, mainPid, false); }, 60000);
+        s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, mainPid, false); }, c.voiceHard ? 30000 : 60000);
         ecoLog('сверхэкономия во время звонка: мягкий режим, память ' + ecoMem() + ' МБ');
       } else ecoLog('идёт звонок или трансляция, фоновый режим пропущен');
       return ecoWatchVoice(win, gen);
@@ -468,6 +472,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       setTimeout(() => { if (s.gen === gen) ecoClean(win, s, 0, true); }, 2500);
       if (s.trimTimer) clearInterval(s.trimTimer);
       s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, 0, false); }, 60000);
+      s.cleanStep = 50;
       ecoLog('сверхэкономия: окно не рисуется, интерфейс замедлен в 20 раз, заморозка между проверками, память ' + ecoMem() + ' МБ');
       if (!s.noFreeze) ecoLoop(win, gen);
       return;
@@ -502,7 +507,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       if (s.gen !== gen || !isHidden(win)) return;
       if (await ecoInCall(win)) {
         setPhase(s, 'voice'); ecoPrio(false);
-        try { await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: c.ultra ? 2 : 1 }); } catch {} // голос и микрофон не должны тормозить
+        try { await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: c.ultra ? (c.voiceHard ? 5 : 2) : 1 }); } catch {} // голос и микрофон не должны тормозить
         if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; }
         if (c.ultra) { let mp = 0; try { mp = win.webContents.getOSProcessId(); } catch {} s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, mp, false); }, 60000); }
         ecoLog('начался звонок, заморозка отключена'); return ecoWatchVoice(win, gen);
