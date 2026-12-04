@@ -352,7 +352,7 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
   // Возвращаемся без #: Supabase сам дописывает данные входа после # и не понимает адрес с двумя #
   const back = location.origin + location.pathname + '?cabinet=1';
   const wantCab = () => location.hash === '#cabinet' || new URLSearchParams(location.search).has('cabinet');
-  let mode = 'login', user = null;
+  let mode = 'login', user = null, authReady = false;
 
   const say = (el, t, cls) => { el.textContent = t; el.className = 'msg' + (cls ? ' ' + cls : ''); };
   const ERR = [[/Invalid login credentials/i, 'Неверная почта или пароль.'], [/Email not confirmed/i, 'Почта не подтверждена: открой письмо и нажми ссылку.'], [/already registered/i, 'Такая почта уже зарегистрирована. Войди или восстанови пароль.'], [/provider is not enabled|Unsupported provider/i, 'Этот способ входа ещё настраивается. Попробуй другой.'], [/rate limit/i, 'Слишком много попыток. Подожди пару минут.'], [/Password should be/i, 'Пароль слишком простой: минимум 6 символов.']];
@@ -395,8 +395,8 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
     const onCab = wantCab();
     if (user && new URLSearchParams(location.search).has('cabinet')) history.replaceState(null, '', location.pathname + '#cabinet');
     $('cabinet').classList.toggle('on', !!user && onCab);
-    if (onCab && !user && sb) open('login');
-    if (!user) return;
+    if (!user) { if (onCab && sb && authReady) open('login'); return; }
+    close(); // вошёл — окно входа больше не нужно
     $('cabAva').replaceChildren(avaEl(user));
     $('cabName').textContent = nameOf(user);
     $('cabMail').textContent = user.email || '';
@@ -459,7 +459,7 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
 
   if (sb) {
     sb.auth.onAuthStateChange((_ev, session) => { user = session ? session.user : null; paint(); });
-    sb.auth.getSession().then(({ data }) => { user = data.session ? data.session.user : null; paint(); });
+    sb.auth.getSession().then(({ data }) => { authReady = true; user = data.session ? data.session.user : null; paint(); });
   } else paint();
 }
 </script>
