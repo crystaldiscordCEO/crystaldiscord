@@ -456,7 +456,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
   }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.22.1';
+  const VERSION = '1.22.2';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -1554,9 +1554,9 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     'Рубиново-чёрная тема для всего Discord': 'Ruby-black theme for all of Discord',
     'Чисто чёрный фон (экономит энергию на OLED и снижает нагрузку)': 'Pure black background (saves power on OLED and lowers load)',
     'Приватность': 'Privacy', 'Утилиты': 'Utilities',
-    'Alt + клик по аватару, баннеру, иконке сервера или картинке открывает её крупно, с зумом колесом. По мотивам Vencord ViewIcons и ImageZoom.': 'Alt + click an avatar, banner, server icon or image to open it large, with wheel zoom. Inspired by Vencord ViewIcons and ImageZoom.',
-    'Тихий набор': 'Silent typing', 'Другие не видят, что ты печатаешь. По мотивам Vencord SilentTyping.': 'Others do not see that you are typing. Inspired by Vencord SilentTyping.',
-    'Без телеметрии': 'No telemetry', 'Блокирует запросы аналитики Discord (science, track). Экспериментально. По мотивам Vencord NoTrack.': 'Blocks Discord analytics requests (science, track). Experimental. Inspired by Vencord NoTrack.',
+    'Alt + клик по аватару, баннеру, иконке сервера или картинке открывает её крупно, с зумом колесом. По мотивам ViewIcons и ImageZoom.': 'Alt + click an avatar, banner, server icon or image to open it large, with wheel zoom. Inspired by ViewIcons and ImageZoom.',
+    'Тихий набор': 'Silent typing', 'Другие не видят, что ты печатаешь. По мотивам SilentTyping.': 'Others do not see that you are typing. Inspired by SilentTyping.',
+    'Без телеметрии': 'No telemetry', 'Блокирует запросы аналитики Discord (science, track). Экспериментально. По мотивам NoTrack.': 'Blocks Discord analytics requests (science, track). Experimental. Inspired by NoTrack.',
     'Скрыть недоступные эмодзи': 'Hide unavailable emojis', 'Убирает из выбора эмодзи те, которыми нельзя пользоваться. Экспериментально. По мотивам BetterDiscord HideDisabledEmojis.': 'Removes emojis you cannot use from the picker. Experimental. Inspired by BetterDiscord HideDisabledEmojis.',
     'Новые плагины, тонкий скроллбар': 'New plugins, thin scrollbar', 'ViewIcons + ImageZoom, Тихий набор, Без телеметрии, Скрыть недоступные эмодзи. Скроллбар в цвет темы.': 'ViewIcons + ImageZoom, Silent typing, No telemetry, Hide unavailable emojis. Scrollbar in the theme color.',
     "Режим стримера": "Streamer mode", "Размывает сообщения, ники и аватары, при наведении показывает. Экспериментально.": "Blurs messages, names and avatars, reveals them on hover. Experimental.",
@@ -1569,7 +1569,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     "Скрыть теги серверов": "Hide server tags", "Убирает значки с тегами серверов рядом с ником. Экспериментально.": "Hides server tag badges next to names. Experimental.",
     "Скрыть метки BOT": "Hide BOT tags", "Убирает метки BOT и APP рядом с ником. Экспериментально.": "Hides BOT and APP labels next to names. Experimental.",
     "Скрыть превью ссылок": "Hide link previews", "Не показывает встроенные карточки ссылок в чате. Экспериментально.": "Hides embedded link cards in chat. Experimental.",
-    "Скрыть вложения": "Hide attachments", "Прячет картинки и файлы в сообщениях. По мотивам Vencord HideAttachments. Экспериментально.": "Hides images and files in messages. Inspired by Vencord HideAttachments. Experimental.",
+    "Скрыть вложения": "Hide attachments", "Прячет картинки и файлы в сообщениях. По мотивам HideAttachments. Экспериментально.": "Hides images and files in messages. Inspired by HideAttachments. Experimental.",
     "Время всегда видно": "Always show timestamps", "Показывает время у каждого сообщения без наведения. Экспериментально.": "Shows the time on every message without hovering. Experimental.",
     "Квадратные аватары": "Square avatars", "Скругляет аватары как плитки вместо кругов. Экспериментально.": "Makes avatars rounded tiles instead of circles. Experimental.",
     "Крупный текст чата": "Larger chat text", "Увеличивает шрифт сообщений.": "Increases the message font size.",
@@ -1583,9 +1583,9 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     "Без подсветки упоминаний": "No mention highlight", "Убирает цветной фон у сообщений с упоминанием. Экспериментально.": "Removes the colored background from messages that mention you. Experimental.",
     "Скрыть «Добавить сервер» и «Найти»": "Hide Add server and Discover", "Убирает две кнопки внизу списка серверов. Экспериментально.": "Removes the two buttons at the bottom of the server list. Experimental.",
     "Без отчётов об ошибках": "No crash reports", "Блокирует отправку отчётов об ошибках в Sentry. Экспериментально.": "Blocks error reports sent to Sentry. Experimental.",
-    "Автозамена текста": "Text replace", "Заменяет слова в отправляемых сообщениях по твоим правилам (внизу страницы). По мотивам Vencord TextReplace. Экспериментально.": "Replaces words in outgoing messages using your rules (at the bottom of the page). Inspired by Vencord TextReplace. Experimental.",
-    "Чистые ссылки": "Clean links", "Вырезает трекеры (utm, fbclid, gclid) из ссылок в отправляемых сообщениях. По мотивам Vencord ClearURLs. Экспериментально.": "Strips trackers (utm, fbclid, gclid) from links in outgoing messages. Inspired by Vencord ClearURLs. Experimental.",
-    "Ответ без пинга": "Reply without ping", "Ответы по умолчанию не упоминают автора. По мотивам Vencord NoReplyMention. Экспериментально.": "Replies do not ping the author by default. Inspired by Vencord NoReplyMention. Experimental.",
+    "Автозамена текста": "Text replace", "Заменяет слова в отправляемых сообщениях по твоим правилам (внизу страницы). По мотивам TextReplace. Экспериментально.": "Replaces words in outgoing messages using your rules (at the bottom of the page). Inspired by TextReplace. Experimental.",
+    "Чистые ссылки": "Clean links", "Вырезает трекеры (utm, fbclid, gclid) из ссылок в отправляемых сообщениях. По мотивам ClearURLs. Экспериментально.": "Strips trackers (utm, fbclid, gclid) from links in outgoing messages. Inspired by ClearURLs. Experimental.",
+    "Ответ без пинга": "Reply without ping", "Ответы по умолчанию не упоминают автора. По мотивам NoReplyMention. Экспериментально.": "Replies do not ping the author by default. Inspired by NoReplyMention. Experimental.",
     "Эмодзи ссылкой": "Emoji as link", "Alt + Shift + клик по эмодзи или стикеру в чате копирует ссылку на картинку. Вставь её в сообщение, и Discord покажет картинку (идея FakeNitro). Экспериментально.": "Alt + Shift + click an emoji or sticker in chat to copy its image link. Paste it into a message and Discord shows the image (the FakeNitro idea). Experimental.",
     "Быстрое копирование текста": "Quick copy text", "Ctrl + Alt + клик по сообщению копирует его текст. Экспериментально.": "Ctrl + Alt + click a message to copy its text. Experimental.",
     "Часы в углу": "Corner clock", "Маленькие часы в правом нижнем углу окна.": "A small clock in the bottom right corner of the window.",
@@ -1914,7 +1914,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
 
   function pluginItems() {
     const vc = VC_PLUGINS.map(([id, ru, en, dru, den]) => ({
-      key: 'v:' + id, name: tx(ru, en), desc: tx(dru, den) + ' (' + id + ')', tag: 'Vencord', pop: false,
+      key: 'v:' + id, name: tx(ru, en), desc: tx(dru, den) + ' (' + id + ')', tag: 'Оптимизация', pop: false,
       get: () => vcGet(id, 'enabled', false) === true, set: (v) => { vcSet(id, 'enabled', !!v); render(); },
     }));
     const b = MODS.map((m) => ({
@@ -2022,8 +2022,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     return [
       h('h2', {}, labelOf('plugins')),
       h('div', { class: 'ec-note', style: 'margin:0 2px 10px' + (vcRestart ? ';color:#ffb86b' : '') }, vcRestart
-        ? tx('Перезапусти Discord, чтобы изменения плагинов Vencord вступили в силу.', 'Restart Discord to apply Vencord plugin changes.')
-        : tx('Плагины Vencord включаются и выключаются после перезапуска Discord. Остальные ~300 плагинов Vencord — в настройках Discord → Vencord → Plugins.', 'Vencord plugins turn on and off after restarting Discord. The other ~300 Vencord plugins are in Discord settings → Vencord → Plugins.')),
+        ? tx('Перезапусти Discord, чтобы изменения этих плагинов вступили в силу.', 'Restart Discord to apply these plugin changes.')
+        : tx('Эти плагины включаются и выключаются после перезапуска Discord.', 'These plugins turn on and off after restarting Discord.')),
       h('div', { class: 'ec-stats' },
         h('div', { class: 'ec-stat-c g' }, h('small', {}, iconFor('power'), 'Включено'), nums.on, h('div', { class: 'ec-bar' }, bar)),
         h('div', { class: 'ec-stat-c' }, h('small', {}, iconFor('sleep'), 'Выключено'), nums.off),
@@ -2066,14 +2066,14 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     const opt = (pl, k, def, title, desc) => row(title, desc, toggle(() => get(pl, k, def), (v) => set(pl, k, v)));
     return [
       h('h2', {}, labelOf('opt')),
-      h('p', { class: 'ec-sub' }, tx('Оригинальная оптимизация из Vencord. Плагины меняют код Discord при запуске, поэтому любые изменения здесь вступают в силу после перезапуска Discord.',
-        'Original optimization from Vencord. The plugins change Discord’s code at startup, so any change here takes effect after restarting Discord.')),
+      h('p', { class: 'ec-sub' }, tx('Оптимизация Discord. Плагины меняют код Discord при запуске, поэтому любые изменения здесь вступают в силу после перезапуска Discord.',
+        'Discord optimization. The plugins change Discord’s code at startup, so any change here takes effect after restarting Discord.')),
       h('div', { class: 'ec-note' }, vcReal
         ? tx('Работает настоящий Vencord (официальная сборка). Все его плагины — в настройках Discord → Vencord → Plugins.', 'Real Vencord is running (official build). All its plugins are in Discord settings → Vencord → Plugins.')
-        : tx('Сборка Vencord ещё скачивается или недоступна — пока работает перенесённая версия этих четырёх плагинов. Перезапусти Discord через минуту.', 'The Vencord build is still downloading or unavailable — a ported version of these four plugins is running for now. Restart Discord in a minute.')),
-      ...plugin('NoTrack', 'NoTrack', tx('Отключает слежку Discord (аналитику), метрики и отчёты об ошибках Sentry. В Vencord этот плагин обязательный.', 'Disables Discord’s tracking (analytics), metrics and Sentry crash reporting. Required in Vencord.'), true),
+        : tx('Работает встроенная версия этих четырёх плагинов.', 'The built-in version of these four plugins is running.')),
+      ...plugin('NoTrack', 'NoTrack', tx('Отключает слежку Discord (аналитику), метрики и отчёты об ошибках Sentry. Этот плагин всегда включён.', 'Disables Discord’s tracking (analytics), metrics and Sentry crash reporting. Always on.'), true),
       opt('NoTrack', 'disableAnalytics', true, tx('Блокировать аналитику Discord', 'Block Discord’s tracking analytics'), tx('Перестаёт отправлять события в Discord.', 'Stops sending tracking events to Discord.')),
-      row(tx('Оставить события для значков', 'Still send badge events'), tx('События, нужные для значков «Время игры» и «Стриминг», всё равно отправляются (как в Vencord по умолчанию).', 'Events needed for the “Play time” and “Streaming” badges are still sent (Vencord default).'), h('b', {}, tx('всегда', 'always'))),
+      row(tx('Оставить события для значков', 'Still send badge events'), tx('События, нужные для значков «Время игры» и «Стриминг», всё равно отправляются.', 'Events needed for the “Play time” and “Streaming” badges are still sent.'), h('b', {}, tx('всегда', 'always'))),
       ...plugin('NoTypingAnimation', 'NoTypingAnimation', tx('Убирает анимацию точек «печатает…», которая нагружает процессор.', 'Disables the CPU-intensive typing dots animation.')),
       ...plugin('ConsoleJanitor', 'ConsoleJanitor', tx('Убирает лишние сообщения и ошибки Discord в консоли.', 'Disables annoying console messages/errors.')),
       opt('ConsoleJanitor', 'disableLoggers', false, tx('Отключить логгеры Discord', 'Disable Discord’s loggers'), tx('Глушит журналы Discord, кроме ошибок и логгеров GatewaySocket и Routing/Utils.', 'Silences Discord’s loggers except errors and the GatewaySocket and Routing/Utils loggers.')),
@@ -3460,7 +3460,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
             toggle(!S.enabled, () => { S.enabled = !S.enabled; persist(); refresh(); pushSoon(); render(); })),
           row('Показывать косметику других', 'Косметику видно у всех, кто пользуется CrystalDiscord, даже если вы не друзья. Выключи, чтобы видеть только свою.',
             toggle(S.showOthers, () => { S.showOthers = !S.showOthers; persist(); refresh(); render(); })),
-          row('Значки устройств', 'Рядом с ником в списке участников и в чате видно, откуда сидит человек: компьютер, телефон, браузер или консоль. Цвет значка — статус на этом устройстве. Работает для всех пользователей Discord, как PlatformIndicators в Endcord/Vencord.',
+          row('Значки устройств', 'Рядом с ником в списке участников и в чате видно, откуда сидит человек: компьютер, телефон, браузер или консоль. Цвет значка — статус на этом устройстве. Работает для всех пользователей Discord.',
             toggle(S.platforms !== false, () => { S.platforms = S.platforms === false; persist(); platScan(true); render(); })),
           row('Значки VIP', 'Круглые значки VIP рядом с никами: в чате, списке участников, личных сообщениях, панели внизу слева и профиле. Выключи, чтобы не видеть их.',
             toggle(S.vipBadges !== false, () => setBadges(S.vipBadges === false))),
