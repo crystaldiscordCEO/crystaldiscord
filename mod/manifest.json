@@ -1,12 +1,12 @@
 {
-  "version": "1.15.0",
-  "notes": "Стиль ника как в Nitro: шрифт, эффект и цвет во вкладке «Профиль».",
+  "version": "1.15.1",
+  "notes": "Предпросмотр ника и новая палитра цветов.",
   "files": {
     "loader.js": {
       "sha256": "53b39bfc6214dc455078318d3e370b1f1d0b0c4cf65eea5ea2b64812f6da0fc1"
     },
     "preload.js": {
-      "sha256": "87e2c9260a03e535b904e133610c718ee4d1794fef624536feac537dffddd93e"
+      "sha256": "bf8cd88edf3f64f08411cad0cf7226c549ae98be51ec4610beb487b1db139d32"
     }
   }
 }
