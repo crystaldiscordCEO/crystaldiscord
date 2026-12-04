@@ -80,6 +80,7 @@ nav .links a:hover{color:var(--ink)}
 .oauth{display:grid;gap:8px}
 .oauth button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
 .oauth button:hover{border-color:var(--ruby)}
+.oauth button[hidden]{display:none}
 .oauth .dc{background:#5865f2;border-color:#5865f2;color:#fff}
 .oauth svg{width:22px;height:22px}
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0}
@@ -434,6 +435,11 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
   const SB_KEY = 'sb_publishable_WMVe99ulEe9f5tBDkALgbw_d9DWU-mr';
   const $ = (id) => document.getElementById(id);
   const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+  // Прячем кнопки входа через сервисы, которые в Supabase ещё не включены (иначе вход падает с ошибкой 400).
+  fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then((r) => r.ok ? r.json() : null).then((st) => {
+    const ext = st && st.external; if (!ext) return;
+    document.querySelectorAll('[data-provider]').forEach((b) => { if (ext[b.dataset.provider] === false) b.hidden = true; });
+  }).catch(() => {});
   // Возвращаемся без #: Supabase сам дописывает данные входа после # и не понимает адрес с двумя #
   const back = location.origin + location.pathname + '?cabinet=1';
   const wantCab = () => location.hash === '#cabinet' || new URLSearchParams(location.search).has('cabinet');

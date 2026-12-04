@@ -368,6 +368,24 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     if(p&&/(Voice Connected|RTC Connected|Stream|Голосовая связь|Голосовой чат|Подключено к голосовому|Трансляция)/i.test(p.innerText))return true;
     return false;}catch(e){return true}})()`;
 
+  // Идёт ли трансляция экрана/игры или камера. Если не уверены — считаем, что идёт (тогда ничего не трогаем).
+  const STREAM_JS = `(()=>{try{
+    if(window.__crystalStreaming&&window.__crystalStreaming())return true;
+    const p=document.querySelector('[class*="panels"]');
+    if(p&&/(Screen|Go Live|Streaming|Демонстрац|Трансляц)/i.test(p.innerText||''))return true;
+    return false;}catch(e){return true}})()`;
+  async function ecoStreaming(win) {
+    try { return !!(await ecoWith(win.webContents.executeJavaScript(STREAM_JS), 2500)); } catch { return true; }
+  }
+  // Во время трансляции снимаем всё: замедление, низкий приоритет, очистку памяти.
+  async function ecoStreamGuard(win, s) {
+    if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; }
+    try { await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: 1 }); } catch {}
+    try { await cdp(win, 'Page.setWebLifecycleState', { state: 'active' }); } catch {}
+    ecoPrio(false);
+    if (!s.streaming) { s.streaming = true; ecoLog('идёт трансляция или камера: экономия полностью выключена, чтобы картинка передавалась'); }
+  }
+
   const isMainWin = (win) => {
     try { return !win.isDestroyed() && /discord(app)?\.com\/(app|channels|login|activity)/.test(win.webContents.getURL()); } catch { return false; }
   };
@@ -445,6 +463,8 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     // Звонок уже идёт: голос не трогаем. Со сверхэкономией — только мягкие меры, без влияния на микрофон
     if (await ecoInCall(win)) {
       setPhase(s, 'voice');
+      s.streaming = false;
+      if (await ecoStreaming(win)) { await ecoStreamGuard(win, s); return ecoWatchVoice(win, gen); }
       if (c.ultra) {
         let mainPid = 0; try { mainPid = win.webContents.getOSProcessId(); } catch {}
         // «Сильнее во время звонка»: интерфейс медленнее в 5 раз, память проверяется раз в 30 с и чистится при росте на 50 МБ.
@@ -491,9 +511,14 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   async function ecoWatchVoice(win, gen) {
     const s = ecoState(win);
     while (s.gen === gen && !win.isDestroyed() && isHidden(win)) {
-      await ecoSleep(8000);
+      await ecoSleep(4000);
       if (s.gen !== gen) return;
-      if (!(await ecoInCall(win))) { if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; } s.phase = 'waiting'; return ecoEnter(win); }
+      if (!(await ecoInCall(win))) { if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; } s.streaming = false; s.phase = 'waiting'; return ecoEnter(win); }
+      if (s.gen !== gen) return;
+      const live = await ecoStreaming(win);
+      if (s.gen !== gen) return;
+      if (live) await ecoStreamGuard(win, s);
+      else if (s.streaming) { s.streaming = false; s.phase = 'waiting'; ecoLog('трансляция закончилась'); return ecoEnter(win); }
     }
   }
 
@@ -506,7 +531,8 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       await ecoSleep(Math.min(2000, c.wake * 500));          // страница просыпается и принимает накопленное
       if (s.gen !== gen || !isHidden(win)) return;
       if (await ecoInCall(win)) {
-        setPhase(s, 'voice'); ecoPrio(false);
+        setPhase(s, 'voice'); ecoPrio(false); s.streaming = false;
+        if (await ecoStreaming(win)) { await ecoStreamGuard(win, s); return ecoWatchVoice(win, gen); }
         try { await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: c.ultra ? (c.voiceHard ? 5 : 2) : 1 }); } catch {} // голос и микрофон не должны тормозить
         if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; }
         if (c.ultra) { let mp = 0; try { mp = win.webContents.getOSProcessId(); } catch {} s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) ecoClean(win, s, mp, false); }, 60000); }
