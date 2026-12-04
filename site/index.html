@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrystalDiscord</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a mod's home page, confident and shiny but tidy
+   IDEA a jeweller's display case: one cut ruby crystal on velvet, the mod's menu as its label card
+   PICTURE large faceted ruby crystal cluster with light edges, beside a live-looking mock of the mod menu
+   COLOUR velvet black-plum ground, ruby #e0115f dominant accent, pale rose ink; light theme = rose paper with ruby
+   TYPE Barlow 800 for titles + Barlow 400/500 text (the mod's own font)
+   LAYOUT laptop: title and buttons left, crystal + menu card right; phone: title, picture, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#fff3f6,#0c0710);--bg2:light-dark(#ffe4ec,#150b17);--card:light-dark(#ffffff,#1c1020);--ink:light-dark(#21101a,#f7e9ef);--mute:light-dark(#6d4a5b,#b99aa9);--line:light-dark(#f2c6d4,#2e1a2f);--ruby:#e0115f;--ruby2:light-dark(#b30d4b,#ff4d7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Barlow","Bahnschrift","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+a{color:inherit}
+.band{padding:clamp(36px,5vw,80px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;font-size:16px;border:1px solid transparent}
+.btn.main{background:var(--ruby);color:#fff;box-shadow:0 8px 24px -10px #e0115f}
+.btn.main:hover{background:#c40e52}
+.btn.alt{border-color:var(--line);background:var(--card)}
+.btn.alt:hover{border-color:var(--ruby)}
+.btn:focus-visible{outline:3px solid var(--ruby2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;padding:12px max(5vw,16px);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none}
+.logo svg{width:28px;height:32px}
+nav .links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+nav .links a{text-decoration:none;color:var(--mute);font-weight:600;padding:8px 2px}
+nav .links a:hover{color:var(--ink)}
+@media(max-width:600px){nav .links{margin-left:0;gap:12px;font-size:14px}nav .links a{padding:4px 0}}
+</style>
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top"><svg viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#e0115f"/><polygon points="14,1 26,9 14,13" fill="#ff7aa3"/><polygon points="14,13 22,29 6,29" fill="#9b0b40"/><polygon points="2,9 14,13 6,29" fill="#c40e52"/></svg>CrystalDiscord</a>
+    <div class="links"><a href="#features">Возможности</a><a href="#install">Установка</a><a href="#faq">Вопросы</a><a href="#download">Скачать</a></div>
+  </div>
+</nav>
+
+<style>
+.hero{background:radial-gradient(120% 90% at 85% 30%,light-dark(#ffd0de,#3a0a22) 0%,var(--bg) 60%);padding-top:clamp(28px,4vw,56px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(44px,6.4vw,84px)}
+.hero h1 span{display:block;font-size:.42em;font-weight:600;letter-spacing:0;color:var(--mute);margin-top:14px;line-height:1.25}
+.hero p{font-size:18px;color:var(--mute);max-width:34em;margin:20px 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.facts{display:flex;gap:22px;flex-wrap:wrap;margin-top:26px;color:var(--mute);font-weight:600;font-size:15px}
+.facts b{color:var(--ink);font-size:20px;display:block}
+.stage{position:relative;min-height:440px}
+.gem{position:absolute;left:0;top:0;width:58%;height:100%}
+.shot{position:absolute;right:0;top:50%;transform:translateY(-50%);width:72%;height:auto;border-radius:14px;border:1px solid #ffffff1f;box-shadow:0 30px 60px -24px #000c;background:#0b080d}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.stage{min-height:380px;order:0}}
+@media(max-width:600px){.stage{min-height:300px}.gem{width:46%}.shot{width:84%}}
+</style>
+<header class="hero band" id="top">
+  <div class="wrap">
+    <div>
+      <h1>CrystalDiscord<span>Мод для Discord: косметика из магазина, значки, темы и экономия ресурсов</span></h1>
+      <p>Ставишь любое украшение аватара, табличку, эффект профиля и значки. Их видят все, у кого стоит CrystalDiscord. Когда ты в игре, Discord в фоне почти не ест память.</p>
+      <div class="cta">
+        <a class="btn main" href="https://github.com/kostastarzinskij-star/crystaldiscord/releases/latest/download/CrystalDiscord-Setup.exe" download>Скачать для Windows</a>
+        <a class="btn alt" href="#features">Что умеет</a>
+      </div>
+      <div class="facts">
+        <div><b>700+</b>украшений аватара</div>
+        <div><b>90+</b>значков</div>
+        <div><b>9</b>тем в один клик</div>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <svg class="gem" viewBox="0 0 300 440" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8fb3"/><stop offset="1" stop-color="#b30d4b"/></linearGradient>
+          <linearGradient id="g2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0115f"/><stop offset="1" stop-color="#6e0830"/></linearGradient>
+          <radialGradient id="glow"><stop offset="0" stop-color="#e0115f" stop-opacity=".55"/><stop offset="1" stop-color="#e0115f" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse cx="150" cy="392" rx="140" ry="22" fill="#000" opacity=".28"/>
+        <circle cx="150" cy="220" r="150" fill="url(#glow)"/>
+        <g id="shard">
+          <polygon points="150,40 214,120 196,370 104,370 86,120" fill="url(#g2)"/>
+          <polygon points="150,40 214,120 150,150" fill="#ff9dbd"/>
+          <polygon points="150,40 150,150 86,120" fill="#ff5c8a"/>
+          <polygon points="150,150 214,120 196,370" fill="#a30a44"/>
+          <polygon points="86,120 150,150 104,370" fill="#e0115f"/>
+          <polygon points="150,150 196,370 104,370" fill="#c40e52"/>
+          <polyline points="150,40 150,150 150,370" stroke="#ffd0de" stroke-opacity=".5" stroke-width="2" fill="none"/>
+        </g>
+        <use href="#shard" transform="translate(-64,150) scale(.55) rotate(-14 150 220)"/>
+        <use href="#shard" transform="translate(178,182) scale(.48) rotate(16 150 220)"/>
+        <g fill="#fff" class="spark">
+          <path d="M226 70l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+          <path d="M70 92l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" opacity=".8"/>
+          <path d="M246 250l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" opacity=".7"/>
+        </g>
+      </svg>
+      <img class="shot" src="https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/menu.jpg" alt="Раздел «Косметика» в меню CrystalDiscord: украшения аватара из магазина Discord" width="899" height="640">
+    </div>
+  </div>
+</header>
+
+<style>
+#features .wrap>h2{font-size:clamp(32px,4vw,48px);max-width:16em}
+#features .lead{color:var(--mute);max-width:40em;margin:14px 0 30px}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.feat svg{width:44px;height:44px;margin-bottom:12px}
+.feat h3{font-size:21px;margin-bottom:8px}
+.feat p{margin:0;color:var(--mute);font-size:15.5px}
+.feat.big{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center;background:linear-gradient(135deg,light-dark(#ffe0ea,#2a0b1c),var(--card))}
+.meter{display:grid;gap:10px}
+.meter .row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:14px;font-weight:600}
+.meter i{display:block;height:14px;border-radius:7px;background:var(--line)}
+.meter i b{display:block;height:100%;border-radius:7px;background:var(--ruby)}
+.meter em{font-style:normal;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+@media(max-width:900px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.feats{grid-template-columns:1fr}.feat.big{grid-template-columns:1fr}.meter .row{grid-template-columns:7.5em minmax(0,1fr) 7.5em;font-size:13px}}
+</style>
+<section class="band" id="features">
+  <div class="wrap">
+    <h2>Всё, что хочется поменять в Discord, в одном меню</h2>
+    <p class="lead">Меню открывается кристаллом в верхней панели Discord или в его настройках. Всё переключается сразу, без перезапуска.</p>
+    <div class="feats" id="feats"></div>
+  </div>
+</section>
+
+<style>
+#install{background:var(--bg2)}
+#install .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px);align-items:start}
+#install h2{font-size:clamp(32px,4vw,48px)}
+#install .side p{color:var(--mute)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--ruby);color:#fff;font-weight:800;font-size:22px}
+.steps b{display:block;font-size:18px;margin-bottom:2px}
+.steps span{color:var(--mute);font-size:15.5px}
+code{background:light-dark(#ffe0ea,#2a1529);padding:1px 6px;border-radius:5px;font-size:.92em;overflow-wrap:anywhere}
+@media(max-width:900px){#install .wrap{grid-template-columns:1fr}}
+</style>
+<section class="band" id="install">
+  <div class="wrap">
+    <div class="side">
+      <h2>Установка за минуту</h2>
+      <p>Нужен обычный Discord для Windows. Мод живёт в папке <code>%APPDATA%\CrystalDiscord</code>, настройки и плагины переживают обновления.</p>
+    </div>
+    <ol class="steps">
+      <li><div><b>Скачай установщик</b><span>Файл <code>CrystalDiscord-Setup.exe</code> по кнопке «Скачать».</span></div></li>
+      <li><div><b>Закрой Discord</b><span>Через значок в трее → «Выйти», чтобы установщик мог подключить мод.</span></div></li>
+      <li><div><b>Запусти установщик</b><span>Если Windows покажет «Система Windows защитила ваш компьютер», нажми «Подробнее» → «Выполнить в любом случае». Установщик сам найдёт Discord и подключит мод.</span></div></li>
+      <li><div><b>Открой Discord</b><span>Вверху появится кристалл, а в настройках — раздел CrystalDiscord.</span></div></li>
+      <li><div><b>После обновления Discord</b><span>Если мод пропал, просто запусти установщик ещё раз.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+#faq .wrap>h2{font-size:clamp(32px,4vw,48px);margin-bottom:22px}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px}
+summary{cursor:pointer;font-weight:700;font-size:17px;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--ruby);font-size:22px;line-height:1}
+details[open] summary::after{content:"−"}
+details p{margin:0 0 16px;color:var(--mute)}
+@media(max-width:760px){.qa{grid-template-columns:1fr}}
+</style>
+<section class="band" id="faq">
+  <div class="wrap">
+    <h2>Частые вопросы</h2>
+    <div class="qa" id="qa"></div>
+  </div>
+</section>
+
+<style>
+#download{background:linear-gradient(135deg,#7a0832,#e0115f 60%,#ff5c8a);color:#fff}
+#download .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+#download h2{font-size:clamp(34px,4.6vw,56px)}
+#download p{margin:12px 0 0;color:#ffe3ec;max-width:38em}
+#download .btn.main{background:#fff;color:#9b0b40;box-shadow:none}
+#download .btn.main:hover{background:#ffe3ec}
+#download .btn.alt{background:transparent;border-color:#ffffff80;color:#fff}
+@media(max-width:760px){#download .wrap{grid-template-columns:1fr}}
+footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-between}
+</style>
+<section class="band" id="download">
+  <div class="wrap">
+    <div>
+      <h2>Скачать CrystalDiscord</h2>
+      <p>Бесплатно, для Windows 10 и 11. Версия 1.12.0. Один файл <code>CrystalDiscord-Setup.exe</code>, ставить ничего дополнительно не нужно.</p>
+    </div>
+    <div class="cta">
+      <a class="btn main" href="https://github.com/kostastarzinskij-star/crystaldiscord/releases/latest/download/CrystalDiscord-Setup.exe" download>Скачать .exe</a>
+      <a class="btn alt" href="#install">Как установить</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>CrystalDiscord — неофициальный мод. Не связан с Discord Inc.</span>
+    <span>Discord — товарный знак Discord Inc.</span>
+  </div>
+</footer>
+
+<script>
+{
+  const icon = (d, c) => `<svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="${c}" opacity=".16"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const R = '#e0115f';
+  const feats = [
+    ['M22 10l3.4 7.4 8.1.9-6 5.5 1.7 8-7.2-4.2-7.2 4.2 1.7-8-6-5.5 8.1-.9z', 'Косметика из магазина', 'Больше 700 украшений аватара, около 300 табличек имени и больше 350 эффектов профиля из магазина Discord, разложенные по коллекциям. Каталог подгружается сам.'],
+    ['M14 12h16v10a8 8 0 0 1-16 0zM18 34h8M22 30v4', 'Все значки', 'Больше 90 значков: старые и новые многоуровневые — «Разные игры», «Время игры», «Стриминг», «Возраст учётной записи», Nitro и бусты. Выбранный значок заменяет настоящий того же вида.'],
+    ['M22 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM11 34a11 11 0 0 1 22 0', 'Профиль', 'Предпросмотр профиля как в Discord: баннер, эффект, значки. Своё отображаемое имя и «Обо мне» видят все пользователи мода.'],
+    ['M12 30a10 10 0 0 1 20 0M22 12v6M14 16l3 4M30 16l-3 4', 'Темы', 'Свои цвета для всего Discord, девять готовых тем с GitHub в один клик с превью и шрифт CrystalDiscord.'],
+    ['M13 26c3 0 3-6 6-6s3 6 6 6 3-6 6-6', 'Плавный набор', 'Курсор плавно доезжает до каждой буквы, а мягкий звук набора настраивается по громкости и виду.'],
+    ['M12 14h20M12 22h14M12 30h18', 'Русский и английский', 'Всё меню мода на русском или английском, переключатель в правом верхнем углу.'],
+  ];
+  const big = `<div class="feat big"><div>${icon('M24 8L14 24h8l-2 12 10-16h-8z', R)}<h3>Discord не мешает играм</h3><p>Сверхэкономия в фоне: когда Discord свёрнут, окно не рисуется, интерфейс замедлен, а неиспользуемая память уходит из оперативки. В звонке режим мягче, голос не трогается.</p></div><div class="meter" id="meter"></div></div>`;
+  document.getElementById('feats').innerHTML = big + feats.map(([d, t, p]) => `<div class="feat">${icon(d, R)}<h3>${t}</h3><p>${p}</p></div>`).join('');
+
+  const rows = [['Открыт', 100, 'обычно'], ['Свёрнут', 45, 'меньше'], ['Сверхэкономия', 22, 'намного меньше']];
+  document.getElementById('meter').innerHTML = rows.map(([n, w, v]) => `<div class="row"><span>${n}</span><i><b style="width:${w}%"></b></i><em>${v}</em></div>`).join('') +
+    '<p class="note">Схема для наглядности, а не замер: сколько памяти освободится, зависит от ПК и того, что открыто в Discord. Точную цифру показывает счётчик в разделе «Оптимизация».</p>';
+
+  const qa = [
+    ['Это безопасно для аккаунта?', 'Мод меняет только то, что видно в твоём клиенте, и не трогает твой токен. Но любые модификации клиента нарушают условия использования Discord, поэтому ставь мод на свой риск.'],
+    ['Кто видит мою косметику?', 'Ты и все, у кого стоит CrystalDiscord, даже если вы не друзья. В обычном Discord у тебя остаётся настоящий профиль. На аккаунте ничего не покупается и не меняется.'],
+    ['Почему в профиле «Играет в CrystalDiscord»?', 'Пока мод включён, в профиле показывается эта активность. Выключить её могут пользователи с VIP.'],
+    ['Что мод отправляет на сервер?', 'Только твой ID Discord и выбранную косметику, имя и «Обо мне», чтобы их видели другие пользователи мода. Пароль и токен мод не трогает.'],
+    ['Мод пропал после обновления Discord', 'Это нормально: Discord пересоздаёт свои файлы при каждом обновлении. Запусти установщик ещё раз. Настройки сохранятся.'],
+    ['Что-то сломалось во внешнем виде', 'Выключи тему или свой CSS в разделе «Темы». Если не помогло, отключи недавно включённые плагины.'],
+  ];
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.getElementById('qa').innerHTML = qa.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+
+}
+</script>
+</body>
+</html>
