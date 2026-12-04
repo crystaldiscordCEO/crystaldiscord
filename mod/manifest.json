@@ -1,12 +1,12 @@
 {
-  "version": "1.15.1",
-  "notes": "Предпросмотр ника и новая палитра цветов.",
+  "version": "1.15.2",
+  "notes": "Шрифт в предпросмотре ника.",
   "files": {
     "loader.js": {
       "sha256": "53b39bfc6214dc455078318d3e370b1f1d0b0c4cf65eea5ea2b64812f6da0fc1"
     },
     "preload.js": {
-      "sha256": "bf8cd88edf3f64f08411cad0cf7226c549ae98be51ec4610beb487b1db139d32"
+      "sha256": "9f32877c20c1ce2a0637aaa2296930c1a9bbec80ae3aaad64a6a5fe41b065177"
     }
   }
 }
