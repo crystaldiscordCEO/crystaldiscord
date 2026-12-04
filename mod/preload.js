@@ -7,7 +7,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
   try { ipcRenderer.send('crystaldiscord:log', 'preload running on ' + location.hostname); } catch {}
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.18.0';
+  const VERSION = '1.19.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -1696,6 +1696,10 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
         : null,
       quick('game', 'Игровой режим', gameModeOn, (v) => setGameMode(v)),
       quick('safe', 'Безопасный режим', () => !!cfg.safeMode, (v) => { cfg.safeMode = v; applyStyles(); save(); }),
+      quick('star', 'Значки VIP и Owner', () => (((cfg.pluginData || {}).RealCosmetics || {}).vipBadges !== false), (v) => {
+        try { cfg.pluginData = cfg.pluginData || {}; cfg.pluginData.RealCosmetics = Object.assign({}, cfg.pluginData.RealCosmetics, { vipBadges: !!v }); } catch {}
+        webFrame.executeJavaScript('window.__crystalRC&&window.__crystalRC.setBadges(' + (v ? 'true' : 'false') + ')').catch(() => {});
+      }),
       quick('compact', 'Компактный чат', () => !!cfg.mods.compactChat, (v) => { cfg.mods.compactChat = v; applyStyles(); save(); }),
       quick('game', isVip ? 'Активность «Играет в CrystalDiscord» · VIP' : 'Активность «Играет в CrystalDiscord» · выключить можно с VIP',
         () => (isVip ? cfg.rpc !== false : true),
@@ -2123,6 +2127,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
   // Свои простые иконки пунктов (контурные, в цвет текста)
   const NS = 'http://www.w3.org/2000/svg';
   const ICON_PATHS = {
+    star: 'M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z',
     plugins: 'M4 8h4V6a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4H4z',
     themes: 'M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 0 0 4-4 9 9 0 0 0-9-10z',
     opt: 'M13 2L4 14h7l-1 8 9-12h-7z',
@@ -2987,8 +2992,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
             toggle(S.showOthers, () => { S.showOthers = !S.showOthers; persist(); refresh(); render(); })),
           row('Значки устройств', 'Рядом с ником в списке участников и в чате видно, откуда сидит человек: компьютер, телефон, браузер или консоль. Цвет значка — статус на этом устройстве. Работает для всех пользователей Discord, как PlatformIndicators в Endcord/Vencord.',
             toggle(S.platforms !== false, () => { S.platforms = S.platforms === false; persist(); platScan(true); render(); })),
-          row('VIP-значки', 'Круглый значок VIP рядом с ником у пользователей с VIP-подпиской: в чате, списке участников, личных сообщениях, панели внизу слева и профиле.',
-            toggle(S.vipBadges !== false, () => { S.vipBadges = S.vipBadges === false; persist(); vipScan(true); render(); })),
+          row('Значки VIP и Owner', 'Значки VIP и Owner рядом с никами: в чате, списке участников, личных сообщениях, панели внизу слева и профиле. Выключи, чтобы не видеть их.',
+            toggle(S.vipBadges !== false, () => setBadges(S.vipBadges === false))),
         ];
       }
 
@@ -3492,10 +3497,15 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     // ---------- VIP-значок возле ника ----------
     // Список VIP приходит с сервера косметики (переменная VIP_IDS на Render), id человека берём так же, как для значков устройств.
     let vipIds = new Set();
-    if (CD.addStyle) CD.addStyle('crystal-vip', '.cd-vip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:20px;height:20px;flex:0 0 20px;margin:0 2px 0 5px;vertical-align:middle;position:relative;top:-1px;'
-      + 'border-radius:50%;border:2px solid transparent;background:linear-gradient(#1a0610,#1a0610) padding-box,conic-gradient(from 200deg,#e0115f,#ff7aa3,#ffe0ea,#ff7aa3,#e0115f) border-box;'
-      + 'box-shadow:0 0 6px #e0115f80;color:#fff;font:800 6.5px/1 system-ui,sans-serif;letter-spacing:.2px;text-indent:.2px;text-shadow:0 0 3px #ff7aa3;user-select:none;cursor:default;white-space:nowrap}'
-      + '.cd-vip.big{width:26px;height:26px;flex-basis:26px;font-size:8.5px;border-width:2.5px}');
+    // Владелец мода: значок Owner зашит в мод, поэтому его видят все, у кого стоит CrystalDiscord.
+    const OWNER_IDS = new Set(['1155488376045195285']);
+    if (CD.addStyle) CD.addStyle('crystal-vip', '.cd-rank{display:inline-flex;align-items:center;gap:3px;margin:0 2px 0 5px;vertical-align:middle;position:relative;top:-1px;flex:0 0 auto;user-select:none;cursor:default}'
+      + '.cd-vip,.cd-owner{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:20px;border:2px solid transparent;color:#fff;font:800 6.5px/1 system-ui,sans-serif;letter-spacing:.2px;white-space:nowrap}'
+      + '.cd-vip{width:20px;border-radius:50%;background:linear-gradient(#1a0610,#1a0610) padding-box,conic-gradient(from 200deg,#e0115f,#ff7aa3,#ffe0ea,#ff7aa3,#e0115f) border-box;box-shadow:0 0 6px #e0115f80;text-shadow:0 0 3px #ff7aa3}'
+      + '.cd-owner{padding:0 6px 0 5px;gap:3px;border-radius:10px;font-size:7.5px;letter-spacing:.6px;color:#ffe9a8;background:linear-gradient(#161004,#161004) padding-box,linear-gradient(110deg,#a8741a,#ffd76a 35%,#fff6d0 50%,#ffd76a 65%,#a8741a) border-box;background-size:100% 100%,250% 100%;box-shadow:0 0 7px #ffc83d70;text-shadow:0 0 4px #ffc83d;animation:cd-owner-shine 3.2s linear infinite}'
+      + '.cd-owner svg{width:9px;height:9px;fill:#ffd76a;filter:drop-shadow(0 0 2px #ffc83d)}'
+      + '@keyframes cd-owner-shine{from{background-position:0 0,100% 0}to{background-position:0 0,-150% 0}}'
+      + '.cd-rank.big .cd-vip{width:26px;height:26px;font-size:8.5px;border-width:2.5px}.cd-rank.big .cd-owner{height:24px;font-size:9px;padding:0 8px 0 7px;border-radius:12px}.cd-rank.big .cd-owner svg{width:11px;height:11px}');
     // [где искать, большой значок, чей id: '' — из React, 'me' — свой]
     const VIP_TARGETS = [
       ['h3[class*="header"] [class*="username_"]', false, ''],
@@ -3504,33 +3514,46 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       ['section[class*="panels"] [class*="panelTitleContainer"] > :first-child', false, 'me'],
       ['[class*="userPopout"] h1[class*="nickname"], [class*="user-profile-popout"] h1, [class*="userProfileOuter"] h1[class*="nickname"], [class*="userProfileModal"] h1[class*="nickname"]', true, ''],
     ];
+    const rankOf = (id) => (S.vipBadges === false || !id ? '' : (OWNER_IDS.has(id) ? 'o' : '') + (vipIds.has(id) ? 'v' : ''));
+    function rankEl(id, rank, big) {
+      const box = document.createElement('span');
+      box.className = 'cd-rank' + (big ? ' big' : '');
+      box.dataset.rank = id + ':' + rank;
+      if (rank.includes('o')) {
+        const o = document.createElement('span');
+        o.className = 'cd-owner'; o.title = 'Владелец CrystalDiscord';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
+        const pth = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pth.setAttribute('d', 'M2 7l5 4 5-7 5 7 5-4-2 12H4L2 7zm2 14h16v2H4v-2z');
+        svg.append(pth); o.append(svg, 'OWNER'); box.append(o);
+      }
+      if (rank.includes('v')) { const v = document.createElement('span'); v.className = 'cd-vip'; v.title = 'CrystalDiscord VIP'; v.textContent = 'VIP'; box.append(v); }
+      return box;
+    }
     function vipOne(node, big, who) {
-      if (node.closest('.cd-vip, .cd-pi, #ec-root, #ec-set-panel')) return;
+      if (node.closest('.cd-rank, .cd-pi, #ec-root, #ec-set-panel')) return;
       const id = who === 'me' ? meId : fiberUserId(node); // не кешируем: Discord переиспользует строки списка
-      const want = S.vipBadges !== false && id && vipIds.has(id) ? id : '';
-      const old = node.parentNode && node.parentNode.querySelector(':scope > .cd-vip');
-      if ((old ? old.dataset.id : '') === want) return;
+      const rank = rankOf(id);
+      const want = rank ? id + ':' + rank : '';
+      const old = node.parentNode && node.parentNode.querySelector(':scope > .cd-rank');
+      if ((old ? old.dataset.rank : '') === want) return;
       if (old) old.remove();
-      if (!want) return;
-      const b = document.createElement('span');
-      b.className = 'cd-vip' + (big ? ' big' : '');
-      b.dataset.id = want; b.title = 'CrystalDiscord VIP'; b.textContent = 'VIP';
-      node.after(b);
+      if (want) node.after(rankEl(id, rank, big));
     }
     function vipScan(all) {
       if (document.hidden && !all) return;
-      if (!vipIds.size) { document.querySelectorAll('.cd-vip').forEach((b) => b.remove()); return; }
       const done = new Set();
       for (const [sel, big, who] of VIP_TARGETS) {
         let list; try { list = document.querySelectorAll(sel); } catch { continue; }
         list.forEach((n) => { if (!done.has(n)) { done.add(n); vipOne(n, big, who); } });
       }
     }
+    function setBadges(on) { S.vipBadges = !!on; persist(); vipScan(true); render(); }
 
     window.__crystalRC = {
       mountProfile(id) { pfHost = document.getElementById(id); renderProfile(); },
       setRpc(on) { rpcWanted = !!on; applyRpc(); },
       isVip() { return isVip; },
+      setBadges(on) { setBadges(on); },
       mount(id) {
         host = document.getElementById(id);
         if (!cat.loaded && !cat.loading) loadCatalog();
