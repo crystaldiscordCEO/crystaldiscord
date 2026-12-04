@@ -1,12 +1,12 @@
 {
-  "version": "1.20.0",
-  "notes": "Оптимизация заменена на оригинальные плагины Vencord: NoTrack, NoTypingAnimation, ConsoleJanitor и BetterSettings. Старая экономия в фоне удалена. Мод теперь под лицензией GPL-3.0.",
+  "version": "1.20.2",
+  "notes": "Значок Owner есть только у владельца мода и не выключается, переключатель скрывает только VIP. Оптимизация Vencord надёжнее находит код Discord.",
   "files": {
     "loader.js": {
       "sha256": "0bc1afba1a3ddd42d8ef1bb23afe61d9a3d3bcadfdf6f8844cdc83a9a9219163"
     },
     "preload.js": {
-      "sha256": "c480f172a45c1971929e6a14a37e53a841de937179528c5fc02d24c74f501cd8"
+      "sha256": "a6c5e56f0f95dd9b334c5facf3d87190ac50cb2bf38481e6022ca9cedcba351d"
     }
   }
 }

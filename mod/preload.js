@@ -278,12 +278,22 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       if (Object.hasOwn(attributes, 'value')) attributes.writable = true;
       return Reflect.defineProperty(target, p, Object.assign({ configurable: true, enumerable: true }, attributes));
     };
-    let wreq = null;
+    let wreq = null, mHits = 0;
+    const proxyModules = (instance, originalModules) => define(instance, 'm', {
+      value: new Proxy(originalModules, {
+        set(target, id, factory, receiver) {
+          let f = factory;
+          try { f = patchFactory(id, factory); } catch (e) { say('ошибка модуля ' + String(id) + ': ' + (e && e.message)); }
+          return Reflect.set(target, id, f, receiver);
+        },
+      }),
+    });
     define(Function.prototype, 'm', {
       enumerable: false,
       set(originalModules) {
         define(this, 'm', { value: originalModules });
         const { stack } = new Error();
+        if (++mHits <= 8) say('webpack m: http=' + !!stack?.includes('http') + ' exp=' + String(this).includes('exports:{}') + ' file=' + (stack.match(/\/assets\/(.+?\.js)/)?.[1] || '?') + ' модулей=' + Object.keys(originalModules || {}).length);
         if (!stack?.includes('http') || stack.match(/at \d+? \(/) || !String(this).includes('exports:{}')) return;
         const fileName = stack.match(/\/assets\/(.+?\.js)/)?.[1];
         if (['sentry', 'libdiscore', 'fast-connect'].some((name) => fileName?.toLowerCase()?.includes(name))) return;
@@ -292,6 +302,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
           enumerable: false,
           set(bundlePath) {
             define(this, 'p', { value: bundlePath });
+            say('webpack p=' + bundlePath + ' c=' + (this.c != null));
             if (bundlePath !== '/assets/' || /(?:=>|{return)"[^"]+?"[^=]/.exec(String(this.u))) return;
             if (wreq == null && this.c != null) { wreq = this; VC.wreq = this; say('найден основной webpack Discord'); }
             // уже объявленные модули
@@ -299,19 +310,37 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
               try { originalModules[id] = patchFactory(id, originalModules[id]); } catch (e) { say('ошибка модуля ' + id + ': ' + (e && e.message)); }
             }
             // новые модули из подгружаемых чанков
-            define(instance, 'm', {
-              value: new Proxy(originalModules, {
-                set(target, id, factory, receiver) {
-                  let f = factory;
-                  try { f = patchFactory(id, factory); } catch (e) { say('ошибка модуля ' + String(id) + ': ' + (e && e.message)); }
-                  return Reflect.set(target, id, f, receiver);
-                },
-              }),
-            });
+            proxyModules(instance, originalModules);
           },
         });
       },
     });
+
+    // ---------- Запасной способ (как WebpackRequire fallback в Vencord) ----------
+    // Если Discord начал загружаться раньше перехвата, находим webpack через свой чанк и патчим модули,
+    // которые ещё не запускались, плюс все модули из чанков, которые подгрузятся дальше.
+    function fallback() {
+      if (wreq) return true;
+      const g = window.webpackChunkdiscord_app;
+      if (!g || typeof g.push !== 'function') return false;
+      let r = null;
+      try { g.push([[Symbol('CrystalVencord')], {}, (x) => { r = x; }]); g.pop(); } catch {}
+      if (!r || !r.m || !r.c) return false;
+      wreq = r; VC.wreq = r;
+      const mods = r.m; let n = 0;
+      for (const id of Object.keys(mods)) {
+        if (r.c[id]) continue; // уже запущен — изменить нельзя
+        try { const f = patchFactory(id, mods[id]); if (f !== mods[id]) { mods[id] = f; n++; } } catch {}
+      }
+      proxyModules(r, mods);
+      say('webpack найден запасным способом, модулей: ' + Object.keys(mods).length + ', уже запущено: ' + Object.keys(r.c).length + ', пропатчено сейчас: ' + n);
+      return true;
+    }
+    VC.fallback = fallback;
+    {
+      let tries = 0;
+      const ft = setInterval(() => { if (wreq || ++tries > 240 || fallback()) clearInterval(ft); }, 250);
+    }
 
     // ---------- startAt: Init ----------
     for (const p of enabled) { try { if (p.start) p.start(); } catch (e) { say(p.name + ': ошибка запуска: ' + (e && e.message)); } }
@@ -358,7 +387,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     setTimeout(vcFlush, 8000); setTimeout(vcFlush, 30000); setInterval(vcFlush, 120000);
   } catch (e) { try { ipcRenderer.send('crystaldiscord:log', 'vencord start failed: ' + (e && e.message)); } catch {} }
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.20.0';
+  const VERSION = '1.20.2';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -1961,7 +1990,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
         ? row('Доступно обновление ' + updateInfo.version, updateInfo.notes || 'Открой Updater, чтобы узнать подробности', btn('Открыть Updater', () => { tab = 'updater'; render(); }))
         : null,
       quick('safe', 'Безопасный режим', () => !!cfg.safeMode, (v) => { cfg.safeMode = v; applyStyles(); save(); }),
-      quick('star', 'Значки VIP и Owner', () => (((cfg.pluginData || {}).RealCosmetics || {}).vipBadges !== false), (v) => {
+      quick('star', 'Значки VIP', () => (((cfg.pluginData || {}).RealCosmetics || {}).vipBadges !== false), (v) => {
         try { cfg.pluginData = cfg.pluginData || {}; cfg.pluginData.RealCosmetics = Object.assign({}, cfg.pluginData.RealCosmetics, { vipBadges: !!v }); } catch {}
         webFrame.executeJavaScript('window.__crystalRC&&window.__crystalRC.setBadges(' + (v ? 'true' : 'false') + ')').catch(() => {});
       }),
@@ -3257,7 +3286,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
             toggle(S.showOthers, () => { S.showOthers = !S.showOthers; persist(); refresh(); render(); })),
           row('Значки устройств', 'Рядом с ником в списке участников и в чате видно, откуда сидит человек: компьютер, телефон, браузер или консоль. Цвет значка — статус на этом устройстве. Работает для всех пользователей Discord, как PlatformIndicators в Endcord/Vencord.',
             toggle(S.platforms !== false, () => { S.platforms = S.platforms === false; persist(); platScan(true); render(); })),
-          row('Значки VIP и Owner', 'Значки VIP и Owner рядом с никами: в чате, списке участников, личных сообщениях, панели внизу слева и профиле. Выключи, чтобы не видеть их.',
+          row('Значки VIP', 'Круглые значки VIP рядом с никами: в чате, списке участников, личных сообщениях, панели внизу слева и профиле. Выключи, чтобы не видеть их.',
             toggle(S.vipBadges !== false, () => setBadges(S.vipBadges === false))),
         ];
       }
@@ -3779,7 +3808,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       ['section[class*="panels"] [class*="panelTitleContainer"] > :first-child', false, 'me'],
       ['[class*="userPopout"] h1[class*="nickname"], [class*="user-profile-popout"] h1, [class*="userProfileOuter"] h1[class*="nickname"], [class*="userProfileModal"] h1[class*="nickname"]', true, ''],
     ];
-    const rankOf = (id) => (S.vipBadges === false || !id ? '' : (OWNER_IDS.has(id) ? 'o' : '') + (vipIds.has(id) ? 'v' : ''));
+    // Owner показывается всегда и не выключается; переключатель скрывает только значки VIP.
+    const rankOf = (id) => (!id ? '' : (OWNER_IDS.has(id) ? 'o' : '') + (S.vipBadges !== false && vipIds.has(id) ? 'v' : ''));
     function rankEl(id, rank, big) {
       const box = document.createElement('span');
       box.className = 'cd-rank' + (big ? ' big' : '');
