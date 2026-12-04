@@ -553,6 +553,8 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   function ecoEvaluate(win) {
     if (!isMainWin(win)) return;
     const c = ecoCfg();
+    // Экономия только для главного окна Discord: оверлей в игре и всплывающие окна не трогаем.
+    if (!isMainWin(win)) { const st = ecoWins.get(win); if (st && st.phase !== 'idle') ecoRelease(win); return; }
     const s = ecoState(win);
     // При запуске главное окно скрыто, пока Discord грузится за заставкой. Его нельзя замораживать:
     // иначе загрузка никогда не закончится. Экономия включается только после того, как окно хоть раз показали.
