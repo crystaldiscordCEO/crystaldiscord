@@ -27,7 +27,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
 
   // Настройки плагинов Vencord нужны preload синхронно, до загрузки Discord
   const VENCORD_DEFAULT = {
-    NoTrack: { enabled: true, disableAnalytics: true, allowBadgeTracking: true },
+    NoTrack: { enabled: true, disableAnalytics: true, allowBadgeTracking: true, blockRequests: true },
     NoTypingAnimation: { enabled: true },
     ConsoleJanitor: { enabled: true, disableLoggers: false, disableSpotifyLogger: true, whitelistedLoggers: 'GatewaySocket; Routing/Utils' },
     BetterSettings: { enabled: true, disableFade: true, eagerLoad: true },
@@ -52,7 +52,9 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const VC_META = path.join(VC_DIR, 'meta.json');
   // Плагины, которые CrystalDiscord включает при первом запуске
   const VC_DISABLED = path.join(VC_DIR, 'disabled.json'); // сюда страховка пишет, если с Vencord Discord не загрузился
-  const VC_START_PLUGINS = ['NoTrack', 'NoTypingAnimation', 'ConsoleJanitor', 'BetterSettings', 'VolumeBooster',
+  // Оптимизацию (печатает…, консоль, настройки, громкость) делает сам CrystalDiscord — в Vencord эти плагины выключены
+  const VC_OWN_OPT = ['NoTypingAnimation', 'ConsoleJanitor', 'BetterSettings', 'VolumeBooster'];
+  const VC_START_PLUGINS = ['NoTrack',
     'ReadAllNotificationsButton', 'ShowHiddenChannels', 'MessageLogger', 'ViewRaw', 'NoBlockedMessages', 'FakeNitro'];
   try { fs.mkdirSync(VC_DIR, { recursive: true }); } catch {}
   const vcRead = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
@@ -71,7 +73,8 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     st.plugins = st.plugins || {};
     let added = false;
     const old = readCfg().vencord || {};
-    for (const n of VC_START_PLUGINS) if (!st.plugins[n]) { st.plugins[n] = Object.assign({ enabled: !(old[n] && old[n].enabled === false) }, n === 'VolumeBooster' && old[n] && old[n].multiplier ? { multiplier: old[n].multiplier } : {}); added = true; }
+    for (const n of VC_START_PLUGINS) if (!st.plugins[n]) { st.plugins[n] = { enabled: true }; added = true; }
+    for (const n of VC_OWN_OPT) if (!st.plugins[n] || st.plugins[n].enabled !== false) { st.plugins[n] = Object.assign({}, st.plugins[n], { enabled: false }); added = true; }
     if (added) { try { vcWrite(VC_SETTINGS, JSON.stringify(st, null, 4)); } catch {} }
     return st;
   }
