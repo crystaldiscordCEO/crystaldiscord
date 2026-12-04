@@ -43,13 +43,106 @@ nav .links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
 nav .links a{text-decoration:none;color:var(--mute);font-weight:600;padding:8px 2px}
 nav .links a:hover{color:var(--ink)}
 @media(max-width:600px){nav .links{margin-left:0;gap:12px;font-size:14px}nav .links a{padding:4px 0}}
+.acct{display:flex;align-items:center;gap:8px}
+.acct .btn{min-height:40px;padding:0 16px;font-size:15px}
+.me{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 12px 4px 4px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;text-decoration:none;font-size:15px}
+.me img,.me i{width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--ruby);display:grid;place-items:center;color:#fff;font-style:normal}
+.me:hover{border-color:var(--ruby)}
+@media(max-width:600px){.acct{margin-left:auto}}
 </style>
 <nav>
   <div class="wrap">
     <a class="logo" href="#top"><svg viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#e0115f"/><polygon points="14,1 26,9 14,13" fill="#ff7aa3"/><polygon points="14,13 22,29 6,29" fill="#9b0b40"/><polygon points="2,9 14,13 6,29" fill="#c40e52"/></svg>CrystalDiscord</a>
     <div class="links"><a href="#features">Возможности</a><a href="#install">Установка</a><a href="#faq">Вопросы</a><a href="#download">Скачать</a></div>
+    <div class="acct" id="acct"><button class="btn alt" type="button" data-open="login">Войти</button><button class="btn main" type="button" data-open="signup">Регистрация</button></div>
   </div>
 </nav>
+
+<style>
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:#0009;backdrop-filter:blur(4px)}
+.modal.on{display:flex}
+.box{width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 30px 80px -30px #000}
+.box h2{font-size:28px;margin-bottom:6px}
+.box .sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--bg2);margin-bottom:18px}
+.tabs button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.oauth{display:grid;gap:8px}
+.oauth button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+.oauth button:hover{border-color:var(--ruby)}
+.oauth .dc{background:#5865f2;border-color:#5865f2;color:#fff}
+.oauth svg{width:22px;height:22px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.box label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+.box input{width:100%;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;font-family:inherit}
+.box input:focus{outline:2px solid var(--ruby);outline-offset:1px}
+.box form .btn{width:100%;justify-content:center;margin-top:16px;border:0;cursor:pointer;font-family:inherit}
+.msg{min-height:20px;margin-top:12px;font-size:14px;color:var(--mute)}
+.msg.bad{color:#d9304f}.msg.ok{color:#1f9d63}
+.lnk{background:none;border:0;color:var(--ruby2);font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;padding:6px 0}
+.x{float:right;width:36px;height:36px;border-radius:10px;border:0;background:var(--bg2);color:var(--ink);font-size:20px;cursor:pointer}
+#cabinet{display:none}
+#cabinet.on{display:block}
+.cab{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.pf{text-align:center}
+.pf img,.pf i{width:96px;height:96px;border-radius:50%;object-fit:cover;margin:0 auto 12px;display:grid;place-items:center;background:var(--ruby);color:#fff;font-weight:800;font-size:40px;font-style:normal}
+.pf b{display:block;font-size:22px}
+.pf span{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.rows{display:grid;gap:2px}
+.rows div{display:grid;grid-template-columns:11em minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rows div:last-child{border-bottom:0}
+.rows dt{color:var(--mute);font-weight:600}
+.rows dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.vip{display:flex;gap:14px;align-items:center;margin-top:16px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#7a0832,#e0115f);color:#fff}
+.vip b{font-size:18px}.vip p{margin:2px 0 0;color:#ffe3ec;font-size:14px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.acts .btn{cursor:pointer;font-family:inherit}
+@media(max-width:760px){.cab{grid-template-columns:1fr}.rows div{grid-template-columns:1fr;gap:2px}}
+</style>
+<div class="modal" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="box">
+    <button class="x" type="button" data-close aria-label="Закрыть">×</button>
+    <h2 id="authTitle">Вход</h2>
+    <p class="sub" id="authSub">Войди, чтобы открыть личный кабинет CrystalDiscord.</p>
+    <div class="tabs"><button type="button" id="tLogin" class="on">Вход</button><button type="button" id="tSignup">Регистрация</button></div>
+    <div class="oauth">
+      <button type="button" class="dc" data-provider="discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Через Discord</button>
+      <button type="button" data-provider="google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8Z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.6-2.8Z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.3 9.1 5.4 12 5.4Z"/></svg>Через Google</button>
+    </div>
+    <div class="or">или по почте</div>
+    <form id="authForm" novalidate>
+      <label for="aEmail">Почта</label>
+      <input id="aEmail" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label for="aPass">Пароль</label>
+      <input id="aPass" type="password" autocomplete="current-password" required minlength="6" placeholder="не меньше 6 символов">
+      <div id="pass2Wrap" hidden><label for="aPass2">Пароль ещё раз</label><input id="aPass2" type="password" autocomplete="new-password" minlength="6"></div>
+      <button class="btn main" type="submit" id="aSubmit">Войти</button>
+    </form>
+    <button class="lnk" type="button" id="aForgot">Забыли пароль?</button>
+    <div class="msg" id="aMsg" role="status"></div>
+  </div>
+</div>
+
+<section class="band" id="cabinet" aria-labelledby="cabTitle">
+  <div class="wrap">
+    <h2 id="cabTitle" style="font-size:clamp(32px,4vw,48px);margin-bottom:22px">Личный кабинет</h2>
+    <div class="cab">
+      <div class="card pf"><div id="cabAva"></div><b id="cabName">—</b><span id="cabMail"></span></div>
+      <div class="card">
+        <dl class="rows" style="margin:0">
+          <div><dt>Вход через</dt><dd id="cabVia">—</dd></div>
+          <div><dt>Discord ID</dt><dd id="cabDiscord">Не привязан</dd></div>
+          <div><dt>Аккаунт создан</dt><dd id="cabSince">—</dd></div>
+        </dl>
+        <div class="vip"><svg width="40" height="40" viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#fff" opacity=".9"/><polygon points="14,13 22,29 6,29" fill="#ffd0de"/></svg><div><b>VIP: скоро</b><p>Подписка VIP появится здесь. Аккаунт уже готов — VIP привяжется к твоему Discord ID.</p></div></div>
+        <div class="acts"><button class="btn alt" type="button" id="cabLink" hidden>Привязать Discord</button><button class="btn alt" type="button" id="cabOut">Выйти</button></div>
+        <div class="msg" id="cabMsg" role="status"></div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <style>
 .hero{background:radial-gradient(120% 90% at 85% 30%,light-dark(#ffd0de,#3a0a22) 0%,var(--bg) 60%);padding-top:clamp(28px,4vw,56px)}
@@ -246,6 +339,125 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
   const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   document.getElementById('qa').innerHTML = qa.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
 
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+  // Аккаунты хранит Supabase. Ключ ниже — публичный (publishable), его можно держать на сайте.
+  const SB_URL = 'https://htqfxeaxrkkqlcfxfgoa.supabase.co';
+  const SB_KEY = 'sb_publishable_WMVe99ulEe9f5tBDkALgbw_d9DWU-mr';
+  const $ = (id) => document.getElementById(id);
+  const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+  const back = location.origin + location.pathname + '#cabinet';
+  let mode = 'login', user = null;
+
+  const say = (el, t, cls) => { el.textContent = t; el.className = 'msg' + (cls ? ' ' + cls : ''); };
+  const ERR = [[/Invalid login credentials/i, 'Неверная почта или пароль.'], [/Email not confirmed/i, 'Почта не подтверждена: открой письмо и нажми ссылку.'], [/already registered/i, 'Такая почта уже зарегистрирована. Войди или восстанови пароль.'], [/provider is not enabled|Unsupported provider/i, 'Этот способ входа ещё настраивается. Попробуй другой.'], [/rate limit/i, 'Слишком много попыток. Подожди пару минут.'], [/Password should be/i, 'Пароль слишком простой: минимум 6 символов.']];
+  const human = (e) => { const m = String((e && e.message) || e || ''); const f = ERR.find(([r]) => r.test(m)); return f ? f[1] : 'Ошибка: ' + m; };
+
+  function setMode(m) {
+    mode = m;
+    $('tLogin').classList.toggle('on', m === 'login'); $('tSignup').classList.toggle('on', m === 'signup');
+    $('authTitle').textContent = m === 'login' ? 'Вход' : 'Регистрация';
+    $('authSub').textContent = m === 'login' ? 'Войди, чтобы открыть личный кабинет CrystalDiscord.' : 'Создай аккаунт CrystalDiscord. Лучше через Discord — тогда VIP сразу привяжется к твоему аккаунту Discord.';
+    $('aSubmit').textContent = m === 'login' ? 'Войти' : 'Создать аккаунт';
+    $('pass2Wrap').hidden = m !== 'signup';
+    $('aForgot').hidden = m !== 'login';
+    $('aPass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+    say($('aMsg'), '');
+  }
+  const open = (m) => { setMode(m); $('auth').classList.add('on'); setTimeout(() => $('aEmail').focus(), 50); };
+  const close = () => $('auth').classList.remove('on');
+
+  const discordOf = (u) => {
+    const idn = (u && u.identities || []).find((i) => i.provider === 'discord');
+    return idn ? String((idn.identity_data && (idn.identity_data.provider_id || idn.identity_data.sub)) || idn.id || '') : '';
+  };
+  const nameOf = (u) => { const m = (u && u.user_metadata) || {}; return m.custom_claims && m.custom_claims.global_name || m.full_name || m.name || m.user_name || (u.email || '').split('@')[0] || 'Пользователь'; };
+  const avaOf = (u) => { const a = u && u.user_metadata && (u.user_metadata.avatar_url || u.user_metadata.picture); return /^https:\/\//.test(a || '') ? a : ''; };
+  const avaEl = (u, size) => { const a = avaOf(u); if (a) { const i = document.createElement('img'); i.src = a; i.alt = ''; return i; } const i = document.createElement('i'); i.textContent = nameOf(u).slice(0, 1).toUpperCase(); return i; };
+
+  function paint() {
+    const acct = $('acct');
+    acct.replaceChildren();
+    if (user) {
+      const me = document.createElement('a'); me.className = 'me'; me.href = '#cabinet';
+      me.append(avaEl(user), document.createTextNode(nameOf(user)));
+      acct.append(me);
+    } else {
+      const a = document.createElement('button'); a.className = 'btn alt'; a.type = 'button'; a.textContent = 'Войти'; a.onclick = () => open('login');
+      const b = document.createElement('button'); b.className = 'btn main'; b.type = 'button'; b.textContent = 'Регистрация'; b.onclick = () => open('signup');
+      acct.append(a, b);
+    }
+    const onCab = location.hash === '#cabinet';
+    $('cabinet').classList.toggle('on', !!user && onCab);
+    if (onCab && !user && sb) open('login');
+    if (!user) return;
+    $('cabAva').replaceChildren(avaEl(user));
+    $('cabName').textContent = nameOf(user);
+    $('cabMail').textContent = user.email || '';
+    const prov = [...new Set((user.identities || []).map((i) => ({ discord: 'Discord', google: 'Google', email: 'почта и пароль' }[i.provider] || i.provider)))];
+    $('cabVia').textContent = prov.join(', ') || '—';
+    const did = discordOf(user);
+    $('cabDiscord').textContent = did || 'Не привязан';
+    $('cabLink').hidden = !!did;
+    $('cabSince').textContent = user.created_at ? new Date(user.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+    if (onCab) $('cabinet').scrollIntoView({ block: 'start' });
+  }
+
+  document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open)));
+  $('tLogin').onclick = () => setMode('login'); $('tSignup').onclick = () => setMode('signup');
+  document.querySelector('[data-close]').onclick = close;
+  $('auth').addEventListener('click', (e) => { if (e.target === $('auth')) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  window.addEventListener('hashchange', paint);
+
+  document.querySelectorAll('[data-provider]').forEach((b) => b.addEventListener('click', async () => {
+    if (!sb) return say($('aMsg'), 'Не загрузился модуль входа. Обнови страницу.', 'bad');
+    say($('aMsg'), 'Открываю ' + (b.dataset.provider === 'discord' ? 'Discord' : 'Google') + '…');
+    const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.provider, options: { redirectTo: back, scopes: b.dataset.provider === 'discord' ? 'identify email' : undefined } });
+    if (error) say($('aMsg'), human(error), 'bad');
+  }));
+
+  $('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!sb) return say($('aMsg'), 'Не загрузился модуль входа. Обнови страницу.', 'bad');
+    const email = $('aEmail').value.trim(), pass = $('aPass').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say($('aMsg'), 'Проверь почту.', 'bad');
+    if (pass.length < 6) return say($('aMsg'), 'Пароль — минимум 6 символов.', 'bad');
+    if (mode === 'signup' && pass !== $('aPass2').value) return say($('aMsg'), 'Пароли не совпадают.', 'bad');
+    $('aSubmit').disabled = true; say($('aMsg'), mode === 'login' ? 'Вхожу…' : 'Создаю аккаунт…');
+    try {
+      if (mode === 'login') {
+        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) throw error;
+        close(); location.hash = '#cabinet';
+      } else {
+        const { data, error } = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: back } });
+        if (error) throw error;
+        if (data.session) { close(); location.hash = '#cabinet'; }
+        else say($('aMsg'), 'Готово! Мы отправили письмо на ' + email + '. Открой его и нажми ссылку, чтобы подтвердить почту.', 'ok');
+      }
+    } catch (err) { say($('aMsg'), human(err), 'bad'); }
+    $('aSubmit').disabled = false;
+  });
+  $('aForgot').onclick = async () => {
+    const email = $('aEmail').value.trim();
+    if (!email) return say($('aMsg'), 'Впиши почту, и мы пришлём ссылку для нового пароля.', 'bad');
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back });
+    say($('aMsg'), error ? human(error) : 'Письмо со ссылкой отправлено на ' + email + '.', error ? 'bad' : 'ok');
+  };
+  $('cabOut').onclick = async () => { await sb.auth.signOut(); location.hash = '#top'; };
+  $('cabLink').onclick = async () => {
+    const { error } = await sb.auth.linkIdentity({ provider: 'discord', options: { redirectTo: back } });
+    if (error) say($('cabMsg'), human(error), 'bad');
+  };
+
+  if (sb) {
+    sb.auth.onAuthStateChange((_ev, session) => { user = session ? session.user : null; paint(); });
+    sb.auth.getSession().then(({ data }) => { user = data.session ? data.session.user : null; paint(); });
+  } else paint();
 }
 </script>
 </body>
