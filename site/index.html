@@ -137,7 +137,7 @@ nav .links a:hover{color:var(--ink)}
           <div><dt>Discord ID</dt><dd id="cabDiscord">Не привязан</dd></div>
           <div><dt>Аккаунт создан</dt><dd id="cabSince">—</dd></div>
         </dl>
-        <div class="vip"><svg width="40" height="40" viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#fff" opacity=".9"/><polygon points="14,13 22,29 6,29" fill="#ffd0de"/></svg><div><b>VIP за $0.99</b><p>Выключение активности, эксклюзивный значок VIP и свои значки. VIP привязывается к твоему Discord ID.</p><a class="btn alt" href="#vip" style="margin-top:10px;min-height:38px;background:#fff;color:#9b0b40;border:0">Подробнее и купить</a></div></div>
+        <div class="vip"><svg width="40" height="40" viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#fff" opacity=".9"/><polygon points="14,13 22,29 6,29" fill="#ffd0de"/></svg><div><b>VIP за $0.99 в месяц</b><p>Выключение активности, эксклюзивный значок VIP, бета-версии раньше всех и роль на Discord-сервере. VIP привязывается к твоему Discord ID.</p><a class="btn alt" href="#vip" style="margin-top:10px;min-height:38px;background:#fff;color:#9b0b40;border:0">Подробнее и купить</a></div></div>
         <div class="acts"><button class="btn alt" type="button" id="cabLink" hidden>Привязать Discord</button><button class="btn alt" type="button" id="cabOut">Выйти</button></div>
         <div class="msg" id="cabMsg" role="status"></div>
       </div>
@@ -271,18 +271,22 @@ nav .links a:hover{color:var(--ink)}
           <div><h3>Эксклюзивный значок VIP</h3><p>Круглый значок VIP рядом с твоим ником: в чате, в списке участников, в личных сообщениях и в профиле. Его видят все, у кого стоит CrystalDiscord.</p></div></div>
         <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 15.6 6.6 18.5l1.2-6L3.3 8.3l6.1-.7z" fill="none" stroke="#e0115f" stroke-width="2" stroke-linejoin="round"/><path d="M19 15v6M16 18h6" stroke="#e0115f" stroke-width="2.2" stroke-linecap="round"/></svg></div>
           <div><h3>Свои значки <span class="soon">скоро</span></h3><p>Создавай собственные значки со своей картинкой и подписью и показывай их рядом с ником всем пользователям мода.</p></div></div>
+        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" fill="none" stroke="#e0115f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 15h10" stroke="#e0115f" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <div><h3>Ранний доступ к бета-версиям</h3><p>Пробуй новые функции CrystalDiscord раньше всех, пока они ещё в разработке, и влияй на то, какими они станут.</p></div></div>
+        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e0115f" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2a19.9 19.9 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.8-3.7-13.8ZM8.3 15.5c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></div>
+          <div><h3>Роль VIP на Discord-сервере</h3><p>Особая роль на сервере CrystalDiscord: тебя сразу видно в списке участников сервера.</p></div></div>
       </div>
     </div>
     <aside class="buy" aria-label="Купить VIP">
       <div class="price">$0.99</div>
-      <div class="term">один раз · навсегда</div>
+      <div class="term">в месяц · 30 дней VIP</div>
       <div class="idrow" id="vipIdRow" hidden><span>Твой Discord ID: <code id="vipId"></code></span><button type="button" id="vipCopy">Копировать</button></div>
       <ol>
         <li>Узнай свой Discord ID: войди на сайт через Discord или в Discord включи «Режим разработчика» и нажми правой кнопкой на себя → «Копировать ID».</li>
         <li>Оплати $0.99 по кнопке ниже и в комментарии к оплате укажи свой Discord ID.</li>
-        <li>VIP включится в течение 24 часов. Перезапусти Discord — значок появится сам.</li>
+        <li>VIP включится в течение 24 часов и будет действовать 30 дней. Перезапусти Discord — значок появится сам. Чтобы продлить, просто оплати ещё раз.</li>
       </ol>
-      <a class="btn main" id="vipBuy" href="#vip" target="_blank" rel="noopener">Купить VIP за $0.99</a>
+      <a class="btn main" id="vipBuy" href="#vip" target="_blank" rel="noopener">Купить VIP за $0.99 / месяц</a>
       <p class="fine" id="vipFine">Оплата проходит на сайте платёжного сервиса: данные карты CrystalDiscord не видит.</p>
     </aside>
   </div>
@@ -403,7 +407,7 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
     ['Это безопасно для аккаунта?', 'Мод меняет только то, что видно в твоём клиенте, и не трогает твой токен. Но любые модификации клиента нарушают условия использования Discord, поэтому ставь мод на свой риск.'],
     ['Кто видит мою косметику?', 'Ты и все, у кого стоит CrystalDiscord, даже если вы не друзья. В обычном Discord у тебя остаётся настоящий профиль. На аккаунте ничего не покупается и не меняется.'],
     ['Почему в профиле «Играет в CrystalDiscord»?', 'Пока мод включён, в профиле показывается эта активность. Выключить её могут пользователи с VIP.'],
-    ['Как получить VIP?', 'Оплати $0.99 в разделе «VIP» и укажи в комментарии свой Discord ID. VIP включится в течение 24 часов, после этого перезапусти Discord. Покупка разовая, VIP остаётся навсегда.'],
+    ['Как получить VIP?', 'Оплати $0.99 в разделе «VIP» и укажи в комментарии свой Discord ID. VIP включится в течение 24 часов, после этого перезапусти Discord. VIP действует 30 дней, чтобы продлить, оплати ещё раз. Роль на Discord-сервере выдаётся вместе с VIP.'],
     ['Что мод отправляет на сервер?', 'Только твой ID Discord и выбранную косметику, имя и «Обо мне», чтобы их видели другие пользователи мода. Пароль и токен мод не трогает.'],
     ['Мод пропал после обновления Discord', 'Это нормально: Discord пересоздаёт свои файлы при каждом обновлении. Запусти установщик ещё раз. Настройки сохранятся.'],
     ['Что-то сломалось во внешнем виде', 'Выключи тему или свой CSS в разделе «Темы». Если не помогло, отключи недавно включённые плагины.'],
