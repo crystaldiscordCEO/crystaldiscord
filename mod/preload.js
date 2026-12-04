@@ -7,7 +7,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
   try { ipcRenderer.send('crystaldiscord:log', 'preload running on ' + location.hostname); } catch {}
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.15.2';
+  const VERSION = '1.16.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -1578,7 +1578,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       h('div', { class: 'ec-ultra' + (E.ultra ? ' on' : '') },
         h('div', { class: 'ec-ultra-t' },
           h('b', {}, 'Сверхэкономия в фоне'),
-          h('span', {}, 'Когда Discord свёрнут, окно перестаёт рисоваться, интерфейс замедляется в 10 раз, а неиспользуемая память выносится из оперативки. Обычно это в разы меньше памяти. Сообщения и уведомления приходят как обычно.'),
+          h('span', {}, 'Когда Discord свёрнут, окно перестаёт рисоваться, интерфейс замедляется в 20 раз, страница замораживается между проверками сообщений, Discord получает самый низкий приоритет, а неиспользуемая память выносится из оперативки каждые 30 секунд. Уведомления приходят с задержкой до «Просыпаться каждые» (по умолчанию 10 секунд).'),
           h('span', {}, 'В звонке режим мягче: голос не трогается, поэтому ни твой микрофон, ни голоса друзей не лагают. Развернул окно — всё сразу вернулось.')),
         toggle(() => !!E.ultra, (v) => { setE('ultra', v); render(); })),
       h('div', { class: 'ec-sec' }, 'Фоновый режим (когда Discord свёрнут)'),
@@ -3016,6 +3016,18 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
 .pf-form textarea.ec-in{min-height:90px;resize:vertical;font:13px/1.4 system-ui}
 .pf-hint{font:12px system-ui;color:#8c8ca3;margin-top:4px}
 .pf-count{float:right;font-weight:500;color:#8c8ca3}
+@keyframes nsGrad{from{background-position:0% 50%}to{background-position:-200% 50%}}
+@keyframes nsNeon{0%,100%{filter:drop-shadow(0 0 2px var(--nc)) drop-shadow(0 0 6px var(--nc))}50%{filter:drop-shadow(0 0 4px var(--nc)) drop-shadow(0 0 12px var(--nc))}92%{filter:drop-shadow(0 0 1px var(--nc))}}
+@keyframes nsGlow{0%,100%{filter:drop-shadow(0 0 3px var(--nc2))}50%{filter:drop-shadow(0 0 9px var(--nc2))}}
+@keyframes nsBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes nsPop{0%,100%{filter:drop-shadow(1px 1px 0 var(--nc2))}50%{filter:drop-shadow(3px 3px 0 var(--nc2))}}
+.ns-anim{display:inline-block}
+.ns-GRADIENT,.ns-anim[style*="background-image"]{animation:nsGrad 3s linear infinite}
+.ns-NEON{animation:nsNeon 2.4s ease-in-out infinite,nsGrad 3s linear infinite}
+.ns-GLOW{animation:nsGlow 2.2s ease-in-out infinite,nsGrad 3s linear infinite}
+.ns-TOON{-webkit-text-stroke:1px #000;animation:nsBounce 1.6s ease-in-out infinite,nsGrad 3s linear infinite}
+.ns-POP{animation:nsPop 1.4s ease-in-out infinite,nsBounce 1.4s ease-in-out infinite,nsGrad 3s linear infinite}
+@media (prefers-reduced-motion:reduce){.ns-anim{animation:none!important}}
 .pf-ns{margin-top:16px;padding:14px;border-radius:10px;background:#0d0d11;border:1px solid #ffffff12}
 .pf-ns .ec-sec{margin-top:0}
 .pf-l{display:block;font:700 12px system-ui;color:#c9c9d6;margin:12px 0 6px}
@@ -3136,11 +3148,16 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       const eff = (E.effects.find(([, v]) => v === ns.effectId) || [])[0] || '';
       if (font && !/DEFAULT|GG_SANS/.test(font)) nameEl.style.fontFamily = '"' + fontFamilyFor(font) + '","gg sans",sans-serif';
       const c = (ns.colors || []).map(toHex);
-      if (c.length > 1 && eff !== 'SOLID') { nameEl.style.background = 'linear-gradient(90deg,' + c[0] + ',' + c[1] + ')'; nameEl.style.webkitBackgroundClip = 'text'; nameEl.style.color = 'transparent'; }
-      else if (c[0]) nameEl.style.color = c[0];
-      if (eff === 'NEON' || eff === 'GLOW') nameEl.style.textShadow = '0 0 6px ' + (c[0] || '#fff') + ',0 0 14px ' + (c[0] || '#fff');
-      if (eff === 'TOON') nameEl.style.webkitTextStroke = '1px #000';
-      if (eff === 'POP') nameEl.style.textShadow = '2px 2px 0 ' + (c[1] || '#000');
+      // Анимации как у стилей имени в Nitro: градиент переливается, неон и свечение пульсируют, мульт и поп подпрыгивают
+      nameEl.style.setProperty('--nc', c[0] || '#ffffff');
+      nameEl.style.setProperty('--nc2', c[1] || c[0] || '#ffffff');
+      nameEl.classList.remove('ns-GRADIENT', 'ns-NEON', 'ns-GLOW', 'ns-TOON', 'ns-POP', 'ns-anim');
+      if (eff && eff !== 'SOLID') nameEl.classList.add('ns-anim', 'ns-' + eff);
+      if (c.length > 1 && eff !== 'SOLID') {
+        nameEl.style.backgroundImage = 'linear-gradient(90deg,' + c[0] + ',' + c[1] + ',' + c[0] + ')';
+        nameEl.style.backgroundSize = '200% 100%';
+        nameEl.style.webkitBackgroundClip = 'text'; nameEl.style.backgroundClip = 'text'; nameEl.style.color = 'transparent';
+      } else if (c[0]) nameEl.style.color = c[0];
     }
     // Палитра: сплошные цвета и готовые градиенты
     const NS_SOLID = ['#ffffff', '#f2c4ce', '#ff6b8b', '#e0115f', '#ff4d4d', '#ff8a3d', '#ffb84d', '#ffe066', '#c6f36b', '#3ddc97', '#2ec4b6', '#4dd8ff', '#4d9dff', '#5865f2', '#8b6cff', '#c56bff', '#ff6bd6', '#b0b3c0'];

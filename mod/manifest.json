@@ -1,12 +1,12 @@
 {
-  "version": "1.15.2",
-  "notes": "Шрифт в предпросмотре ника.",
+  "version": "1.16.0",
+  "notes": "Анимации стилей ника в предпросмотре, усиленная сверхэкономия.",
   "files": {
     "loader.js": {
-      "sha256": "53b39bfc6214dc455078318d3e370b1f1d0b0c4cf65eea5ea2b64812f6da0fc1"
+      "sha256": "e6914b09c46e5f647dc07f428c56c750a9ab94bad885a139af73d312ab1b0762"
     },
     "preload.js": {
-      "sha256": "9f32877c20c1ce2a0637aaa2296930c1a9bbec80ae3aaad64a6a5fe41b065177"
+      "sha256": "07a39912dbd7229a1f4ba419cbabbb7c8a87cd6c44c0aadd2d3c28071b67aa71"
     }
   }
 }

@@ -382,10 +382,10 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     if (!d.isAttached()) d.attach('1.3');
     return ecoWith(d.sendCommand(method, params || {}), 4000);
   };
-  const ecoPrio = (low) => {
+  const ecoPrio = (low, lowest) => {
     try {
       const pr = os.constants.priority;
-      for (const m of app.getAppMetrics()) { try { os.setPriority(m.pid, low ? pr.PRIORITY_BELOW_NORMAL : pr.PRIORITY_NORMAL); } catch {} }
+      for (const m of app.getAppMetrics()) { try { os.setPriority(m.pid, low ? (lowest ? pr.PRIORITY_LOW : pr.PRIORITY_BELOW_NORMAL) : pr.PRIORITY_NORMAL); } catch {} }
     } catch {}
   };
   const ecoMem = () => { try { return Math.round(app.getAppMetrics().reduce((a, m) => a + ((m.memory && m.memory.workingSetSize) || 0), 0) / 1024); } catch { return 0; } };
@@ -437,26 +437,30 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
         try { await cdp(win, 'HeapProfiler.collectGarbage'); } catch {}
         setTimeout(() => { if (s.gen === gen) trimMemory(mainPid); }, 2000);
         if (s.trimTimer) clearInterval(s.trimTimer);
-        s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) trimMemory(mainPid); }, 90000);
+        s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) trimMemory(mainPid); }, 45000);
         ecoLog('сверхэкономия во время звонка: мягкий режим, память ' + ecoMem() + ' МБ');
       } else ecoLog('идёт звонок или трансляция, фоновый режим пропущен');
       return ecoWatchVoice(win, gen);
     }
     if (c.ultra) {
-      // окно не рисуется (0 кадров), таймеры страницы реже, интерфейс медленнее в 10 раз, память выносится из оперативки
+      // Сверхэкономия (усиленная в 1.16): окно не рисуется, интерфейс замедлен в 20 раз, процессы Discord получают самый
+      // низкий приоритет, память выносится из оперативки каждые 30 секунд, а страница между проверками сообщений
+      // замораживается целиком (как «Заморозка»), просыпаясь раз в несколько секунд за уведомлениями.
       setPhase(s, 'light');
       try { s.bgPrev = typeof win.webContents.getBackgroundThrottling === 'function' ? win.webContents.getBackgroundThrottling() : false; win.webContents.setBackgroundThrottling(true); } catch {}
-      try { await cdp(win, 'Page.enable'); await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: 10 }); } catch (e) { ecoLog('отладчик недоступен: ' + (e && e.message)); }
+      try { await cdp(win, 'Page.enable'); await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: 20 }); } catch (e) { ecoLog('отладчик недоступен: ' + (e && e.message)); }
       try { await cdp(win, 'HeapProfiler.collectGarbage'); } catch {}
       try { win.webContents.send('crystaldiscord:clear-render-cache'); } catch {}
-      ecoPrio(true);
+      try { await session.defaultSession.clearCache(); } catch {}
+      ecoPrio(true, true);
       setTimeout(() => { if (s.gen === gen) trimMemory(0); }, 2500);
       if (s.trimTimer) clearInterval(s.trimTimer);
       s.trimTimer = setInterval(() => {
         if (s.gen !== gen || !isHidden(win)) return;
         cdp(win, 'HeapProfiler.collectGarbage').catch(() => {}).finally(() => trimMemory(0));
-      }, 90000);
-      ecoLog('сверхэкономия: окно не рисуется, интерфейс замедлен, память ' + ecoMem() + ' МБ');
+      }, 30000);
+      ecoLog('сверхэкономия: окно не рисуется, интерфейс замедлен в 20 раз, заморозка между проверками, память ' + ecoMem() + ' МБ');
+      if (!s.noFreeze) ecoLoop(win, gen);
       return;
     }
     setPhase(s, 'light');
@@ -487,7 +491,13 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       if (s.phase !== 'light') setPhase(s, 'light');
       await ecoSleep(Math.min(2000, c.wake * 500));          // страница просыпается и принимает накопленное
       if (s.gen !== gen || !isHidden(win)) return;
-      if (await ecoInCall(win)) { setPhase(s, 'voice'); ecoLog('начался звонок, заморозка отключена'); return ecoWatchVoice(win, gen); }
+      if (await ecoInCall(win)) {
+        setPhase(s, 'voice'); ecoPrio(false);
+        try { await cdp(win, 'Emulation.setCPUThrottlingRate', { rate: c.ultra ? 2 : 1 }); } catch {} // голос и микрофон не должны тормозить
+        if (s.trimTimer) { clearInterval(s.trimTimer); s.trimTimer = null; }
+        if (c.ultra) { let mp = 0; try { mp = win.webContents.getOSProcessId(); } catch {} s.trimTimer = setInterval(() => { if (s.gen === gen && isHidden(win)) trimMemory(mp); }, 45000); }
+        ecoLog('начался звонок, заморозка отключена'); return ecoWatchVoice(win, gen);
+      }
       try {
         await cdp(win, 'Page.setWebLifecycleState', { state: 'frozen' });
         if (s.gen !== gen) { try { await cdp(win, 'Page.setWebLifecycleState', { state: 'active' }); } catch {} return; }
