@@ -51,7 +51,8 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const VC_QUICKCSS = path.join(VC_DIR, 'quickCss.css');
   const VC_META = path.join(VC_DIR, 'meta.json');
   // Плагины, которые CrystalDiscord включает при первом запуске
-  const VC_START_PLUGINS = ['NoTrack', 'NoTypingAnimation', 'ConsoleJanitor', 'BetterSettings',
+  const VC_DISABLED = path.join(VC_DIR, 'disabled.json'); // сюда страховка пишет, если с Vencord Discord не загрузился
+  const VC_START_PLUGINS = ['NoTrack', 'NoTypingAnimation', 'ConsoleJanitor', 'BetterSettings', 'VolumeBooster',
     'ReadAllNotificationsButton', 'ShowHiddenChannels', 'MessageLogger', 'ViewRaw', 'NoBlockedMessages', 'FakeNitro'];
   try { fs.mkdirSync(VC_DIR, { recursive: true }); } catch {}
   const vcRead = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
@@ -66,6 +67,12 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       for (const n of VC_START_PLUGINS) st.plugins[n] = { enabled: old[n] && old[n].enabled === false ? false : true };
       try { vcWrite(VC_SETTINGS, JSON.stringify(st, null, 4)); } catch {}
     }
+    // плагины, добавленные в мод позже, включаем, если в настройках Vencord их ещё нет
+    st.plugins = st.plugins || {};
+    let added = false;
+    const old = readCfg().vencord || {};
+    for (const n of VC_START_PLUGINS) if (!st.plugins[n]) { st.plugins[n] = Object.assign({ enabled: !(old[n] && old[n].enabled === false) }, n === 'VolumeBooster' && old[n] && old[n].multiplier ? { multiplier: old[n].multiplier } : {}); added = true; }
+    if (added) { try { vcWrite(VC_SETTINGS, JSON.stringify(st, null, 4)); } catch {} }
     return st;
   }
   let vcBusy = null;
@@ -102,13 +109,21 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   // Запуск: preload синхронно забирает код Vencord и настройки, чтобы успеть до загрузки Discord
   ipcMain.on('crystaldiscord:vc-boot', (e) => {
     try {
-      // Официальная сборка Vencord временно не запускается: в 1.21–1.22 с ней Discord оставался на пустом экране.
-      // Включить для проверки можно ключом "vencordReal": true в config.json.
-      if (!trusted(e) || readCfg().vencordOff || readCfg().vencordReal !== true) { e.returnValue = null; return; }
+      // Официальная сборка не запускается, если её выключили в config.json ("vencordOff": true)
+      // или если страховка уже ловила пустой экран (vencord/disabled.json).
+      if (!trusted(e) || readCfg().vencordOff || fs.existsSync(VC_DISABLED)) { e.returnValue = null; return; }
       const js = vcRead(VC_JS);
       e.returnValue = js ? { js, settings: vcSettings() } : null;
     } catch { e.returnValue = null; }
   });
+  // Страховка: preload сообщает, что с Vencord Discord не загрузился — выключаем сборку до ручного включения
+  ipcMain.on('crystaldiscord:vc-failed', (e, info) => {
+    if (!trusted(e)) return;
+    const why = String(info || '').slice(0, 2000);
+    try { vcWrite(VC_DISABLED, JSON.stringify({ at: new Date().toISOString(), why }, null, 2)); } catch {}
+    log('vencord: Discord не загрузился с официальной сборкой — она выключена. Причина: ' + why);
+  });
+  ipcMain.handle('crystaldiscord:vc-enable', guard(() => { try { fs.unlinkSync(VC_DISABLED); } catch {} return true; }));
   ipcMain.on('crystaldiscord:vc-settings-get', (e) => { try { e.returnValue = trusted(e) ? vcSettings() : {}; } catch { e.returnValue = {}; } });
   ipcMain.handle('crystaldiscord:vc-settings-set', guard((_e, st) => { if (st && typeof st === 'object') vcWrite(VC_SETTINGS, JSON.stringify(st, null, 4)); }));
   ipcMain.handle('crystaldiscord:vc-css', guard(() => vcRead(VC_CSS) || ''));
@@ -120,7 +135,8 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   ipcMain.handle('crystaldiscord:vc-open-folder', guard(() => shell.openPath(VC_DIR)));
   ipcMain.handle('crystaldiscord:vc-status', guard(() => {
     let meta = {}; try { meta = JSON.parse(vcRead(VC_META) || '{}'); } catch {}
-    return { installed: fs.existsSync(VC_JS), at: meta.at || null, bytes: meta.bytes || 0, off: !!readCfg().vencordOff };
+    let dis = null; try { dis = JSON.parse(vcRead(VC_DISABLED) || 'null'); } catch {}
+    return { installed: fs.existsSync(VC_JS), at: meta.at || null, bytes: meta.bytes || 0, off: !!readCfg().vencordOff, failed: dis };
   }));
   ipcMain.handle('crystaldiscord:vc-update-now', guard(() => vcDownload('по кнопке')));
 
