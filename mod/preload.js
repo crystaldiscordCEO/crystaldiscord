@@ -33,7 +33,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
   // along with this program.  If not, see <https://www.gnu.org/licenses/>.
   //
   // Плагины: NoTrack (Cyn, Ven, Nuckyz, Arrow, Cramber), NoTypingAnimation (AutumnVN),
-  // ConsoleJanitor (Nuckyz, sadan), BetterSettings (Kyuuhachi). Патчи и логика взяты из исходников Vencord
+  // ConsoleJanitor (Nuckyz, sadan), BetterSettings (Kyuuhachi), VolumeBooster (Nuckyz, sadan). Патчи и логика взяты из исходников Vencord
   // без изменений; движок патчей повторяет src/webpack/patchWebpack.ts и src/utils/patches.ts Vencord
   // в упрощённом виде (без React-компонентов, которых в CrystalDiscord нет).
   // ===================================================================================================
@@ -209,6 +209,42 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
             find: 'handleOpenSettingsContextMenu=',
             replacement: { match: /(?=handleOpenSettingsContextMenu=.{0,100}?null!=\i&&.{0,100}?(await [^};]*?\)\)))/, replace: '_vencordBetterSettingsEagerLoad=(async ()=>$1)();' },
             predicate: (s) => s.eagerLoad,
+          },
+        ],
+      },
+      {
+        // VolumeBooster (Nuckyz, sadan) — src/plugins/volumeBooster/index.ts. Только патчи для Discord на ПК.
+        name: 'VolumeBooster',
+        settings: { multiplier: 2 },
+        mult() { const m = Number(this.settings.multiplier); return m >= 1 && m <= 5 ? m : 2; },
+        patches: [
+          // Change the max volume for sliders to allow for values above 200
+          {
+            find: '.m7TNdF', // #{intl::USER_VOLUME}
+            replacement: { match: /(?<=maxValue:)\i\.isPlatformEmbedded\?200:100(?=,)/, replace: '200*$self.mult()' },
+          },
+          {
+            find: 'currentVolume:',
+            replacement: { match: /(?<=maxValue:)\i\.\i\?(\d+?):\d+?(?=,)/, replace: (_, higherMaxVolume) => higherMaxVolume + '*$self.mult()' },
+          },
+          // Prevent Audio Context Settings sync from trying to sync with values above 200, changing them to 200 before we send to Discord
+          {
+            find: 'AudioContextSettingsMigrated',
+            replacement: [
+              { match: /(?<=isLocalMute\(\i,\i\),volume:(\i).+?\(0,\i\.\i\)\(\i,\i,\{volume:)\1(?=\}\))/, replace: '$&>200?200:$&' },
+              { match: /(?<=Object\.entries\(\i\.localMutes\).+?volume:).+?(?=,)/, replace: '$&>200?200:$&' },
+              { match: /(?<=Object\.entries\(\i\.localVolumes\).+?volume:).+?(?=})/, replace: '$&>200?200:$&' },
+            ],
+          },
+          // Prevent the MediaEngineStore from overwriting our LocalVolumes above 200 with the ones the Discord Audio Context Settings sync sends
+          {
+            find: '="MediaEngineStore",',
+            replacement: [
+              {
+                match: /(\.settings\.audioContextSettings.+?)(\i\[\i\])=(\i\.volume)(.+?setLocalVolume\(\i,).+?\)/,
+                replace: (_, rest1, localVolume, syncVolume, rest2) => rest1 + '(' + localVolume + '>200?void 0:' + localVolume + '=' + syncVolume + ')' + rest2 + localVolume + '??' + syncVolume + ')',
+              },
+            ],
           },
         ],
       },
@@ -456,7 +492,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
   }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.22.2';
+  const VERSION = '1.23.0';
   const CRYSTAL_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD4AAAA4CAYAAAClmEtZAAAK9UlEQVR42t1aa2wcVxX+7p3H2rtrO7HdOnWa2q0d0gehVNBHALFTVUhAKRJSeQh+RLRQgWgFiBYaFslrQC1SG0VqQeVPFaUIobZAKmhEkSDe1DQVSOBUTZq0cZK6ceJHbCe2d7y787iHHzs7O6992K0Ttzc/4pk7r3O/75zznXNXwhoaw+nHsx85Od/798Uz2dV+F187Ru+kK/quSfVt/fDAxXiftFaQ7pbivRs+thXJ5jjUof+xg2I++4FGfDi9S+sweKrrjm0AgK7OTmy5fvVRXwNUF0ObFsl35tqeq7EdXZnVfKt8qdFeP7cEe7oA/tRfIV3WhjeOv4W8Po/+5lYgP/XBRFwtmkMbzy6BbAE7X4QwLdij45h57Q2s57GBDyTVh9OPZ/vGl/wnCVgQBgBgHVewo7lv2XQnosyaovpwepcGCM35PK1rqpBSLIJwXZ0Aqvi6xBg6mDoAYLnGN3SPfDEMVovmUHLBgGoTEvNFJEWJaLZpVZASInTvZVIMO5r7Mo/mT2QaRFpz/s4CyDDGspcQcaFtnrGh2ASy7Ip3eQ0VFO2HBLQypSaCjsHBeJACMEREYIyxS+XjAyrjjtGeD7aF9+sd1AkwTc96ENqZggeUTVUNZ4xlHOMGARxwTh8AcHs1oy+K4Yn5YjQPvDT3+DYMMyQtk7Ja9z2MsQyAMrWztWi+6oYPp3dprVwJoR2M5AAgbPGu3+cY7/6/IsPJB8PK/Vst2iEfJg/aELUNXsFHDK4ojxOR5kRFEFGWiLSVG05au8FCEdt7TEQl3w4M27PuedvSlov6JRMww+ldWvuCnQrRXIhKYHMMrkYuqixCatW1uhMUNCIixpj2buRoTw4hNIPRvJZHkfPvokrWWqmgETnak4sWJqFo7rXLsmDbgbRH7xOtPpzememZsVLJIoVzty+oBWjuXGtbpWtsIYD3WZEy0G6UyBI03It2yLctq+oDm1fhM+X3uAgZ2jxbJWfXiOzVJKu9ah7+nmp1O9M/XkCSK5Fo+4MaKhLVsyhUNCMD3Jql+nD68WzPjJVqcYyOQtFH82A0d2hOBcOXxgiAWKs+Xs7XZb+OFClB3xaiYp1ngQwSbnGCtd5sLOdrn2FBmkf4s4u4Z67ICEUq3StAa9vwK46diwhkyxAt5fRl2QBnruGr6d+rk84E1aa5V7SUmUGITHNEpch+yQzftfHWusJf6rm8agsp6AJBmRo8XjM+vr73Kq1Wx5OvS1SM99Cc93eD93dH36PIUK/shNzZFqnX6VIbvjg8osmTc1Wro7cXZkKBjMdjSDz6LSR+fg+Sj96HxI5vgCea3NzNe7rQ9rsdaNn9MNqeH0Tiwa+EPQZUN8ANp3fSqhm+dGJ8qDh3HvFlhAP1218A79ngHiu3Xofm+79Urn7QtuPr4G1Jdz7+xU+h/Zf3gnHuQ5zq1AQtXMFwemddN0wn+rSGDV8cHtEWsyPZt/a/giabkGxQ5PF4DMqt1wEA5k+N44kfpXFwz3NQtt0AKdEM+YYed1GOvPwq0vd8F0defhVy6qOQr+/xNSAI1YNbC1cGtkgtAGo3StKJPi1G0lBDhi9mR7JMYIgxpGYPvwkOBouhsdq8u8P985tf/ipe3PsCbtY+DXNsEsqdt0C5sb9E5fkctNs15IWF627cCnNsErIzRw1UgN28GQDQvmDXbFKsIzXTCbU21Udu3p7JHRghxpACAP3UOGZOj8PTq66bs93T8zns/e9BjIyNIjM4iKeeeNI3f2zffswIA9lsFg9+/wd44Xs/a7gB0cKVgRZWYmCLQVXp/oCyKdPBlFQT4/hpcz9FGr6z48bMWG52YHTffndy+pURqAUTBEBCdF8ilL7OzvoOZ4SBR3b/FlPn52C8+G+Yr4365kfGRrFrz9OltO6ZC/YootAGAFkA8tR8JBv7lJYBCQwcLFTaukfdBse2jl4svnbMnTx6dgwK48vKq2KpCHNsErwtiWvlSgC7VkrCWlyCffQdAMDmT97iu+/zP74f1tF3fA0IAYIVfreLNgBMvv4GrNMTITbuaO7LtDnXEQhtTPZtQrqGx9s7NQBoGpuFefTt0ovfHHMf1FQtDgpRESbzeunU3n8BAB557DF0chWfufp63FFsLc0VDOSfeQlKzwY8/Lm7AQAPbfssrKf/BrLtugVRt1RBm/JF8PM6CsfHQ6mtg6kaB3MDZKwa4vGmphQAbGq7DMd//xfop8ahz865bSDGgAeUq0LL79Xh4kLJ8Hz2EBZ/+BvcddNtOPPnf+KPd30HsXM5V5sv7X4JuV/vxS9+ksbik3/Cw503oXjybAMNCNtH8/yhE2iWVczMTEE9Oe00Q0potzMl5S12GADJrmQAuRzyrxQqbL304XTuHA7v2Ysmm5xbSivUIquAGWrER/bV7FMTyO18HiREZZfEU7UtPbsfS8+iZoe1PGJcwnN33kvdUtw9Z56cgKXn0aSUIvbr/9iPLfd9TQOQ7WKxAclBWzhPskFIymoKhgfx9qaklmASLF2Hpeu4Qo5j8vUj4GCwqXQjrxLcRK3NAiGiGw6C6u6eCE9aU7mE/qv7UEab8kXoh0dh6zokZzETRRvW4VMDv2rbml3HFF9pW9YGMhi2o0tzDf+Eenno5b1qi2/1Gw1wLvWD7SUP2qLBDqpXsqonp2BPXQDN69D/cxRmLgdL1yEMA628hPrcWyfQCTnFPJJXUCk1CgAKGLqbk5pL9WlR1DYGXhpjkuvfZfm4HjK2o0vbg6ms7wMv6OAdrVVdgAyzwhequf1TVZ8bR0YxNzoRXRnKMmAYKJ6ZguIsfDlOCI8CZKXNyQriLGKLRmWSL9iUP6i8YpVJUTW/ExHIMPHQ/j9g6PRRLJhFEBHG8xew+82DeHnyeF3/bmSU/bycCsvfSh60K3bxlIt4LBGPjqEB3RxjPITYgpGvTntBYKqC2zb2Y9/xQ9h3/JBv/uau3io7tWGNnltcQGcsEXm9wrivji+jTQGXsUFQuVSJ6smiDSjV/awWAnp+qa6MvftDH0dHPImz46cxodhYF4sj1dGLa9ZVavXi9DT4hjbffVaDcSXGJBiOBvB3aAl24HlOgMvIJe0b/YuDMnXKCDTcBgr21Yhw+8YtsLv6oy8v//yD88g35Os0mb1uaTn4CiLXeAAoOh1cuRTgwHc092UkuXrJ6fVviwg5yxyIainRvA6RL4b3vKv01XwEMUrJ1Zydb6gBETI8Fqvp20HA8ralye2QIRiwZPuViUm2L6eWb47ax7KXCrBPTkRXay5rqhtjOcKpkQZE1IhLCiTOYQrLF8m9gPnkrBRLya1chSlsmMKvk01hR/p3pHqLiOZBw6vlbjLNSAETROmMpSNZ1Kv3BaUYJoQVQtuMWEZdWOCtXK7nrrCjq6SqQS1I81pKrUzzaqPQ4CZSC1fcBRMeqRoUXhYIBbIPcInLWiP+7R1l2Ve3Nl8mzd/NJkKypdW9t8wWK+JZBQicNwpZniMrVU8zR0RzrSraETSvZrit65EMW+lQmOTjRxDtAgRMEPZgKsObJGVZDw+mFkVSDkQ2xBuI5rWZtrJBNXzbAmHRKrmWHGcchhH+9aFt255c6B+tSiXAbW7fkAWQciVqYDNwOTSP2k2xPBVW1Hd6R4IrWBRmpG+X0QZoEADkeTM/mDejH7hAJuYQ/olGq6pmy4Znzx7LagDE9EzkM3ILC9HnheH+Nt3V3JKOtyksgeeMwsAEpEEpVxvtaWFgkmovzoJpZAHg/80OTCKMFZWiAAAAAElFTkSuQmCC';
 
   // ---------- Настройки ----------
@@ -1772,7 +1808,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     'Сначала укажи ссылку на файл обновлений': 'Enter the update file link first', 'Нет': 'None',
     'Моды, темы, оптимизация и профиль для Discord.': 'Mods, themes, optimization and profile for Discord.',
     'Открой Updater, чтобы узнать подробности': 'Open Updater for details', 'Открыть Updater': 'Open Updater',
-    'Игровой режим': 'Game mode', 'Активность «Играет в CrystalDiscord» · VIP': 'Activity "Playing CrystalDiscord" · VIP', 'Активность «Играет в CrystalDiscord» · выключить можно с VIP': 'Activity "Playing CrystalDiscord" · VIP can turn it off', 'Безопасный режим': 'Safe mode', 'Оформление': 'Appearance', 'Настроить': 'Customize',
+    'Значок VIP': 'VIP badge', 'Игровой режим': 'Game mode', 'Активность «Играет в CrystalDiscord» · VIP': 'Activity "Playing CrystalDiscord" · VIP', 'Активность «Играет в CrystalDiscord» · выключить можно с VIP': 'Activity "Playing CrystalDiscord" · VIP can turn it off', 'Безопасный режим': 'Safe mode', 'Оформление': 'Appearance', 'Настроить': 'Customize',
     'Память': 'Memory', 'Процессор': 'CPU', 'Discord сейчас': 'Discord now',
     'Все процессы Discord, как в диспетчере задач. Обновляется каждую секунду.': 'All Discord processes, like Task Manager. Updates every second.',
     'Нагрузка Discord на процессор, как в диспетчере задач.': 'Discord CPU load, like Task Manager.',
@@ -2070,7 +2106,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
         'Discord optimization. The plugins change Discord’s code at startup, so any change here takes effect after restarting Discord.')),
       h('div', { class: 'ec-note' }, vcReal
         ? tx('Работает настоящий Vencord (официальная сборка). Все его плагины — в настройках Discord → Vencord → Plugins.', 'Real Vencord is running (official build). All its plugins are in Discord settings → Vencord → Plugins.')
-        : tx('Работает встроенная версия этих четырёх плагинов.', 'The built-in version of these four plugins is running.')),
+        : tx('Работает встроенная версия этих плагинов.', 'The built-in version of these plugins is running.')),
       ...plugin('NoTrack', 'NoTrack', tx('Отключает слежку Discord (аналитику), метрики и отчёты об ошибках Sentry. Этот плагин всегда включён.', 'Disables Discord’s tracking (analytics), metrics and Sentry crash reporting. Always on.'), true),
       opt('NoTrack', 'disableAnalytics', true, tx('Блокировать аналитику Discord', 'Block Discord’s tracking analytics'), tx('Перестаёт отправлять события в Discord.', 'Stops sending tracking events to Discord.')),
       row(tx('Оставить события для значков', 'Still send badge events'), tx('События, нужные для значков «Время игры» и «Стриминг», всё равно отправляются.', 'Events needed for the “Play time” and “Streaming” badges are still sent.'), h('b', {}, tx('всегда', 'always'))),
@@ -2078,6 +2114,9 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       ...plugin('ConsoleJanitor', 'ConsoleJanitor', tx('Убирает лишние сообщения и ошибки Discord в консоли.', 'Disables annoying console messages/errors.')),
       opt('ConsoleJanitor', 'disableLoggers', false, tx('Отключить логгеры Discord', 'Disable Discord’s loggers'), tx('Глушит журналы Discord, кроме ошибок и логгеров GatewaySocket и Routing/Utils.', 'Silences Discord’s loggers except errors and the GatewaySocket and Routing/Utils loggers.')),
       opt('ConsoleJanitor', 'disableSpotifyLogger', true, tx('Отключить логгер Spotify', 'Disable the Spotify logger'), tx('Он раскрывает данные аккаунта и токен доступа Spotify.', 'It leaks account information and the access token.')),
+      ...plugin('VolumeBooster', tx('Громкость выше 200%', 'Volume above 200%') + ' (VolumeBooster)', tx('Ползунки громкости людей в голосовом канале и трансляций (стримов) идут выше обычного максимума: правый клик по человеку или стриму → «Громкость».', 'User and stream volume sliders in voice channels go above the usual maximum: right-click a user or a stream → Volume.')),
+      row(tx('Максимум громкости', 'Maximum volume'), tx('Насколько можно усилить звук. Обычный максимум Discord — 200%.', 'How far the volume can go. Discord’s usual maximum is 200%.'),
+        (() => { const sel = h('select', {}, ...[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((m) => h('option', { value: String(m) }, (200 * m) + '%'))); sel.value = String(get('VolumeBooster', 'multiplier', 2)); sel.onchange = () => set('VolumeBooster', 'multiplier', Number(sel.value)); return sel; })()),
       ...plugin('BetterSettings', 'BetterSettings', tx('Ускоряет открытие настроек Discord.', 'Enhances your settings-menu-opening experience.')),
       opt('BetterSettings', 'disableFade', true, tx('Без анимации перехода', 'Disable the crossfade animation'), tx('Настройки открываются и закрываются без плавных переходов и задержек.', 'Settings open and close without fades or delays.')),
       opt('BetterSettings', 'eagerLoad', true, tx('Без задержки при первом открытии', 'Remove the first-open delay'), tx('Убирает задержку загрузки, когда открываешь настройки в первый раз.', 'Removes the loading delay when opening the menu for the first time.')),
@@ -2167,10 +2206,11 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
         ? row('Доступно обновление ' + updateInfo.version, updateInfo.notes || 'Открой Updater, чтобы узнать подробности', btn('Открыть Updater', () => { tab = 'updater'; render(); }))
         : null,
       quick('safe', 'Безопасный режим', () => !!cfg.safeMode, (v) => { cfg.safeMode = v; applyStyles(); save(); }),
-      quick('star', 'Значки VIP', () => (((cfg.pluginData || {}).RealCosmetics || {}).vipBadges !== false), (v) => {
-        try { cfg.pluginData = cfg.pluginData || {}; cfg.pluginData.RealCosmetics = Object.assign({}, cfg.pluginData.RealCosmetics, { vipBadges: !!v }); } catch {}
-        webFrame.executeJavaScript('window.__crystalRC&&window.__crystalRC.setBadges(' + (v ? 'true' : 'false') + ')').catch(() => {});
-      }),
+      isVip ? quick('star', 'Значок VIP', () => myVipOn, (v) => {
+        myVipOn = !!v;
+        webFrame.executeJavaScript('window.__crystalRC&&window.__crystalRC.setMyVip(' + (v ? 'true' : 'false') + ')').catch(() => {});
+        toast(v ? tx('Твой значок VIP снова виден всем', 'Your VIP badge is visible to everyone again') : tx('Твой значок VIP скрыт у всех пользователей мода', 'Your VIP badge is hidden for all mod users'));
+      }) : null,
       quick('game', isVip ? 'Активность «Играет в CrystalDiscord» · VIP' : 'Активность «Играет в CrystalDiscord» · выключить можно с VIP',
         () => (isVip ? cfg.rpc !== false : true),
         (v) => {
@@ -2824,6 +2864,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       // Свой аватар и баннер: ссылка на картинку (png, jpg, webp или анимированный gif) на разрешённом хостинге
       if (MEDIA_RE.test(str(d.avatar, 300))) o.avatar = str(d.avatar, 300);
       if (MEDIA_RE.test(str(d.banner, 300))) o.banner = str(d.banner, 300);
+      // VIP сам выключил свой значок (видят все пользователи мода)
+      if (d.vipHidden === true) o.vipHidden = true;
       return o;
     }
     S.me = clean(S.me);
@@ -3040,17 +3082,19 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
         others.clear(); for (const [k, v] of next) others.set(k, v);
         sync.error = ''; sync.count = others.size; sync.last = new Date().toLocaleTimeString();
         // Бесплатный сервер теряет данные, когда засыпает: если нашего профиля там нет, отправляем заново
-        if (meId && S.enabled && !isEmpty(S.me) && !prof[meId]) pushSoon();
+        if (meId && !isEmpty(myPayload() || {}) && !prof[meId]) pushSoon();
         if (changed) refresh(); // без изменений Discord ничего не перерисовывает — экономия процессора
       } catch (e) { sync.error = String((e && e.message) || e); }
       render();
     }
     let pushTimer = 0;
     const pushSoon = () => { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); };
+    // Что уходит на сервер: косметика, а если она выключена — только отметка «значок VIP выключен»
+    const myPayload = () => (S.enabled ? S.me : (S.me.vipHidden ? { vipHidden: true } : null));
     async function push() {
       if (!server() || !meId || typeof CD.cosSync !== 'function') return;
       try {
-        const r = await CD.cosSync('put', { server: server(), key: S.groupKey, userId: meId, secret: S.secret, data: S.enabled ? S.me : null });
+        const r = await CD.cosSync('put', { server: server(), key: S.groupKey, userId: meId, secret: S.secret, data: myPayload() });
         sync.error = r && r.ok ? '' : (r && r.error) || 'ошибка';
       } catch (e) { sync.error = String((e && e.message) || e); }
       render();
@@ -3985,7 +4029,9 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       ['[class*="userPopout"] h1[class*="nickname"], [class*="user-profile-popout"] h1, [class*="userProfileOuter"] h1[class*="nickname"], [class*="userProfileModal"] h1[class*="nickname"]', true, ''],
     ];
     // Owner показывается всегда и не выключается; переключатель скрывает только значки VIP.
-    const rankOf = (id) => (!id ? '' : (OWNER_IDS.has(id) ? 'o' : '') + (S.vipBadges !== false && vipIds.has(id) ? 'v' : ''));
+    // Свой значок VIP человек может выключить сам: тогда его не видит никто.
+    const vipHiddenBy = (id) => (id === meId ? !!S.me.vipHidden : !!(others.get(id) || {}).vipHidden);
+    const rankOf = (id) => (!id ? '' : (OWNER_IDS.has(id) ? 'o' : '') + (S.vipBadges !== false && vipIds.has(id) && !vipHiddenBy(id) ? 'v' : ''));
     function rankEl(id, rank, big) {
       const box = document.createElement('span');
       box.className = 'cd-rank' + (big ? ' big' : '');
@@ -4019,6 +4065,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       }
     }
     function setBadges(on) { S.vipBadges = !!on; persist(); vipScan(true); render(); }
+    function setMyVip(on) { setMe({ vipHidden: on ? null : true }); vipScan(true); }
 
     // Идёт ли сейчас трансляция экрана/игры (Go Live) или включена камера: тогда фоновый режим ничего не трогает,
     // иначе зрители перестают видеть картинку (захват и кодирование видео работают в процессах Discord).
@@ -4042,6 +4089,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       setRpc(on) { rpcWanted = !!on; applyRpc(); },
       isVip() { return isVip; },
       setBadges(on) { setBadges(on); },
+      myVip() { return !S.me.vipHidden; },
+      setMyVip(on) { setMyVip(!!on); },
       mount(id) {
         host = document.getElementById(id);
         if (!cat.loaded && !cat.loading) loadCatalog();
@@ -4081,10 +4130,13 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
   }
 
   let isVip = false;
+  let myVipOn = true;
+  try { myVipOn = !((((cfg.pluginData || {}).RealCosmetics || {}).me || {}).vipHidden); } catch {}
   function refreshVip() {
     try {
-      webFrame.executeJavaScript('window.__crystalRC?window.__crystalRC.isVip():false').then((v) => {
-        if (isVip !== !!v) { isVip = !!v; render(); }
+      webFrame.executeJavaScript('window.__crystalRC?[window.__crystalRC.isVip(),window.__crystalRC.myVip?window.__crystalRC.myVip():true]:[false,true]').then((r) => {
+        const v = !!(r && r[0]), mine = !(r && r[1] === false);
+        if (isVip !== v || myVipOn !== mine) { isVip = v; myVipOn = mine; render(); }
       }).catch(() => {});
     } catch {}
   }

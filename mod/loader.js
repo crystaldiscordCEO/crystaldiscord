@@ -31,6 +31,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     NoTypingAnimation: { enabled: true },
     ConsoleJanitor: { enabled: true, disableLoggers: false, disableSpotifyLogger: true, whitelistedLoggers: 'GatewaySocket; Routing/Utils' },
     BetterSettings: { enabled: true, disableFade: true, eagerLoad: true },
+    VolumeBooster: { enabled: true, multiplier: 2 },
   };
   ipcMain.on('crystaldiscord:get-vencord', (e) => {
     let v = {};
