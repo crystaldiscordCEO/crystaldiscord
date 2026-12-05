@@ -56,7 +56,8 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const VC_OWN_OPT = ['NoTypingAnimation', 'ConsoleJanitor', 'BetterSettings', 'VolumeBooster'];
   const VC_START_PLUGINS = ['NoTrack',
     'ReadAllNotificationsButton', 'ShowHiddenChannels', 'MessageLogger', 'ViewRaw', 'NoBlockedMessages', 'FakeNitro'];
-  try { fs.mkdirSync(VC_DIR, { recursive: true }); } catch {}
+  // Vencord из мода убран (1.33.0): скачанную раньше сборку удаляем, новую не качаем
+  try { fs.rmSync(VC_DIR, { recursive: true, force: true }); } catch {}
   const vcRead = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
   const vcWrite = (f, data) => { const tmp = f + '.tmp'; fs.writeFileSync(tmp, data); fs.renameSync(tmp, f); };
   function vcSettings() {
@@ -107,13 +108,15 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     else if (age > 24 * 3600 * 1000) vcDownload('ежедневное обновление');
     setInterval(() => vcDownload('ежедневное обновление'), 24 * 3600 * 1000).unref();
   };
-  if (app.isReady()) vcStart(); else app.whenReady().then(vcStart);
+  void vcStart; // сборка Vencord больше не скачивается
 
   // Запуск: preload синхронно забирает код Vencord и настройки, чтобы успеть до загрузки Discord
   ipcMain.on('crystaldiscord:vc-boot', (e) => {
     try {
       // Официальная сборка не запускается, если её выключили в config.json ("vencordOff": true)
       // или если страховка уже ловила пустой экран (vencord/disabled.json).
+      e.returnValue = null; return; // Vencord больше не запускается
+      // eslint-disable-next-line no-unreachable
       if (!trusted(e) || readCfg().vencordOff || fs.existsSync(VC_DISABLED)) { e.returnValue = null; return; }
       const js = vcRead(VC_JS);
       e.returnValue = js ? { js, settings: vcSettings() } : null;
