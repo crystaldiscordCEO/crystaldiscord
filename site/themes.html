@@ -4,30 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Темы и плагины — CrystalDiscord</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/crystal-64.png">
+<link rel="apple-touch-icon" href="/crystal-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0c0d10;--card:#131419;--card2:#16171d;--ink:#eceef3;--mute:#9a9caa;--line:#ffffff14;--ruby:#e0115f;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root{color-scheme:dark;--bg:#0d0b12;--card:#14121b;--card2:#17141f;--ink:#eceef3;--mute:#9a9caa;--line:#ffffff14;--ruby:#9b7bf0;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Barlow","Bahnschrift","Segoe UI",system-ui,sans-serif}
 a{color:inherit}
 h1,h2,h3{font-family:var(--mono);letter-spacing:-.03em;margin:0}
 .wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px)}
-nav{transition:transform .3s ease;position:sticky;top:0;z-index:10;background:#0c0d10cc;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav{transition:transform .3s ease;position:sticky;top:0;z-index:10;background:#0d0b12cc;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 nav .wrap{max-width:1280px;display:flex;align-items:center;gap:22px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font:800 17px var(--mono);text-decoration:none}
-.logo svg{width:24px;height:28px}
+.logo img{object-fit:contain;width:28px;height:28px}
 .links{display:flex;gap:4px}
 .links a{font:14px var(--mono);padding:7px 12px;border-radius:9px;color:#b7b9c6;text-decoration:none}
 .links a:hover,.links a.on{background:#ffffff0d;color:#fff}
 .lang{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;font:700 12.5px var(--mono);background:var(--card)}
 .lang button{border:0;background:none;color:var(--mute);font:inherit;padding:9px 12px;cursor:pointer}
 .lang button.on{background:var(--ruby);color:#fff}
-.navdl{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px;border-radius:10px;background:#fff;color:#0c0d10;font:700 13.5px var(--mono);text-decoration:none;white-space:nowrap}
-.navdl svg{width:16px;height:16px}.navdl:hover{background:#ffe3ec}
+.navdl{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px;border-radius:10px;background:#fff;color:#0d0b12;font:700 13.5px var(--mono);text-decoration:none;white-space:nowrap}
+.navdl svg{width:16px;height:16px}.navdl:hover{background:#f0ebff}
 @media(max-width:980px){.navdl{display:none}}@media(max-width:700px){.links{order:5;width:100%;overflow-x:auto}}
-header{padding:clamp(40px,6vw,84px) 0 28px;background:radial-gradient(50% 70% at 10% 0%,#e0115f1c,transparent 70%)}
+header{padding:clamp(40px,6vw,84px) 0 28px;background:radial-gradient(50% 70% at 10% 0%,#9b7bf01c,transparent 70%)}
 .kick{font:700 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
 header h1{font-size:clamp(38px,6vw,70px);line-height:1.06;margin:18px 0 16px;max-width:12em}
 header p{font:14px/1.6 var(--mono);color:var(--mute);max-width:36em;margin:0}
@@ -44,17 +46,17 @@ hr{border:0;border-top:1px solid var(--line);margin:0}
 select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:11px;min-height:44px;padding:0 12px;font:13px var(--mono)}
 .count{margin-left:auto;font:13px var(--mono);color:var(--mute)}
 .count b{color:#fff}
-.how{display:flex;gap:12px;align-items:flex-start;background:#1a0b14;border:1px solid #e0115f40;border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:14.5px;color:#e9cbd6}
+.how{display:flex;gap:12px;align-items:flex-start;background:#140d22;border:1px solid #9b7bf040;border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:14.5px;color:#dcd2f2}
 .how b{color:#fff}
-.how svg{width:20px;height:20px;flex:none;color:#ff6b95;margin-top:2px}
+.how svg{width:20px;height:20px;flex:none;color:#bda8ff;margin-top:2px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding-bottom:30px}
 .item{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .15s,transform .15s}
 .item:hover{border-color:#ffffff30;transform:translateY(-2px)}
-.thumb{aspect-ratio:16/9;background:#0f1014;position:relative;overflow:hidden}
+.thumb{aspect-ratio:16/9;background:#100e15;position:relative;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb .ph{position:absolute;inset:0;display:grid;place-items:center;font:800 40px var(--mono);color:#ffffff30;background:linear-gradient(135deg,#1d0a15,#121318)}
+.thumb .ph{position:absolute;inset:0;display:grid;place-items:center;font:800 40px var(--mono);color:#ffffff30;background:linear-gradient(135deg,#150e24,#13111a)}
 .badge{position:absolute;left:10px;top:10px;font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:7px;background:#000000b0;color:#fff;backdrop-filter:blur(4px)}
-.badge.p{color:#9ee8c4}.badge.t{color:#ffb3c9}
+.badge.p{color:#9ee8c4}.badge.t{color:#e0d6ff}
 .body{padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
 .body h3{font-size:15px;letter-spacing:-.01em}
 .body p{margin:0;color:var(--mute);font:12.5px/1.55 var(--mono);flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -66,7 +68,7 @@ select{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 .acts a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border-radius:9px;font:700 12.5px var(--mono);text-decoration:none}
 .acts svg{width:14px;height:14px;flex:none}
 .acts a{min-height:34px;max-height:34px;padding:0 10px}
-.acts .dl{background:#fff;color:#0c0d10}.acts .dl:hover{background:#ffe3ec}
+.acts .dl{background:#fff;color:#0d0b12}.acts .dl:hover{background:#f0ebff}
 .acts .pg{background:var(--card2);border:1px solid var(--line);color:var(--ink)}.acts .pg:hover{border-color:#ffffff40}
 .more{display:flex;justify-content:center;padding:0 0 60px}
 .more button{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:11px;min-height:44px;padding:0 22px;font:700 13.5px var(--mono);cursor:pointer}
@@ -82,7 +84,7 @@ nav.hide{transform:translateY(-100%)}
 <body>
 <nav>
   <div class="wrap">
-    <a class="logo" href="/"><svg viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#e0115f"/><polygon points="14,1 26,9 14,13" fill="#ff7aa3"/><polygon points="14,13 22,29 6,29" fill="#9b0b40"/><polygon points="2,9 14,13 6,29" fill="#c40e52"/></svg>CrystalDiscord</a>
+    <a class="logo" href="/"><img src="/crystal-64.png" alt="" width="28" height="28">CrystalDiscord</a>
     <div class="links"><a href="/" data-i="nHome">Главная</a><a href="/themes.html" id="lnT" data-i="themes">Темы</a><a href="/themes.html?type=p" id="lnP" data-i="plugins">Плагины</a><a href="/#vip">VIP</a><a href="/#faq" data-i="nFaq">Вопросы</a></div>
     <div class="lang" id="langSw"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
     <a class="navdl" href="https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe" data-dl download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i="dl">Скачать</span> <span class="ver"></span></a>

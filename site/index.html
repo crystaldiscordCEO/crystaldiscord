@@ -4,17 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrystalDiscord</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/crystal-64.png">
+<link rel="apple-touch-icon" href="/crystal-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a mod's home page, confident and shiny but tidy
-   IDEA a jeweller's display case: one cut ruby crystal on velvet, the mod's menu as its label card
-   PICTURE large faceted ruby crystal cluster with light edges, beside a live-looking mock of the mod menu
-   COLOUR velvet black-plum ground, ruby #e0115f dominant accent, pale rose ink; light theme = rose paper with ruby
+   IDEA a jeweller's display case: one cut violet crystal on velvet, the mod's menu as its label card
+   PICTURE large faceted violet crystal cluster with light edges, beside a live-looking mock of the mod menu
+   COLOUR velvet black-plum ground, violet #9b7bf0 dominant accent, pale lavender ink; light theme = lavender paper with violet
    TYPE Barlow 800 for titles + Barlow 400/500 text (the mod's own font)
    LAYOUT laptop: title and buttons left, crystal + menu card right; phone: title, picture, buttons */
-:root{color-scheme:light dark;--bg:light-dark(#fff3f6,#0c0710);--bg2:light-dark(#ffe4ec,#150b17);--card:light-dark(#ffffff,#1c1020);--ink:light-dark(#21101a,#f7e9ef);--mute:light-dark(#6d4a5b,#b99aa9);--line:light-dark(#f2c6d4,#2e1a2f);--ruby:#e0115f;--ruby2:light-dark(#b30d4b,#ff4d7d)}
+:root{color-scheme:light dark;--bg:light-dark(#f8f5ff,#0b0812);--bg2:light-dark(#f1ecff,#120d1c);--card:light-dark(#ffffff,#17122a);--ink:light-dark(#1a1428,#f1ecfa);--mute:light-dark(#574a72,#a9a0c2);--line:light-dark(#ddd3f5,#271f3a);--ruby:#9b7bf0;--ruby2:light-dark(#6f52c8,#b49cff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
@@ -24,8 +26,8 @@ a{color:inherit}
 .band{padding:clamp(36px,5vw,80px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;font-size:16px;border:1px solid transparent}
-.btn.main{background:var(--ruby);color:#fff;box-shadow:0 8px 24px -10px #e0115f}
-.btn.main:hover{background:#c40e52}
+.btn.main{background:var(--ruby);color:#fff;box-shadow:0 8px 24px -10px #9b7bf0}
+.btn.main:hover{background:#8466e0}
 .btn.alt{border-color:var(--line);background:var(--card)}
 .btn.alt:hover{border-color:var(--ruby)}
 .btn:focus-visible{outline:3px solid var(--ruby2);outline-offset:2px}
@@ -39,7 +41,7 @@ a{color:inherit}
 nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;align-items:center;gap:18px;padding:12px max(5vw,16px);flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none}
-.logo svg{width:28px;height:32px}
+.logo img{object-fit:contain;width:32px;height:32px}
 nav .links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
 nav .links a{text-decoration:none;color:var(--mute);font-weight:600;padding:8px 2px}
 nav .links a:hover{color:var(--ink)}
@@ -61,7 +63,7 @@ nav .links a:hover{color:var(--ink)}
 </style>
 <nav>
   <div class="wrap">
-    <a class="logo" href="#top"><svg viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#e0115f"/><polygon points="14,1 26,9 14,13" fill="#ff7aa3"/><polygon points="14,13 22,29 6,29" fill="#9b0b40"/><polygon points="2,9 14,13 6,29" fill="#c40e52"/></svg>CrystalDiscord</a>
+    <a class="logo" href="#top"><img src="/crystal-64.png" alt="" width="28" height="28">CrystalDiscord</a>
     <div class="links"><a href="/" class="on">Главная</a><a href="/themes.html">Темы</a><a href="/themes.html?type=p">Плагины</a><a href="/#vip">VIP</a><a href="/#faq">Вопросы</a></div>
     <div class="lang" id="langSw" role="group" aria-label="Язык / Language"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
     <div class="acct" id="acct"><button class="btn alt" type="button" data-open="login">Войти</button><button class="btn main" type="button" data-open="signup">Регистрация</button></div>
@@ -91,7 +93,7 @@ nav .links a:hover{color:var(--ink)}
 .box input:focus{outline:2px solid var(--ruby);outline-offset:1px}
 .box form .btn{width:100%;justify-content:center;margin-top:16px;border:0;cursor:pointer;font-family:inherit}
 .msg{min-height:20px;margin-top:12px;font-size:14px;color:var(--mute)}
-.msg.bad{color:#d9304f}.msg.ok{color:#1f9d63}
+.msg.bad{color:#8f6fe8}.msg.ok{color:#1f9d63}
 .lnk{background:none;border:0;color:var(--ruby2);font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;padding:6px 0}
 .x{float:right;width:36px;height:36px;border-radius:10px;border:0;background:var(--bg2);color:var(--ink);font-size:20px;cursor:pointer}
 #cabinet{display:none}
@@ -107,8 +109,8 @@ nav .links a:hover{color:var(--ink)}
 .rows div:last-child{border-bottom:0}
 .rows dt{color:var(--mute);font-weight:600}
 .rows dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-.vip{display:flex;gap:14px;align-items:center;margin-top:16px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#7a0832,#e0115f);color:#fff}
-.vip b{font-size:18px}.vip p{margin:2px 0 0;color:#ffe3ec;font-size:14px}
+.vip{display:flex;gap:14px;align-items:center;margin-top:16px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#4a3392,#9b7bf0);color:#fff}
+.vip b{font-size:18px}.vip p{margin:2px 0 0;color:#f0ebff;font-size:14px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .acts .btn{cursor:pointer;font-family:inherit}
 @media(max-width:760px){.cab{grid-template-columns:1fr}.rows div{grid-template-columns:1fr;gap:2px}}
@@ -148,7 +150,7 @@ nav .links a:hover{color:var(--ink)}
           <div><dt>Discord ID</dt><dd id="cabDiscord">Не привязан</dd></div>
           <div><dt>Аккаунт создан</dt><dd id="cabSince">—</dd></div>
         </dl>
-        <div class="vip"><svg width="40" height="40" viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#fff" opacity=".9"/><polygon points="14,13 22,29 6,29" fill="#ffd0de"/></svg><div><b>VIP за $0.99 в месяц</b><p>Выключение активности, эксклюзивный значок VIP, бета-версии раньше всех и роль на Discord-сервере. VIP привязывается к твоему Discord ID.</p><a class="btn alt" href="#vip" style="margin-top:10px;min-height:38px;background:#fff;color:#9b0b40;border:0">Подробнее и купить</a></div></div>
+        <div class="vip"><img src="/crystal-96.png" alt="" width="44" height="44" style="flex:none;filter:drop-shadow(0 2px 6px #0006)"><div><b>VIP за $0.99 в месяц</b><p>Выключение активности, эксклюзивный значок VIP, бета-версии раньше всех и роль на Discord-сервере. VIP привязывается к твоему Discord ID.</p><a class="btn alt" href="#vip" style="margin-top:10px;min-height:38px;background:#fff;color:#5e43b4;border:0">Подробнее и купить</a></div></div>
         <div class="acts"><button class="btn alt" type="button" id="cabLink" hidden>Привязать Discord</button><button class="btn alt" type="button" id="cabOut">Выйти</button></div>
         <div class="msg" id="cabMsg" role="status"></div>
       </div>
@@ -157,7 +159,7 @@ nav .links a:hover{color:var(--ink)}
 </section>
 
 <style>
-.hero{background:radial-gradient(120% 90% at 85% 30%,light-dark(#ffd0de,#3a0a22) 0%,var(--bg) 60%);padding-top:clamp(28px,4vw,56px)}
+.hero{background:radial-gradient(120% 90% at 85% 30%,light-dark(#e9e1ff,#251740) 0%,var(--bg) 60%);padding-top:clamp(28px,4vw,56px)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
 .hero h1{font-size:clamp(44px,6.4vw,84px)}
 .hero h1 span{display:block;font-size:.42em;font-weight:600;letter-spacing:0;color:var(--mute);margin-top:14px;line-height:1.25}
@@ -226,7 +228,7 @@ nav .links a:hover{color:var(--ink)}
       </div>
       <div class="sync" aria-hidden="true">
         <span class="node c">Сервер мода</span>
-        <svg viewBox="0 0 220 60" preserveAspectRatio="none"><path d="M110 0v20M110 20C110 40 50 30 50 58M110 20C110 40 170 30 170 58" fill="none" stroke="#e0115f88" stroke-width="1.6" stroke-dasharray="4 4"/></svg>
+        <svg viewBox="0 0 220 60" preserveAspectRatio="none"><path d="M110 0v20M110 20C110 40 50 30 50 58M110 20C110 40 170 30 170 58" fill="none" stroke="#9b7bf088" stroke-width="1.6" stroke-dasharray="4 4"/></svg>
         <div><span class="node">Ты</span><span class="node">Друзья</span></div>
       </div>
     </div>
@@ -241,7 +243,7 @@ nav .links a:hover{color:var(--ink)}
 .feat svg{width:44px;height:44px;margin-bottom:12px}
 .feat h3{font-size:21px;margin-bottom:8px}
 .feat p{margin:0;color:var(--mute);font-size:15.5px}
-.feat.big{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center;background:linear-gradient(135deg,light-dark(#ffe0ea,#2a0b1c),var(--card))}
+.feat.big{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center;background:linear-gradient(135deg,light-dark(#efe9ff,#1c1230),var(--card))}
 .meter{display:grid;gap:10px}
 .meter .row{display:grid;grid-template-columns:10.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px;font-weight:600}
 .meter .row span{font-family:ui-monospace,Consolas,monospace;color:var(--ruby2)}
@@ -261,27 +263,27 @@ nav .links a:hover{color:var(--ink)}
 </section>
 
 <style>
-#vip{background:radial-gradient(90% 120% at 100% 0%,light-dark(#ffd0de,#3a0a22) 0%,var(--bg) 62%)}
+#vip{background:radial-gradient(90% 120% at 100% 0%,light-dark(#e9e1ff,#251740) 0%,var(--bg) 62%)}
 #vip .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,48px);align-items:start}
 #vip h2{font-size:clamp(32px,4vw,48px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 #vip .lead{color:var(--mute);max-width:36em;margin:14px 0 26px}
 .perks{display:grid;gap:12px}
 .perk{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.perk .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:light-dark(#ffe0ea,#2a0b1c)}
+.perk .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:light-dark(#efe9ff,#1c1230)}
 .perk h3{font-size:20px;margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .perk p{margin:0;color:var(--mute);font-size:15.5px}
 .soon{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--bg2);color:var(--ruby2);border:1px solid var(--line)}
-.vbadge{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:linear-gradient(#1a0610,#1a0610) padding-box,conic-gradient(from 200deg,#e0115f,#ff7aa3,#ffe0ea,#ff7aa3,#e0115f) border-box;box-shadow:0 0 10px #e0115f80;color:#fff;font:800 11px/1 "Barlow",system-ui,sans-serif;letter-spacing:.3px;text-shadow:0 0 4px #ff7aa3}
-.buy{position:sticky;top:92px;background:linear-gradient(160deg,#7a0832,#e0115f 70%,#ff5c8a);color:#fff;border-radius:20px;padding:26px;box-shadow:0 30px 60px -30px #e0115f}
+.vbadge{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:linear-gradient(#130b20,#130b20) padding-box,conic-gradient(from 200deg,#9b7bf0,#c4b2ff,#efe9ff,#c4b2ff,#9b7bf0) border-box;box-shadow:0 0 10px #9b7bf080;color:#fff;font:800 11px/1 "Barlow",system-ui,sans-serif;letter-spacing:.3px;text-shadow:0 0 4px #c4b2ff}
+.buy{position:sticky;top:92px;background:linear-gradient(160deg,#4a3392,#9b7bf0 70%,#b9a3ff);color:#fff;border-radius:20px;padding:26px;box-shadow:0 30px 60px -30px #9b7bf0}
 .buy .price{font-size:58px;font-weight:800;line-height:1;letter-spacing:-.03em}
-.buy .term{color:#ffe3ec;font-weight:600;margin:6px 0 18px}
+.buy .term{color:#f0ebff;font-weight:600;margin:6px 0 18px}
 .buy ol{margin:0 0 20px;padding-left:20px;display:grid;gap:8px;color:#fff}
 .buy ol li::marker{font-weight:800}
 .buy .btn{width:100%;justify-content:center;font-family:inherit;cursor:pointer;border:0}
-.buy .btn.main{background:#fff;color:#9b0b40;box-shadow:none}
-.buy .btn.main:hover{background:#ffe3ec}
+.buy .btn.main{background:#fff;color:#5e43b4;box-shadow:none}
+.buy .btn.main:hover{background:#f0ebff}
 .buy .btn[aria-disabled=true]{opacity:.65;cursor:not-allowed}
-.buy .fine{font-size:13px;color:#ffe3ec;margin:12px 0 0}
+.buy .fine{font-size:13px;color:#f0ebff;margin:12px 0 0}
 .idrow{display:flex;gap:8px;align-items:center;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#0003;font-size:14px}
 .idrow code{background:#0004;color:#fff}
 .idrow button{margin-left:auto;border:1px solid #ffffff80;background:none;color:#fff;border-radius:8px;padding:4px 10px;font:600 13px "Barlow",system-ui;cursor:pointer}
@@ -293,15 +295,15 @@ nav .links a:hover{color:var(--ink)}
       <h2 id="vipTitle">CrystalDiscord VIP <span class="vbadge" aria-hidden="true">VIP</span></h2>
       <p class="lead">Мод бесплатный и останется бесплатным. VIP — небольшая поддержка проекта, а взамен несколько приятных бонусов.</p>
       <div class="perks">
-        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 0 10h-1.5l-2-2h-3l-2 2H7A5 5 0 0 1 7 7zm1 3v2H6v2h2v2h2v-2h2v-2h-2v-2zm8.5 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" fill="#e0115f"/><path d="M3 3l18 18" stroke="#e0115f" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 0 10h-1.5l-2-2h-3l-2 2H7A5 5 0 0 1 7 7zm1 3v2H6v2h2v2h2v-2h2v-2h-2v-2zm8.5 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" fill="#9b7bf0"/><path d="M3 3l18 18" stroke="#9b7bf0" stroke-width="2.2" stroke-linecap="round"/></svg></div>
           <div><h3>Выключить «Играет в CrystalDiscord»</h3><p>Пока мод включён, у всех в профиле видна активность «Играет в CrystalDiscord». С VIP её можно выключить одним переключателем в меню мода.</p></div></div>
         <div class="perk"><div class="ic"><span class="vbadge" aria-hidden="true">VIP</span></div>
           <div><h3>Эксклюзивный значок VIP</h3><p>Круглый значок VIP рядом с твоим ником: в чате, в списке участников, в личных сообщениях и в профиле. Его видят все, у кого стоит CrystalDiscord.</p></div></div>
-        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 15.6 6.6 18.5l1.2-6L3.3 8.3l6.1-.7z" fill="none" stroke="#e0115f" stroke-width="2" stroke-linejoin="round"/><path d="M19 15v6M16 18h6" stroke="#e0115f" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 15.6 6.6 18.5l1.2-6L3.3 8.3l6.1-.7z" fill="none" stroke="#9b7bf0" stroke-width="2" stroke-linejoin="round"/><path d="M19 15v6M16 18h6" stroke="#9b7bf0" stroke-width="2.2" stroke-linecap="round"/></svg></div>
           <div><h3>Свои значки <span class="soon">скоро</span></h3><p>Создавай собственные значки со своей картинкой и подписью и показывай их рядом с ником всем пользователям мода.</p></div></div>
-        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" fill="none" stroke="#e0115f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 15h10" stroke="#e0115f" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" fill="none" stroke="#9b7bf0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 15h10" stroke="#9b7bf0" stroke-width="2" stroke-linecap="round"/></svg></div>
           <div><h3>Ранний доступ к бета-версиям</h3><p>Пробуй новые функции CrystalDiscord раньше всех, пока они ещё в разработке, и влияй на то, какими они станут.</p></div></div>
-        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e0115f" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2a19.9 19.9 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.8-3.7-13.8ZM8.3 15.5c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></div>
+        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="#9b7bf0" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2a19.9 19.9 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.8-3.7-13.8ZM8.3 15.5c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></div>
           <div><h3>Роль VIP на Discord-сервере</h3><p>Особая роль на сервере CrystalDiscord: тебя сразу видно в списке участников сервера.</p></div></div>
       </div>
     </div>
@@ -343,7 +345,7 @@ nav .links a:hover{color:var(--ink)}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--ruby);color:#fff;font-weight:800;font-size:22px}
 .steps b{display:block;font-size:18px;margin-bottom:2px}
 .steps span{color:var(--mute);font-size:15.5px}
-code{background:light-dark(#ffe0ea,#2a1529);padding:1px 6px;border-radius:5px;font-size:.92em;overflow-wrap:anywhere}
+code{background:light-dark(#efe9ff,#2a1529);padding:1px 6px;border-radius:5px;font-size:.92em;overflow-wrap:anywhere}
 @media(max-width:900px){#install .wrap{grid-template-columns:1fr}}
 </style>
 <section class="band" id="install">
@@ -391,12 +393,12 @@ details p{margin:0 0 16px;color:var(--mute)}
 </section>
 
 <style>
-#download{background:linear-gradient(135deg,#7a0832,#e0115f 60%,#ff5c8a);color:#fff}
+#download{background:linear-gradient(135deg,#4a3392,#9b7bf0 60%,#b9a3ff);color:#fff}
 #download .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
 #download h2{font-size:clamp(34px,4.6vw,56px)}
-#download p{margin:12px 0 0;color:#ffe3ec;max-width:38em}
-#download .btn.main{background:#fff;color:#9b0b40;box-shadow:none}
-#download .btn.main:hover{background:#ffe3ec}
+#download p{margin:12px 0 0;color:#f0ebff;max-width:38em}
+#download .btn.main{background:#fff;color:#5e43b4;box-shadow:none}
+#download .btn.main:hover{background:#f0ebff}
 #download .btn.alt{background:transparent;border-color:#ffffff80;color:#fff}
 @media(max-width:760px){#download .wrap{grid-template-columns:1fr}}
 footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
@@ -417,7 +419,7 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
 
 <footer>
   <div class="wrap">
-    <div class="fl"><a class="logo" href="/"><svg viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#e0115f"/><polygon points="14,1 26,9 14,13" fill="#ff7aa3"/><polygon points="14,13 22,29 6,29" fill="#9b0b40"/><polygon points="2,9 14,13 6,29" fill="#c40e52"/></svg>CrystalDiscord</a><span>Неофициальный мод для Discord. Не связан с Discord Inc. Discord — товарный знак Discord Inc.</span></div>
+    <div class="fl"><a class="logo" href="/"><img src="/crystal-64.png" alt="" width="28" height="28">CrystalDiscord</a><span>Неофициальный мод для Discord. Не связан с Discord Inc. Discord — товарный знак Discord Inc.</span></div>
     <div class="fr"><a href="/themes.html">Темы</a><a href="/themes.html?type=p">Плагины</a><a href="/#vip">VIP</a><a href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">Исходный код</a></div>
   </div>
 </footer>
@@ -425,7 +427,7 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
 <script>
 {
   const icon = (d, c) => `<svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="${c}" opacity=".16"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const R = '#e0115f';
+  const R = '#9b7bf0';
   const feats = [
     ['M22 10l3.4 7.4 8.1.9-6 5.5 1.7 8-7.2-4.2-7.2 4.2 1.7-8-6-5.5 8.1-.9z', 'Косметика из магазина', 'Больше 700 украшений аватара, около 300 табличек имени и больше 350 эффектов профиля из магазина Discord, разложенные по коллекциям. Каталог подгружается сам.'],
     ['M14 12h16v10a8 8 0 0 1-16 0zM18 34h8M22 30v4', 'Все значки', 'Больше 90 значков: старые и новые многоуровневые — «Разные игры», «Время игры», «Стриминг», «Возраст учётной записи», Nitro и бусты. Выбранный значок заменяет настоящий того же вида.'],
@@ -671,35 +673,35 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
 
 <style>
 /* ===== Оформление v2 (в духе современных сайтов клиентов Discord): тёмный фон, моноширинные заголовки, карточки с тонкой рамкой, проявление при прокрутке ===== */
-:root,:root[data-theme]{color-scheme:dark;--bg:#0c0d10;--bg2:#101116;--card:#131419;--ink:#eceef3;--mute:#9a9caa;--line:#ffffff14;--ruby:#e0115f;--ruby2:#ff4d7d;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root,:root[data-theme]{color-scheme:dark;--bg:#0d0b12;--bg2:#110f18;--card:#14121b;--ink:#eceef3;--mute:#9a9caa;--line:#ffffff14;--ruby:#9b7bf0;--ruby2:#b49cff;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
 body{background:var(--bg)}
 h1,h2,h3,nav,.btn,.lang,summary,.dlc,.navdl{font-family:var(--mono)}
 h1,h2,h3{letter-spacing:-.03em}
 .band{padding:clamp(48px,7vw,110px) max(5vw,16px)}
 .wrap{max-width:1180px}
-nav{background:#0c0d10cc;border-bottom:1px solid var(--line)}
+nav{background:#0d0b12cc;border-bottom:1px solid var(--line)}
 nav .wrap{max-width:1280px;gap:22px}
 .logo{font-family:var(--mono);font-size:17px}
 nav .links{margin-left:8px;gap:4px}
 nav .links a{font-size:14px;padding:7px 12px;border-radius:9px;color:#b7b9c6}
 nav .links a:hover,nav .links a.on{background:#ffffff0d;color:#fff}
-.lang{margin-left:auto;background:#131419}
-.navdl{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px;border-radius:10px;background:#fff;color:#0c0d10;font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}
-.navdl svg{width:16px;height:16px}.navdl:hover{background:#ffe3ec}
+.lang{margin-left:auto;background:#14121b}
+.navdl{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px;border-radius:10px;background:#fff;color:#0d0b12;font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}
+.navdl svg{width:16px;height:16px}.navdl:hover{background:#f0ebff}
 .acct .btn{min-height:38px;font-size:13.5px}
 @media(max-width:1100px){.navdl{display:none}}@media(max-width:900px){nav .links{order:5;width:100%;margin-left:0;overflow-x:auto;flex-wrap:nowrap}.lang{margin-left:auto}}
 .btn{border-radius:11px;font-size:14.5px}
-.btn.main{background:#fff;color:#0c0d10;box-shadow:0 10px 40px -12px #e0115f99}
-.btn.main:hover{background:#ffe3ec}
-.btn.alt{background:#16171d;border-color:var(--line)}
+.btn.main{background:#fff;color:#0d0b12;box-shadow:0 10px 40px -12px #9b7bf099}
+.btn.main:hover{background:#f0ebff}
+.btn.alt{background:#17141f;border-color:var(--line)}
 .btn.alt:hover{border-color:#ffffff40}
 .btn.sm{min-height:38px;padding:0 14px;font-size:13px;margin-top:18px}
 .btn svg{width:18px;height:18px}
 .btn.big{min-height:56px;padding:0 28px;font-size:16px}
 /* hero */
-.hero{background:radial-gradient(60% 55% at 50% 0%,#e0115f22,transparent 70%),var(--bg);text-align:center;padding-top:clamp(56px,8vw,110px);padding-bottom:40px}
+.hero{background:radial-gradient(60% 55% at 50% 0%,#9b7bf022,transparent 70%),var(--bg);text-align:center;padding-top:clamp(56px,8vw,110px);padding-bottom:40px}
 .hero .wrap{display:block}
-.hero h1{font-size:clamp(52px,9vw,116px);letter-spacing:-.05em;background:linear-gradient(180deg,#fff 30%,#ffb3c9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1{font-size:clamp(52px,9vw,116px);letter-spacing:-.05em;background:linear-gradient(180deg,#fff 30%,#e0d6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{margin-left:auto;margin-right:auto;max-width:44em}
 .hero p.plat{font-size:13px;margin-top:18px}
 .hero p.sub2{font-size:14px}
@@ -710,8 +712,8 @@ nav .links a:hover,nav .links a.on{background:#ffffff0d;color:#fff}
 .dlc{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--mute);font-size:15px}
 .dlc span{width:34px;height:1px;background:#ffffff30}
 .dlc b{color:#fff;font-size:18px}
-.shotwrap{position:relative;max-width:1060px;margin:46px auto 0;padding:clamp(18px,4vw,56px);border-radius:26px;background:radial-gradient(80% 90% at 50% 100%,#e0115f55,transparent 70%),linear-gradient(160deg,#1b0d17,#0f0c14);border:1px solid #ffffff12;overflow:hidden}
-.shotwrap .glow{position:absolute;inset:auto 10% -40% 10%;height:70%;background:radial-gradient(closest-side,#ff4d7d66,transparent);filter:blur(30px)}
+.shotwrap{position:relative;max-width:1060px;margin:46px auto 0;padding:clamp(18px,4vw,56px);border-radius:26px;background:radial-gradient(80% 90% at 50% 100%,#9b7bf055,transparent 70%),linear-gradient(160deg,#150f22,#0f0c14);border:1px solid #ffffff12;overflow:hidden}
+.shotwrap .glow{position:absolute;inset:auto 10% -40% 10%;height:70%;background:radial-gradient(closest-side,#b49cff66,transparent);filter:blur(30px)}
 .shotwrap .shot{position:relative;display:block;width:100%;height:auto;border-radius:14px;border:1px solid #ffffff1f;box-shadow:0 40px 80px -30px #000}
 /* why */
 h2.ctr{text-align:center;font-size:clamp(34px,5vw,58px);margin-bottom:clamp(30px,5vw,60px)}
@@ -719,13 +721,13 @@ h2.ctr{text-align:center;font-size:clamp(34px,5vw,58px);margin-bottom:clamp(30px
 .split.rev>:first-child{order:0}
 .card2{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,2.4vw,30px)}
 .card2 h3{display:flex;align-items:center;gap:10px;font-size:20px;margin-bottom:12px}
-.card2 h3 svg{width:22px;height:22px;flex:none;color:#ff6b95}
+.card2 h3 svg{width:22px;height:22px;flex:none;color:#bda8ff}
 .card2 p{margin:0;color:var(--mute);font-size:15.5px}
 .mock{display:grid;gap:14px;justify-items:center}
-.mrow{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;width:min(380px,100%);background:#16171d;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 20px 40px -20px #000}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;width:min(380px,100%);background:#17141f;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 20px 40px -20px #000}
 .mrow b{font:700 14.5px var(--mono)}.mrow span{grid-column:1;color:var(--mute);font-size:13px}
 .mrow i{grid-row:1/3;grid-column:2;width:40px;height:22px;border-radius:11px;background:#2a2b33;position:relative}
-.mrow i.on{background:#e0115f}.mrow i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}.mrow i.on::after{left:21px}
+.mrow i.on{background:#9b7bf0}.mrow i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}.mrow i.on::after{left:21px}
 .mrow.off2{transform:translateX(-30px)}
 .commits .ch{display:flex;justify-content:space-between;align-items:center;font:700 14px var(--mono);margin-bottom:14px}
 .commits .ch span{display:flex;align-items:center;gap:8px}.commits .ch svg{width:18px;height:18px;color:#3ddc97}
@@ -737,25 +739,25 @@ h2.ctr{text-align:center;font-size:clamp(34px,5vw,58px);margin-bottom:clamp(30px
 .sync{display:grid;justify-items:center;gap:0}
 .sync svg{width:220px;height:60px}
 .sync div{display:flex;gap:70px}
-.node{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;background:#16171d;border:1px solid var(--line);font:600 13px var(--mono)}
-.node.c{background:#2a0b1c;border-color:#e0115f66;color:#ff9db8;box-shadow:0 0 30px -6px #e0115f}
+.node{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;background:#17141f;border:1px solid var(--line);font:600 13px var(--mono)}
+.node.c{background:#1c1230;border-color:#9b7bf066;color:#d5c8ff;box-shadow:0 0 30px -6px #9b7bf0}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 @media(max-width:860px){.split,.three{grid-template-columns:1fr}.mrow.off2{transform:none}}
 /* existing sections tuned */
 #features .wrap>h2,#vip h2,#install h2,#faq .wrap>h2{font-size:clamp(30px,4vw,46px)}
 #features{background:var(--bg)}
 .feat,.perk,.steps li,details,.card{background:var(--card);border-color:var(--line)}
-.feat.big{background:linear-gradient(135deg,#1d0a15,var(--card))}
-.perk .ic{background:#1d0a15}
-#vip{background:radial-gradient(60% 80% at 100% 0%,#e0115f1f,transparent 70%),var(--bg)}
+.feat.big{background:linear-gradient(135deg,#150e24,var(--card))}
+.perk .ic{background:#150e24}
+#vip{background:radial-gradient(60% 80% at 100% 0%,#9b7bf01f,transparent 70%),var(--bg)}
 #install{background:var(--bg2)}
-.steps li::before{background:#16171d;border:1px solid #e0115f66;color:#ff6b95;font-family:var(--mono)}
-code{background:#1d0a15}
-#download{background:radial-gradient(70% 120% at 50% 100%,#e0115f40,transparent 70%),var(--bg2);border-top:1px solid var(--line);color:var(--ink);text-align:left}
+.steps li::before{background:#17141f;border:1px solid #9b7bf066;color:#bda8ff;font-family:var(--mono)}
+code{background:#150e24}
+#download{background:radial-gradient(70% 120% at 50% 100%,#9b7bf040,transparent 70%),var(--bg2);border-top:1px solid var(--line);color:var(--ink);text-align:left}
 #download p{color:var(--mute)}
-#download .btn.main{background:#fff;color:#0c0d10}
-#download .btn.alt{background:#16171d;border-color:var(--line);color:var(--ink)}
-.buy .btn.main{background:#fff;color:#9b0b40}
+#download .btn.main{background:#fff;color:#0d0b12}
+#download .btn.alt{background:#17141f;border-color:var(--line);color:var(--ink)}
+.buy .btn.main{background:#fff;color:#5e43b4}
 footer{padding:36px max(5vw,16px) 46px}
 footer .wrap{max-width:1180px;align-items:flex-start}
 footer .fl{display:grid;gap:10px;max-width:34em}footer .fl span{font-size:13px}
@@ -802,14 +804,14 @@ footer .fr{display:flex;gap:18px;flex-wrap:wrap}footer .fr a{text-decoration:non
 /* галерея скриншотов меню (RU/EN) */
 .gal{max-width:1000px;margin:44px auto 0}
 .gtabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
-.gtabs button{border:1px solid var(--line);background:#131419;color:#b7b9c6;font:600 13px var(--mono);padding:8px 14px;border-radius:10px;cursor:pointer}
+.gtabs button{border:1px solid var(--line);background:#14121b;color:#b7b9c6;font:600 13px var(--mono);padding:8px 14px;border-radius:10px;cursor:pointer}
 .gtabs button:hover{color:#fff;border-color:#ffffff30}
-.gtabs button.on{background:#fff;color:#0c0d10;border-color:#fff}
-.gal .shotwrap{margin:0;padding:10px;border-radius:20px;background:linear-gradient(160deg,#1b0d17,#0f0c14);box-shadow:0 30px 80px -40px #e0115f}
+.gtabs button.on{background:#fff;color:#0d0b12;border-color:#fff}
+.gal .shotwrap{margin:0;padding:10px;border-radius:20px;background:linear-gradient(160deg,#150f22,#0f0c14);box-shadow:0 30px 80px -40px #9b7bf0}
 .gal .shot{transition:opacity .25s;position:relative;top:auto;right:auto;transform:none;width:100%;height:auto;display:block}
 .gal .shot.fade{opacity:.15}
-.gnav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid #ffffff30;background:#0c0d10cc;color:#fff;font:700 22px/1 var(--mono);cursor:pointer;backdrop-filter:blur(6px)}
-.gnav:hover{background:#e0115f}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid #ffffff30;background:#0d0b12cc;color:#fff;font:700 22px/1 var(--mono);cursor:pointer;backdrop-filter:blur(6px)}
+.gnav:hover{background:#9b7bf0}
 .gnav.prev{left:-8px}.gnav.next{right:-8px}
 @media(max-width:700px){.gnav{display:none}}
 /* шапка прячется при прокрутке вниз и возвращается наверху страницы */
