@@ -1,12 +1,12 @@
 {
-  "version": "1.29.0",
-  "notes": "Новый каталог тем: 13 свежих тем под нынешний Discord (ClearVision, Translucence, Material Discord, Spotify Discord, SoftX, Frosted Glass, AMOLED-Cord, Rosé Pine). Темы ставятся целиком вместе с фоном и картинками. В «Моих темах» мод теперь честно пишет, если тема сделана под старый Discord.",
+  "version": "1.29.1",
+  "notes": "Исправлено: темы снова собираются (из-за ошибки в 1.29.0 не включалась ни одна своя тема), размер текста работает и меняется сразу, аккуратное меню шрифтов и звуков.",
   "files": {
     "loader.js": {
-      "sha256": "53a6b9d5c71f7727dfd496b83a60a02ef250993e66135df242dae5c4242ad72c"
+      "sha256": "d15b7f59d9bc1b612e312b6c99b3a17c39b6d1b2a90a80796a8fcdcb41554cf6"
     },
     "preload.js": {
-      "sha256": "73582a78214ac41ca383705539ec8c169c944200795448788e825f6a727faefc"
+      "sha256": "f5cafdc50fc806dce84652fdc79893c5cdf53b4c4554b171e668e1cac40e2f83"
     }
   }
 }

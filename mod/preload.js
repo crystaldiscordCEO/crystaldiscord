@@ -560,7 +560,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
   }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.29.0';
+  const VERSION = '1.29.1';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -1114,6 +1114,26 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     } catch (e) { fontLoaded.set(id, 'fail'); L('шрифт ' + id + ': ' + (e && e.message)); try { toast('Шрифт не загрузился: ' + (e && e.message || e), true); } catch {} }
     applyTyping();
   }
+  // Размер шрифта. Discord считает размеры текста от размера шрифта страницы (rem) и сам ставит его прямо на <html>,
+  // поэтому ставим своё значение туда же с !important и возвращаем, если Discord его перезапишет.
+  let fsWant = 100, fsObs = null, fsOrig = null;
+  function fsPut() {
+    const de = document.documentElement; if (!de) return;
+    if (fsWant === 100) {
+      if (fsOrig !== null) { if (fsOrig) de.style.setProperty('font-size', fsOrig.v, fsOrig.p); else de.style.removeProperty('font-size'); fsOrig = null; }
+      return;
+    }
+    const want = (16 * fsWant / 100).toFixed(2) + 'px';
+    if (fsOrig === null) { const v = de.style.getPropertyValue('font-size'); fsOrig = v ? { v, p: de.style.getPropertyPriority('font-size') } : ''; }
+    if (de.style.getPropertyValue('font-size') !== want || de.style.getPropertyPriority('font-size') !== 'important') de.style.setProperty('font-size', want, 'important');
+  }
+  function applyFontSize(v) {
+    fsWant = v; fsPut();
+    if (!fsObs && document.documentElement) {
+      fsObs = new MutationObserver(() => { if (fsWant !== 100) fsPut(); });
+      fsObs.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    }
+  }
   function applyTyping() {
     const T = TY(), off = !!cfg.safeMode;
     const FONT = off ? '' : fontStack(T);
@@ -1122,8 +1142,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
         `body,#ec-root,#ec-root *:not(code):not(pre):not(.ec-ta):not(.ec-pre),#ec-set-panel,#ec-set-panel *:not(code):not(pre):not(.ec-ta):not(.ec-pre){font-family:${FONT}!important}`
       : '');
     // Размер шрифта: весь Discord считает размеры от размера шрифта страницы (rem), поэтому меняем его
-    const fs = Math.max(70, Math.min(160, Number(T.fontSize) || 100));
-    setStyle('typing-font-size', !off && fs !== 100 ? `html{font-size:${(16 * fs / 100).toFixed(2)}px!important}` : '');
+    applyFontSize(off ? 100 : Math.max(70, Math.min(160, Number(T.fontSize) || 100)));
     const ms = Math.max(0, Math.min(400, Number(T.caretMs) || 0));
     const col = /^#[0-9a-f]{6}$/i.test(T.caretColor || '') ? T.caretColor : '#ffffff';
     setStyle('typing-caret', !off && T.caret
@@ -1570,6 +1589,9 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
   };
   const row = (title, desc, control) =>
     h('div', { class: 'ec-row' }, h('div', { class: 'ec-row-t' }, h('b', {}, title), desc && h('span', {}, desc)), control);
+  // строка, где настройки стоят под заголовком на всю ширину (когда кнопок много)
+  const rowWide = (title, desc, control) =>
+    h('div', { class: 'ec-row wide' }, h('div', { class: 'ec-row-t' }, h('b', {}, title), desc && h('span', {}, desc)), control);
   const btn = (text, fn, ghost) => h('button', { class: 'ec-btn' + (ghost ? ' ghost' : ''), onclick: fn }, text);
 
   // ---------- UI ----------
@@ -1599,6 +1621,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 .ec-btn:hover{filter:brightness(1.15)}
 .ec-note{color:#8c8ca3;font-size:12px;margin-top:10px;line-height:1.5}
 .ec-ctl{display:flex;align-items:center;gap:8px}
+.ec-row.wide{flex-direction:column;align-items:stretch;gap:10px}.ec-row.wide .ec-ctl{flex-wrap:wrap}.ec-row.wide .ec-sel{min-width:200px}.ec-row.wide .ec-sel.sm{min-width:0}.ec-row.wide .ec-btn{margin:0}.ec-row.wide .ec-ctl .ec-toggle{margin-left:auto}
 input.ec-color{width:36px;height:26px;border:0;background:none;padding:0;cursor:pointer}
 select.ec-sel{background:#14141a;color:#fff;border:0;border-radius:6px;padding:6px}
 .ec-x{cursor:pointer;color:#8c8ca3}.ec-x:hover{color:#fff}
@@ -2587,8 +2610,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     fontSel.value = curFont;
     if (fontSel.value !== curFont) fontSel.value = 'crystal';
     fontSel.onchange = () => { T.font = true; T.fontId = fontSel.value; if (fontLoaded.get(T.fontId) === 'fail') fontLoaded.delete(T.fontId); applyTyping(); save(); };
-    const refreshFonts = async () => { fontFiles = (await inv('font-list').catch(() => [])) || []; for (const k of [...fontLoaded.keys()]) if (k.startsWith('file:')) { if (fontLoaded.get(k) !== 'ok') fontLoaded.delete(k); } render(); };
-    const sizeSel = h('select', { class: 'ec-sel', title: 'Размер шрифта' }, ...[70, 80, 90, 100, 110, 120, 135, 150, 160].map((v) => h('option', { value: String(v) }, v + '%' + (v === 100 ? ' (обычный)' : ''))));
+    const refreshFonts = async () => { fontFiles = (await inv('font-list').catch(() => [])) || []; for (const k of [...fontLoaded.keys()]) if (fontLoaded.get(k) === 'fail') fontLoaded.delete(k); T.fontId = fontSel.value; T.fontSize = Number(sizeSel.value); applyTyping(); save(); render(); toast('Шрифт и размер применены'); };
+    const sizeSel = h('select', { class: 'ec-sel sm', title: 'Размер текста' }, ...[70, 80, 90, 100, 110, 120, 135, 150, 160].map((v) => h('option', { value: String(v) }, v + '%' + (v === 100 ? ' (обычный)' : ''))));
     sizeSel.value = String(T.fontSize || 100);
     sizeSel.onchange = () => setT('fontSize', Number(sizeSel.value));
     const SOUND_CHOICES = [['soft', 'Мягкий'], ['bubble', 'Пузырь'], ['key', 'Клавиша'], ['headshot', 'Хедшот (дзынь)'], ['hit', 'Удар'], ['crit', 'Крит'], ['awp', 'Выстрел снайперки'],
@@ -2610,12 +2633,12 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     vol.addEventListener('input', () => { volVal.textContent = vol.value + '%'; T.vol = Number(vol.value); });
     vol.addEventListener('change', () => { setT('vol', Number(vol.value)); typeSound('char', true); });
     return [
-      row('Шрифт', 'Шрифт и его размер для всего Discord и меню мода. Свои шрифты (TTF, OTF, WOFF, WOFF2) положи в папку шрифтов и нажми «Обновить».',
+      rowWide('Шрифт и размер текста', 'Меняется сразу во всём Discord. Свои шрифты (TTF, OTF, WOFF, WOFF2) кидай в папку шрифтов и жми «Обновить».',
         h('div', { class: 'ec-ctl' }, fontSel, sizeSel, btn('Папка шрифтов', () => inv('open-fonts'), true), btn('Обновить', refreshFonts, true))),
       row('Плавный курсор', 'Курсор в поле сообщения плавно «доезжает» до каждой новой буквы, как SmoothType в Endcord.',
         h('div', { class: 'ec-ctl' }, sel([[30, 'Быстро'], [60, 'Обычно'], [100, 'Плавно'], [160, 'Очень плавно']], 'caretMs', true), color,
           toggle(() => T.caret !== false, (v) => setT('caret', v)))),
-      row('Звук набора', 'Звук на каждую букву в поле сообщения. Свои звуки (MP3, WAV, OGG и др., до 3 МБ) положи в папку звуков и нажми «Обновить» — они появятся в списке.',
+      rowWide('Звук набора', 'Звук на каждую букву в поле сообщения. Свои звуки (MP3, WAV, OGG, до 3 МБ) кидай в папку звуков и жми «Обновить».',
         h('div', { class: 'ec-ctl' }, sndSel, btn('Папка звуков', () => inv('open-sounds'), true), btn('Обновить', refreshSounds, true),
           toggle(() => T.sound !== false, (v) => setT('sound', v)))),
       row('Громкость звука набора', 'Отпусти ползунок, чтобы услышать.',

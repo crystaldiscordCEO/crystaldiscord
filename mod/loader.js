@@ -318,7 +318,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const okThemeFile = (f) => /^[^\\/:*?"<>|]{1,120}\.css$/i.test(f) && !f.startsWith('.');
   const sniffImg = (b) => { try { return sniff(b); } catch { return ''; } };
   async function fetchBuf(u, max) {
-    const res = await net.fetch(u2.href, { signal: AbortSignal.timeout(20000) });
+    const res = await net.fetch(u.href, { signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > max) throw new Error('слишком большой файл');
@@ -352,22 +352,22 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     for (const [raw, u] of urls) {
       if (st.bytes > 40 * 1024 * 1024) break;
       try {
-        if (!st.cache.has(u2.href)) {
+        if (!st.cache.has(u.href)) {
           const buf = await fetchBuf(u, 12 * 1024 * 1024);
           let mime = sniffImg(buf);
-          if (!mime && /\.svg(\?|$)/i.test(u2.pathname)) mime = 'image/svg+xml';
-          if (!mime && /\.woff2(\?|$)/i.test(u2.pathname)) mime = 'font/woff2';
-          if (!mime && /\.woff(\?|$)/i.test(u2.pathname)) mime = 'font/woff';
-          if (!mime && /\.(ttf|otf)(\?|$)/i.test(u2.pathname)) mime = 'font/ttf';
-          if (!mime) { st.cache.set(u2.href, u2.href); continue; }
+          if (!mime && /\.svg(\?|$)/i.test(u.pathname)) mime = 'image/svg+xml';
+          if (!mime && /\.woff2(\?|$)/i.test(u.pathname)) mime = 'font/woff2';
+          if (!mime && /\.woff(\?|$)/i.test(u.pathname)) mime = 'font/woff';
+          if (!mime && /\.(ttf|otf)(\?|$)/i.test(u.pathname)) mime = 'font/ttf';
+          if (!mime) { st.cache.set(u.href, u.href); continue; }
           st.bytes += buf.length;
           if (!st.firstImg && mime.startsWith('image/') && mime !== 'image/svg+xml') st.firstImg = buf;
-          st.cache.set(u2.href, 'data:' + mime + ';base64,' + buf.toString('base64'));
+          st.cache.set(u.href, 'data:' + mime + ';base64,' + buf.toString('base64'));
           st.images++;
         }
-      } catch (e) { st.errors.push(u2.href + ': ' + e.message); st.cache.set(u2.href, u2.href); }
+      } catch (e) { st.errors.push(u.href + ': ' + e.message); st.cache.set(u.href, u.href); }
     }
-    return css.replace(URL_RE, (all, q, raw) => { const u = urls.get(raw.trim()); return u && st.cache.has(u2.href) ? 'url("' + st.cache.get(u2.href) + '")' : all; });
+    return css.replace(URL_RE, (all, q, raw) => { const u = urls.get(raw.trim()); return u && st.cache.has(u.href) ? 'url("' + st.cache.get(u.href) + '")' : all; });
   }
   function thumb(buf) {
     try {
