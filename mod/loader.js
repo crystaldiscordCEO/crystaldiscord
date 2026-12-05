@@ -203,6 +203,26 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       return new Uint8Array(fs.readFileSync(fp));
     } catch { return null; }
   }));
+  // ---------- Свои звуки набора ----------
+  // Человек кладёт свои звуки (MP3, WAV, OGG, M4A, WEBM, FLAC до 3 МБ) в папку sounds — они появляются в списке звуков.
+  const SOUNDS = path.join(DIR, 'sounds');
+  const SND_EXT = /\.(mp3|wav|ogg|m4a|webm|flac)$/i;
+  const SND_MAX = 3 * 1024 * 1024;
+  ipcMain.handle('crystaldiscord:sound-list', guard(() => {
+    try { fs.mkdirSync(SOUNDS, { recursive: true }); } catch {}
+    try {
+      return fs.readdirSync(SOUNDS, { withFileTypes: true })
+        .filter((d) => d.isFile() && SND_EXT.test(d.name) && fs.statSync(path.join(SOUNDS, d.name)).size <= SND_MAX)
+        .map((d) => d.name).sort();
+    } catch { return []; }
+  }));
+  ipcMain.handle('crystaldiscord:sound-get', guard((_e, name) => {
+    name = path.basename(String(name || ''));
+    if (!SND_EXT.test(name)) return null;
+    const fp = path.join(SOUNDS, name);
+    try { if (!fs.existsSync(fp) || fs.statSync(fp).size > SND_MAX) return null; return new Uint8Array(fs.readFileSync(fp)); } catch { return null; }
+  }));
+  ipcMain.handle('crystaldiscord:open-sounds', guard(() => { fs.mkdirSync(SOUNDS, { recursive: true }); return shell.openPath(SOUNDS); }));
   ipcMain.handle('crystaldiscord:open-fonts', guard(() => { fs.mkdirSync(FONTS, { recursive: true }); return shell.openPath(FONTS); }));
 
   ipcMain.handle('crystaldiscord:clear-cache', guard(async () => {
