@@ -675,6 +675,33 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     } catch { return { mb: 0, cpu: 0, procs: 0 }; }
   }));
 
+  // ---------- Режим экономии памяти (одна галочка в «Оптимизации») ----------
+  // Флаги Chromium работают, только если заданы до готовности приложения, поэтому включаются после перезапуска Discord.
+  try {
+    const memCfg = readCfg();
+    if (memCfg.memSaver && !memCfg.safeMode && !app.isReady()) {
+      const cl = app.commandLine;
+      // V8: беречь память, а не скорость; gc() доступен странице для уборки по таймеру
+      const js = cl.getSwitchValue('js-flags');
+      cl.appendSwitch('js-flags', ((js ? js + ' ' : '') + '--optimize-for-size --expose-gc').trim());
+      // Chromium: режим слабого устройства — меньше кэши отрисовки и картинок
+      cl.appendSwitch('enable-low-end-device-mode');
+      // без запасного процесса страницы, кэша «назад/вперёд» и поиска устройств трансляции
+      const df = cl.getSwitchValue('disable-features');
+      cl.appendSwitch('disable-features', [df, 'SpareRendererForSitePerProcess', 'BackForwardCache', 'MediaRouter'].filter(Boolean).join(','));
+      log('память: режим экономии включён (флаги Chromium заданы)');
+    }
+  } catch (e) { log('память: флаги не заданы: ' + (e && e.message)); }
+  // Разбивка памяти по процессам в журнал — чтобы видеть, что именно занимает место
+  const memReport = (why) => {
+    try {
+      const by = {}; let total = 0;
+      for (const m of app.getAppMetrics()) { const mb = Math.round(((m.memory || {}).privateBytes || (m.memory || {}).workingSetSize || 0) / 1024); by[m.type] = (by[m.type] || 0) + mb; total += mb; }
+      log('память (' + why + '): всего ' + total + ' МБ · ' + Object.entries(by).map(([k, v]) => k + ' ' + v).join(', '));
+    } catch {}
+  };
+  app.whenReady().then(() => { setTimeout(() => memReport('3 мин после запуска'), 180000); setInterval(() => memReport('каждые 30 мин'), 1800000); });
+
   const PRELOAD = path.join(DIR, 'preload.js');
   log('loader started, electron', process.versions.electron, 'preload exists:', fs.existsSync(PRELOAD));
 
