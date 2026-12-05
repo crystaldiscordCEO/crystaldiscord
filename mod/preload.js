@@ -560,7 +560,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
   }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.30.0';
+  const VERSION = '1.31.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -1139,8 +1139,10 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     const FONT = off ? '' : fontStack(T);
     setStyle('typing-font', FONT
       ? `:root,.theme-dark,.theme-light,.theme-darker,.theme-midnight{--font-primary:${FONT}!important;--font-display:${FONT}!important;--font-headline:${FONT}!important}` +
-        `body,#ec-root,#ec-root *:not(code):not(pre):not(.ec-ta):not(.ec-pre),#ec-set-panel,#ec-set-panel *:not(code):not(pre):not(.ec-ta):not(.ec-pre){font-family:${FONT}!important}`
+        `body{font-family:${FONT}!important}`
       : '');
+    // Меню мода всегда фирменным шрифтом, что бы ни было выбрано для Discord
+    setStyle('menu-font', `#ec-root,#ec-root *:not(code):not(pre):not(.ec-ta):not(.ec-pre),#ec-set-panel,#ec-set-panel *:not(code):not(pre):not(.ec-ta):not(.ec-pre){font-family:${EC_FONT}!important}`);
     // Размер шрифта: весь Discord считает размеры от размера шрифта страницы (rem), поэтому меняем его
     applyFontSize(off ? 100 : Math.max(70, Math.min(160, Number(T.fontSize) || 100)));
     const ms = Math.max(0, Math.min(400, Number(T.caretMs) || 0));
@@ -1790,6 +1792,52 @@ input.ec-range{width:160px;accent-color:#e0115f;cursor:pointer}
 .ec-crow .ec-btn{margin:0;padding:6px 12px}
 input.ec-swatch{width:46px;height:46px;padding:0;border:1px solid #ffffff1f;border-radius:10px;background:none;cursor:pointer;flex:0 0 auto}
 input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit-color-swatch{border:0;border-radius:9px}
+
+/* ===== Оформление меню v2: крупнее и контрастнее шрифт, аккуратнее отступы ===== */
+.ec-win{font-size:14.5px;background:radial-gradient(900px 420px at 85% -10%,#e0115f14,transparent 60%),#08080b;border-color:#ffffff1a}
+.ec-side{background:linear-gradient(180deg,#07070a,#040406);border-right:1px solid #ffffff0d;padding:20px 12px}
+.ec-head{padding:2px 8px 16px}.ec-head b{font-size:17px;letter-spacing:.01em}.ec-head span{color:#ff6b95;font-weight:700}
+.ec-tab{display:flex;align-items:center;gap:11px;padding:9px 12px;font-size:15px;font-weight:600;color:#b3b3c6;position:relative;transition:background .12s,color .12s}
+.ec-tab.on{background:linear-gradient(90deg,#e0115f3d,#e0115f14);color:#fff}
+.ec-tab.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:#ff3d7f;box-shadow:0 0 10px #ff3d7f}
+.ec-main{padding:50px 30px 26px}
+.ec-main h2{font-size:24px;font-weight:800;letter-spacing:.01em;margin-bottom:6px}
+.ec-sub{color:#a3a3b8;font-size:13.5px;line-height:1.5;margin-bottom:16px}
+.ec-sec{display:flex;align-items:center;gap:10px;margin:22px 0 8px;font-size:11.5px;font-weight:800;letter-spacing:.1em;color:#ff6b95}
+.ec-sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#ff6b9555,transparent)}
+.ec-row{background:#0f0f14;border:1px solid #ffffff0b;border-radius:12px;padding:13px 16px;margin-bottom:8px;transition:border-color .12s}
+.ec-row:hover{border-color:#ffffff1c}
+.ec-row-t{gap:3px}.ec-row-t b{font-size:15px;font-weight:700;color:#fff}.ec-row-t span{font-size:12.5px;line-height:1.45;color:#9a9ab0}
+.ec-btn{border-radius:9px;font-weight:700;font-size:13px}
+.ec-btn.ghost{background:#1a1a22;border:1px solid #ffffff12}
+select.ec-sel{background:#1a1a22;border:1px solid #ffffff12;border-radius:8px;padding:7px 8px;font-size:13px}
+.ec-stabs{gap:26px}.ec-stab{font-size:14.5px}
+.ec-note{font-size:12.5px;color:#9a9ab0}
+.ec-main-top{gap:10px;align-items:center}
+
+/* ===== Новогодний режим ===== */
+.ec-xmas{display:inline-flex;align-items:center;gap:7px;padding:3px 8px 3px 5px;border:1px solid #ffffff1f;border-radius:8px;cursor:pointer;user-select:none}
+.ec-xmas:hover{border-color:#ffffff40}
+.ec-xmas svg{width:20px;height:24px;display:block;image-rendering:pixelated;shape-rendering:crispEdges}
+.ec-xmas .ec-toggle{transform:scale(.82);transform-origin:center}
+.ec-xmas.on{border-color:#2ecc71aa;box-shadow:0 0 10px #2ecc7133 inset}
+.ec-xfx{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;border-radius:inherit}
+#ec-set-panel>.ec-xfx-s{position:sticky;top:0;height:0;z-index:5;pointer-events:none}
+#ec-set-panel>.ec-xfx-s>.ec-xfx{inset:auto;left:0;right:0;top:0}
+.ec-snow{position:absolute;left:0;top:0;width:100%;height:100%}
+.ec-garland{position:absolute;left:0;right:0;top:0;height:30px}
+.ec-garland svg{position:absolute;left:0;top:0;width:100%;height:30px;overflow:visible}
+.ec-bulb{animation:ec-bulb 1.6s ease-in-out infinite}
+@keyframes ec-bulb{0%,100%{opacity:1;filter:drop-shadow(0 0 4px currentColor)}50%{opacity:.35;filter:none}}
+html.ec-xmas-on .ec-head,html.ec-xmas-on .ec-set-title{position:relative}
+html.ec-xmas-on .ec-side{padding-top:30px}
+html.ec-xmas-on .ec-main-top{margin-top:-22px}
+html.ec-xmas-on .ec-set-inner{padding-top:70px}
+html.ec-xmas-on #ec-gem::before,html.ec-xmas-on .ec-head::before,html.ec-xmas-on .ec-set-title::before{content:"";position:absolute;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32'><path d='M6 24 C10 10 20 2 30 4 C34 5 36 10 35 15 C33 12 30 11 28 12 C26 16 26 20 27 24 Z' fill='%23d61f2c'/><path d='M14 9 C18 6 24 4 29 5' stroke='%23ff5a64' stroke-width='2' fill='none' stroke-linecap='round'/><rect x='3' y='22' width='28' height='8' rx='4' fill='%23ffffff'/><circle cx='35' cy='17' r='4.5' fill='%23ffffff'/></svg>") no-repeat center/contain;pointer-events:none;z-index:2}
+html.ec-xmas-on #ec-gem{overflow:visible}
+html.ec-xmas-on #ec-gem::before{width:20px;height:16px;left:-4px;top:-5px;transform:rotate(-22deg)}
+html.ec-xmas-on .ec-head::before{width:30px;height:24px;left:2px;top:-13px;transform:rotate(-20deg)}
+html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:-6px;top:-15px;transform:rotate(-20deg)}
 `;
 
   const PRESETS = {
@@ -2130,6 +2178,86 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
   function langSwitch() {
     const mk = (l, label) => h('span', { 'data-l': l, class: cfg.lang === l ? 'on' : '', onclick: () => { if (cfg.lang === l) return; cfg.lang = l; save(); render(); } }, label);
     return h('div', { class: 'ec-lang', title: 'Language / Язык' }, mk('ru', 'RU'), mk('en', 'EN'));
+  }
+  // ---------- Новогодний режим: гирлянда и снег в меню, шапка Санты на кристалле ----------
+  const PX_Q = (() => {
+    // пиксельный «?» в шапке Санты, сетка 10×12
+    const px = [];
+    const put = (x, y, c) => px.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`);
+    const R1 = '#d61f2c', R2 = '#ff4a55', W = '#ffffff', Q = '#ff9db8';
+    [[4,0],[5,0],[3,1],[4,1],[5,1],[6,1],[2,2],[3,2],[4,2],[5,2],[6,2]].forEach(([x,y]) => put(x, y, y === 0 ? R2 : R1));
+    put(7, 0, W); put(8, 1, W); put(7, 1, R1);
+    for (let x = 1; x <= 7; x++) put(x, 3, W);
+    [[3,5],[4,5],[5,5],[6,5],[2,6],[7,6],[7,7],[6,8],[5,8],[4,9],[4,11]].forEach(([x,y]) => put(x, y, Q));
+    return `<svg viewBox="0 0 10 12" xmlns="http://www.w3.org/2000/svg">${px.join('')}</svg>`;
+  })();
+  function xmasSwitch() {
+    const on = !!cfg.xmas;
+    const box = h('div', { class: 'ec-xmas' + (on ? ' on' : ''), title: 'Новогодний режим: гирлянда, снег и шапка на кристалле' });
+    const ic = document.createElement('span'); ic.innerHTML = PX_Q; // разметка своя, без чужих данных
+    box.append(ic.firstChild, h('div', { class: 'ec-toggle' + (on ? ' on' : '') }));
+    box.onclick = () => {
+      cfg.xmas = !cfg.xmas; save();
+      document.querySelectorAll('.ec-xmas').forEach((b) => { b.classList.toggle('on', cfg.xmas); const t = b.querySelector('.ec-toggle'); if (t) t.classList.toggle('on', cfg.xmas); });
+      xmasSync();
+    };
+    return box;
+  }
+  const XFX = new WeakMap();
+  function garlandEl() {
+    const g = h('div', { class: 'ec-garland' });
+    const W = 1000, n = 22, cols = ['#ff3b3b', '#ffd23b', '#3bff7a', '#3bb8ff', '#ff5cf0'];
+    let path = 'M0 6', bulbs = '';
+    for (let i = 0; i < n; i++) { const x0 = (i * W) / n, x1 = ((i + 1) * W) / n; path += ` Q ${(x0 + x1) / 2} 18 ${x1} 6`; }
+    for (let i = 0; i < n; i++) {
+      const x = ((i + 0.5) * W) / n, c = cols[i % cols.length];
+      bulbs += `<g class="ec-bulb" style="color:${c};animation-delay:${(i % 5) * 0.3}s"><rect x="${x - 2}" y="11" width="4" height="3" fill="#2b2b2b"/><ellipse cx="${x}" cy="19" rx="4" ry="6" fill="${c}"/></g>`;
+    }
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<svg viewBox="0 0 ${W} 30" preserveAspectRatio="none"><path d="${path}" stroke="#1f5a2e" stroke-width="2" fill="none"/>${bulbs}</svg>`;
+    g.append(wrap.firstChild);
+    return g;
+  }
+  function snowFx(host) {
+    const fx = h('div', { class: 'ec-xfx' });
+    const cv = h('canvas', { class: 'ec-snow' });
+    fx.append(cv, garlandEl());
+    const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, v: 0.15 + Math.random() * 0.45, w: Math.random() * 6.28 }));
+    let last = 0;
+    const tick = (ts) => {
+      if (!fx.isConnected || !cfg.xmas) return;
+      requestAnimationFrame(tick);
+      if (document.hidden || ts - last < 33) return; // ~30 кадров в секунду
+      last = ts;
+      const W = host.clientWidth, H = host.clientHeight;
+      if (!W || !H) return;
+      if (fx.parentElement && fx.parentElement.classList.contains('ec-xfx-s')) fx.style.height = H + 'px';
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const c = cv.getContext('2d'); c.clearRect(0, 0, W, H); c.fillStyle = '#ffffffcc';
+      for (const f of flakes) {
+        f.y += f.v / H * 2.4; f.w += 0.02; f.x += Math.sin(f.w) * 0.0006;
+        if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+        c.beginPath(); c.arc(((f.x % 1) + 1) % 1 * W, f.y * H, f.r, 0, 6.283); c.fill();
+      }
+    };
+    requestAnimationFrame(tick);
+    return fx;
+  }
+  function xmasOn(host, sticky) {
+    if (!host) return;
+    const has = XFX.get(host);
+    if (cfg.xmas && !cfg.safeMode) {
+      if (has && has.isConnected) return;
+      const fx = snowFx(host);
+      let node = fx;
+      if (sticky) { node = h('div', { class: 'ec-xfx-s' }); node.append(fx); }
+      host.prepend(node); XFX.set(host, node);
+    } else if (has) { has.remove(); XFX.delete(host); }
+  }
+  function xmasSync() {
+    document.documentElement.classList.toggle('ec-xmas-on', !!cfg.xmas && !cfg.safeMode);
+    try { xmasOn(rootEl && rootEl.querySelector('.ec-win'), false); } catch {}
+    try { if (setPanel && setPanel.isConnected) xmasOn(setPanel, true); } catch {}
   }
   function syncLang() {
     document.querySelectorAll('.ec-lang span').forEach((el) => el.classList.toggle('on', el.dataset.l === cfg.lang));
@@ -2650,7 +2778,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     vol.addEventListener('input', () => { volVal.textContent = vol.value + '%'; T.vol = Number(vol.value); });
     vol.addEventListener('change', () => { setT('vol', Number(vol.value)); typeSound('char', true); });
     return [
-      rowWide('Шрифт и размер текста', 'Меняется сразу во всём Discord. Свои шрифты (TTF, OTF, WOFF, WOFF2) кидай в папку шрифтов и жми «Обновить».',
+      rowWide('Шрифт и размер текста', 'Меняется сразу во всём Discord (меню мода остаётся со своим шрифтом). Свои шрифты (TTF, OTF, WOFF, WOFF2) кидай в папку шрифтов и жми «Обновить».',
         h('div', { class: 'ec-ctl' }, fontSel, sizeSel, btn('Папка шрифтов', () => inv('open-fonts'), true), btn('Обновить', refreshFonts, true))),
       row('Плавный курсор', 'Курсор в поле сообщения плавно «доезжает» до каждой новой буквы, как SmoothType в Endcord.',
         h('div', { class: 'ec-ctl' }, sel([[30, 'Быстро'], [60, 'Обычно'], [100, 'Плавно'], [160, 'Очень плавно']], 'caretMs', true), color,
@@ -2926,7 +3054,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     nodes.push(h('div', { class: 'ec-grow' }), h('div', { class: 'ec-sep' }), h('div', { class: 'ec-tab', onclick: () => rootEl.classList.remove('open') }, 'Закрыть'));
     sideEl.replaceChildren(...nodes);
     const content = PAGES()[tab]();
-    mainEl.replaceChildren(h('div', { class: 'ec-main-top' }, langSwitch()), ...content.flat().filter(Boolean)); // язык — только вверху страницы
+    mainEl.replaceChildren(h('div', { class: 'ec-main-top' }, xmasSwitch(), langSwitch()), ...content.flat().filter(Boolean)); // язык — только вверху страницы
     mainEl.scrollTop = 0;
     applyLang(rootEl);
   }
@@ -2936,6 +3064,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     if (rootEl && rootEl.classList.contains('open')) renderOverlay();
     renderSettings();
     syncLang();
+    xmasSync();
   }
 
   // ---------- Вкладка CrystalDiscord в настройках Discord ----------
@@ -2967,7 +3096,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       h('div', { class: 'ec-set-inner' },
         h('div', { class: 'ec-set-top' },
           h('div', { class: 'ec-set-title' }, h('img', { src: CRYSTAL_IMG, alt: '' }), h('span', {}, headTitle())),
-          h('div', { class: 'ec-set-right' }, langSwitch(), h('div', { class: 'ec-set-close', title: 'Закрыть настройки (Esc)', onclick: closeDiscordSettings }, '\u2715'))),
+          h('div', { class: 'ec-set-right' }, xmasSwitch(), langSwitch(), h('div', { class: 'ec-set-close', title: 'Закрыть настройки (Esc)', onclick: closeDiscordSettings }, '\u2715'))),
         h('div', { class: 'ec-main ec-in-set' })));
   }
 
