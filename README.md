@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://crystaldiscord.netlify.app">Website</a> ·
-  <a href="https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe">Download</a> ·
+  <a href="https://github.com/crystaldiscordCEO/crystaldiscord/raw/main/CrystalDiscord-Setup.exe">Download</a> ·
   <a href="https://discord.gg/YK6PgMfqSx">Discord server</a> ·
   <a href="https://t.me/+INPPneWGl5A2ODY0">Telegram</a>
 </p>
@@ -38,7 +38,7 @@
 
 ## Install
 
-1. Download [CrystalDiscord-Setup.exe](https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe).
+1. Download [CrystalDiscord-Setup.exe](https://github.com/crystaldiscordCEO/crystaldiscord/raw/main/CrystalDiscord-Setup.exe).
 2. Fully close Discord (tray icon → Quit).
 3. Run the installer, then open Discord. A crystal appears in the top bar.
 4. Open the menu by clicking the crystal or pressing **Ctrl + Shift + E**.
