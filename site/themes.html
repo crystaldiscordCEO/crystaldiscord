@@ -80,12 +80,42 @@ footer a{color:var(--mute);text-decoration:none;font-family:var(--mono)}footer a
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;filter:none;transform:none}.item{transition:none}}
 nav.hide{transform:translateY(-100%)}
 </style>
+<style>
+/* Discord и поддержка */
+nav .navic{margin-left:auto;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#14121b;color:#c9c4dc;transition:.15s}
+nav .navic svg{width:20px;height:20px}
+nav .navic:hover{color:#fff;background:#5865f2;border-color:#5865f2}
+nav .navsup{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#14121b;color:#d8d3ea;font:600 13.5px var(--mono);cursor:pointer;transition:.15s}
+nav .navsup svg{width:17px;height:17px}
+nav .navsup:hover{color:#fff;border-color:#9b7bf0;background:#1b1626}
+nav .navic:focus-visible,nav .navsup:focus-visible{outline:2px solid #b49cff;outline-offset:2px}
+nav .lang{margin-left:0!important}
+@media(max-width:600px){nav .navsup span{display:none}nav .navsup{padding:0 10px}}
+.supm{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;background:#05040acc;backdrop-filter:blur(6px)}
+.supm.on{display:flex;animation:supIn .18s ease}
+@keyframes supIn{from{opacity:0}to{opacity:1}}
+.supm .sbox{position:relative;width:100%;max-width:430px;background:#14121b;border:1px solid #ffffff17;border-radius:18px;padding:26px 22px 20px;box-shadow:0 30px 90px -30px #000,0 0 0 1px #9b7bf022;color:#eceef3}
+.supm h2{margin:0 0 6px;font:800 24px var(--mono)}
+.supm .ssub{margin:0 0 18px;color:#9a9caa;font-size:14.5px}
+.supm .sx{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:9px;border:0;background:transparent;color:#9a9caa;font-size:22px;cursor:pointer}
+.supm .sx:hover{background:#ffffff10;color:#fff}
+.supm .opt{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;border:1px solid #ffffff12;background:#17141f;color:inherit;text-decoration:none;margin-top:10px;transition:.15s}
+.supm .opt:hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#17141f);transform:translateY(-1px)}
+.supm .opt:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.supm .oi{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--c);color:#fff}
+.supm .oi svg{width:24px;height:24px}
+.supm .ot{flex:1;min-width:0}.supm .ot b{display:block;font:700 15.5px var(--mono)}.supm .ot span{display:block;color:#9a9caa;font-size:13.5px;margin-top:2px}
+.supm .ar{flex:none;width:18px;height:18px;color:#6f6a85}.supm .opt:hover .ar{color:#fff}
+.fsoc{display:inline-flex;align-items:center;gap:6px}.fsoc svg{width:15px;height:15px}
+button.fsup{background:none;border:0;padding:0;cursor:pointer}
+</style>
 </head>
 <body>
 <nav>
   <div class="wrap">
     <a class="logo" href="/"><img src="/crystal-64.png" alt="" width="28" height="28">CrystalDiscord</a>
     <div class="links"><a href="/" data-i="nHome">Главная</a><a href="/themes.html" id="lnT" data-i="themes">Темы</a><a href="/themes.html?type=p" id="lnP" data-i="plugins">Плагины</a><a href="/#vip">VIP</a><a href="/#faq" data-i="nFaq">Вопросы</a></div>
+    <a class="navic" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener" aria-label="Наш Discord-сервер" title="Наш Discord-сервер"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></a><button type="button" class="navsup" data-sup aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zm16 0h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span data-i="sup">Поддержка</span></button>
     <div class="lang" id="langSw"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
     <a class="navdl" href="https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe" data-dl download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i="dl">Скачать</span> <span class="ver"></span></a>
   </div>
@@ -111,20 +141,43 @@ nav.hide{transform:translateY(-100%)}
   <div class="grid" id="grid"></div>
   <div class="more"><button type="button" id="moreBtn" hidden data-i="more">Показать ещё</button></div>
 </main>
+
+<div class="supm" id="supM" role="dialog" aria-modal="true" aria-labelledby="supT">
+  <div class="sbox">
+    <button class="sx" type="button" data-supx aria-label="Закрыть">×</button>
+    <h2 id="supT" data-i="sup">Поддержка</h2>
+    <p class="ssub" data-i="supSub">Выбери, где тебе удобнее задать вопрос.</p>
+    <a class="opt" style="--c:#5865f2" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></span><span class="ot"><b>Discord</b><span data-i="supDc">Сервер CrystalDiscord: канал #support, новости и бета-версии.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <a class="opt" style="--c:#2aabee" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></svg></span><span class="ot"><b>Telegram</b><span data-i="supTg">CrystalDiscord в Telegram: вопросы и новости.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <a class="opt" style="--c:#7a5bd6" href="https://github.com/kostastarzinskij-star/crystaldiscord/issues/new" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.4v.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="ot"><b data-i="supBug">Сообщить об ошибке</b><span data-i="supBugP">Задача на GitHub с описанием проблемы.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+</div>
+<script>
+(() => {
+  const m = document.getElementById('supM'); let back = null;
+  const open = (e) => { back = e && e.currentTarget; m.classList.add('on'); document.body.style.overflow = 'hidden'; m.querySelector('.opt').focus(); };
+  const close = () => { m.classList.remove('on'); document.body.style.overflow = ''; if (back) back.focus(); };
+  document.querySelectorAll('[data-sup]').forEach((b) => b.addEventListener('click', open));
+  m.querySelector('[data-supx]').addEventListener('click', close);
+  m.addEventListener('click', (e) => { if (e.target === m) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.classList.contains('on')) close(); });
+  if (location.hash === '#support') open();
+})();
+</script>
 <footer>
   <div class="wrap">
     <span data-i="foot">Темы и плагины — работы их авторов из каталога BetterDiscord (betterdiscord.app). CrystalDiscord не связан с Discord Inc.</span>
-    <span><a href="/">CrystalDiscord</a> · <a href="https://betterdiscord.app" target="_blank" rel="noopener">BetterDiscord</a> · <a href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">GitHub</a></span>
+    <span><a href="/">CrystalDiscord</a> · <a href="https://betterdiscord.app" target="_blank" rel="noopener">BetterDiscord</a> · <a href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">GitHub</a> · <a class="fsoc" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Discord</a> · <a class="fsoc" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></svg>Telegram</a> · <button type="button" class="fsup" data-sup data-i="sup" style="color:var(--mute);font:13px var(--mono)">Поддержка</button></span>
   </div>
 </footer>
 
 <script>
 {
   const T = {
-    ru: { nHome: 'Главная', nFaq: 'Вопросы', dl: 'Скачать', kick: 'Темы и плагины', h1: 'Красивый интерфейс, мощные моды для Discord.', lead: 'Темы и плагины из каталога BetterDiscord. Скачай файл и загрузи его в меню CrystalDiscord.', totalLbl: 'тем и плагинов', all: 'Всё', themes: 'Темы', plugins: 'Плагины', byDl: 'Популярные', byLk: 'По лайкам', byNew: 'Новые', byAz: 'По названию', results: 'результатов', more: 'Показать ещё', search: 'Поиск тем и плагинов…', foot: 'Темы и плагины — работы их авторов из каталога BetterDiscord (betterdiscord.app). CrystalDiscord не связан с Discord Inc.', theme: 'тема', plugin: 'плагин', get: 'Скачать', page: 'Страница', by: 'от', empty: 'Ничего не нашлось.', loadErr: 'Не удалось загрузить каталог. Обнови страницу.',
+    ru: { sup: 'Поддержка', supSub: 'Выбери, где тебе удобнее задать вопрос.', supDc: 'Сервер CrystalDiscord: канал #support, новости и бета-версии.', supTg: 'CrystalDiscord в Telegram: вопросы и новости.', supBug: 'Сообщить об ошибке', supBugP: 'Задача на GitHub с описанием проблемы.', nHome: 'Главная', nFaq: 'Вопросы', dl: 'Скачать', kick: 'Темы и плагины', h1: 'Красивый интерфейс, мощные моды для Discord.', lead: 'Темы и плагины из каталога BetterDiscord. Скачай файл и загрузи его в меню CrystalDiscord.', totalLbl: 'тем и плагинов', all: 'Всё', themes: 'Темы', plugins: 'Плагины', byDl: 'Популярные', byLk: 'По лайкам', byNew: 'Новые', byAz: 'По названию', results: 'результатов', more: 'Показать ещё', search: 'Поиск тем и плагинов…', foot: 'Темы и плагины — работы их авторов из каталога BetterDiscord (betterdiscord.app). CrystalDiscord не связан с Discord Inc.', theme: 'тема', plugin: 'плагин', get: 'Скачать', page: 'Страница', by: 'от', empty: 'Ничего не нашлось.', loadErr: 'Не удалось загрузить каталог. Обнови страницу.',
       howT: '<b>Как поставить тему:</b> скачай файл .theme.css → в Discord открой меню CrystalDiscord → «Темы» → «Мои темы» → «Загрузить тему». Мод сам скачает всё, что подгружает тема. Старые темы (до 2023 года) могут не работать с нынешним Discord.',
       howP: '<b>Как поставить плагин:</b> скачай файл .plugin.js → в меню CrystalDiscord открой «Плагины» → папку плагинов и положи туда файл. Плагинам, которым нужны библиотеки (например BDFDB от DevilBro), нужна и сама библиотека; часть сложных плагинов BetterDiscord может не запуститься.' },
-    en: { nHome: 'Home', nFaq: 'FAQ', dl: 'Download', kick: 'Themes & plugins', h1: 'Beautiful UI, powerful mods for Discord.', lead: 'Themes and plugins from the BetterDiscord catalog. Download a file and load it in the CrystalDiscord menu.', totalLbl: 'themes & plugins', all: 'All', themes: 'Themes', plugins: 'Plugins', byDl: 'Popular', byLk: 'Most liked', byNew: 'Newest', byAz: 'By name', results: 'results', more: 'Show more', search: 'Search themes & plugins…', foot: 'Themes and plugins are the work of their authors from the BetterDiscord catalog (betterdiscord.app). CrystalDiscord is not affiliated with Discord Inc.', theme: 'theme', plugin: 'plugin', get: 'Download', page: 'Page', by: 'by', empty: 'Nothing found.', loadErr: 'Could not load the catalog. Refresh the page.',
+    en: { sup: 'Support', supSub: 'Pick where it’s easiest for you to ask.', supDc: 'The CrystalDiscord server: the #support channel, news and betas.', supTg: 'CrystalDiscord on Telegram: questions and news.', supBug: 'Report a bug', supBugP: 'Open a GitHub issue describing the problem.', nHome: 'Home', nFaq: 'FAQ', dl: 'Download', kick: 'Themes & plugins', h1: 'Beautiful UI, powerful mods for Discord.', lead: 'Themes and plugins from the BetterDiscord catalog. Download a file and load it in the CrystalDiscord menu.', totalLbl: 'themes & plugins', all: 'All', themes: 'Themes', plugins: 'Plugins', byDl: 'Popular', byLk: 'Most liked', byNew: 'Newest', byAz: 'By name', results: 'results', more: 'Show more', search: 'Search themes & plugins…', foot: 'Themes and plugins are the work of their authors from the BetterDiscord catalog (betterdiscord.app). CrystalDiscord is not affiliated with Discord Inc.', theme: 'theme', plugin: 'plugin', get: 'Download', page: 'Page', by: 'by', empty: 'Nothing found.', loadErr: 'Could not load the catalog. Refresh the page.',
       howT: '<b>How to install a theme:</b> download the .theme.css file → open the CrystalDiscord menu in Discord → Themes → My themes → Upload theme. The mod fetches everything the theme loads. Old themes (before 2023) may not work with today’s Discord.',
       howP: '<b>How to install a plugin:</b> download the .plugin.js file → in the CrystalDiscord menu open Plugins → plugin folder and drop the file there. Plugins that need a library (e.g. DevilBro’s BDFDB) need the library too; some complex BetterDiscord plugins may not start.' },
   };
