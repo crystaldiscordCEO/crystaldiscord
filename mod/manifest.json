@@ -1,12 +1,12 @@
 {
-  "version": "1.36.0",
-  "notes": "Исправления: раздел CrystalDiscord снова появляется в новых настройках Discord; защита от слежки находит модуль событий Discord; плагины BetterDiscord могут обращаться к GitHub и другим сайтам (например, ShowHiddenChannels больше не падает при запуске); журнал не засоряется предупреждениями ResizeObserver.",
+  "version": "1.36.1",
+  "notes": "Исправлены большие промежутки между пунктами CrystalDiscord в новых настройках Discord.",
   "files": {
     "loader.js": {
       "sha256": "c6189650748e063c8c7938fa3479fee89c708b51a085326c89abb568da7d80cd"
     },
     "preload.js": {
-      "sha256": "39a35c59cef09fd95b36969beaed307c0fbde1ea59d765435a03461911c4cc6c"
+      "sha256": "7b297b7674f2935cb99d90bc4789d0125223052ffce978e827defab67829bf1c"
     }
   }
 }
