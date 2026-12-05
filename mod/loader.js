@@ -222,6 +222,27 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     const fp = path.join(SOUNDS, name);
     try { if (!fs.existsSync(fp) || fs.statSync(fp).size > SND_MAX) return null; return new Uint8Array(fs.readFileSync(fp)); } catch { return null; }
   }));
+  // Добавить звук: выбрать файлы на компьютере — копируем в папку sounds
+  ipcMain.handle('crystaldiscord:sound-import', guard(async (e) => {
+    const r = await dialog.showOpenDialog(winOf(e), { title: 'Добавить звук набора', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Звук', extensions: ['mp3', 'wav', 'ogg', 'm4a', 'webm', 'flac'] }] });
+    if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };
+    fs.mkdirSync(SOUNDS, { recursive: true });
+    const files = [], skipped = [];
+    for (const fp of r.filePaths.slice(0, 30)) {
+      const name = path.basename(fp).replace(/[\\/:*?"<>|]/g, '_');
+      try {
+        if (!SND_EXT.test(name) || fs.statSync(fp).size > SND_MAX) { skipped.push(name); continue; }
+        fs.copyFileSync(fp, path.join(SOUNDS, name)); files.push(name);
+      } catch { skipped.push(name); }
+    }
+    return { ok: files.length > 0, files, skipped };
+  }));
+  ipcMain.handle('crystaldiscord:sound-delete', guard((_e, name) => {
+    name = path.basename(String(name || ''));
+    if (!SND_EXT.test(name)) return false;
+    const trash = path.join(SOUNDS, '.deleted'); fs.mkdirSync(trash, { recursive: true });
+    try { fs.renameSync(path.join(SOUNDS, name), path.join(trash, Date.now() + '-' + name)); return true; } catch { return false; }
+  }));
   ipcMain.handle('crystaldiscord:open-sounds', guard(() => { fs.mkdirSync(SOUNDS, { recursive: true }); return shell.openPath(SOUNDS); }));
   ipcMain.handle('crystaldiscord:open-fonts', guard(() => { fs.mkdirSync(FONTS, { recursive: true }); return shell.openPath(FONTS); }));
 
