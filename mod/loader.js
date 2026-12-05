@@ -271,21 +271,19 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     parts.push(css.slice(last));
     return parts.join('');
   }
+  // Установка темы из каталога: скачиваем сам файл темы, а всё, что он подгружает (@import, картинки),
+  // вшивает сборщик своих тем (theme-build ниже) — так тема работает целиком.
   ipcMain.handle('crystaldiscord:install-theme', guard(async (_e, p) => {
     p = p && typeof p === 'object' ? p : {};
     const u = okThemeUrl(p.url);
     const file = String(p.file || '');
     if (!u || !/^[a-z0-9._-]{1,60}\.css$/i.test(file)) return { ok: false, error: 'неверная тема' };
     try {
-      let css = await inlineCss(u, 0, new Set());
-      // внешние шрифты Discord всё равно не загрузит — переносим @import шрифтов в начало, остальное как есть
-      const g = new RegExp(IMPORT_RE.source, 'g');
-      const imports = css.match(g) || [];
-      css = css.replace(g, '');
-      // @import должен стоять в самом начале файла, иначе браузер его выкинет
-      const head = imports.join('\n') + '\n/**\n * @name ' + String(p.name || file).replace(/[\r\n*]/g, '').slice(0, 60) + '\n * @description Установлено из каталога CrystalDiscord: ' + u.href + '\n * @crystal 2\n */\n';
+      const css = await fetchText(u, 1500000);
+      const head = '/**\n * @name ' + String(p.name || file).replace(/[\r\n*]/g, '').slice(0, 60) + '\n * @description Из каталога CrystalDiscord\n * @crystalsource ' + u.href + '\n * @crystal 3\n */\n';
       fs.mkdirSync(THEMES, { recursive: true });
       fs.writeFileSync(path.join(THEMES, file), head + css);
+      for (const f of [file, file + '.json']) { try { fs.unlinkSync(path.join(THEMES, '.built', f)); } catch {} }
       log('тема установлена:', file, Math.round((head + css).length / 1024) + ' КБ');
       return { ok: true, file };
     } catch (err) { log('тема не установлена:', file, err && err.message); return { ok: false, error: String((err && err.message) || err).slice(0, 200) }; }
@@ -294,20 +292,21 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const PREV = path.join(DIR, 'theme-previews');
   ipcMain.handle('crystaldiscord:theme-preview', guard(async (_e, url) => {
     const u = okThemeUrl(url);
-    if (!u || !/\.(jpe?g|png|webp)$/i.test(u.pathname)) return { ok: false };
-    const mime = /\.png$/i.test(u.pathname) ? 'image/png' : /\.webp$/i.test(u.pathname) ? 'image/webp' : 'image/jpeg';
-    const fp = path.join(PREV, require('crypto').createHash('sha1').update(u.href).digest('hex') + path.extname(u.pathname));
+    const u2 = u || (() => { try { const x = new URL(String(url)); return x.protocol === 'https:' && /^i\.imgur\.com$/i.test(x.hostname) ? x : null; } catch { return null; } })();
+    if (!u2 || !/\.(jpe?g|png|webp|gif)$/i.test(u2.pathname)) return { ok: false };
+    const mime = /\.png$/i.test(u2.pathname) ? 'image/png' : /\.gif$/i.test(u2.pathname) ? 'image/gif' : /\.webp$/i.test(u2.pathname) ? 'image/webp' : 'image/jpeg';
+    const fp = path.join(PREV, require('crypto').createHash('sha1').update(u2.href).digest('hex') + path.extname(u2.pathname));
     try {
       let buf;
       if (fs.existsSync(fp)) buf = fs.readFileSync(fp);
       else {
-        const res = await net.fetch(u.href, { signal: AbortSignal.timeout(15000) });
+        const res = await net.fetch(u2.href, { signal: AbortSignal.timeout(15000) });
         if (!res.ok) return { ok: false };
         buf = Buffer.from(await res.arrayBuffer());
-        if (buf.length > 3 * 1024 * 1024) return { ok: false };
+        if (buf.length > 8 * 1024 * 1024) return { ok: false };
         fs.mkdirSync(PREV, { recursive: true }); fs.writeFileSync(fp, buf);
       }
-      return { ok: true, data: 'data:' + mime + ';base64,' + buf.toString('base64') };
+      return { ok: true, data: (buf.length > 400000 && mime !== 'image/gif' && thumb(buf)) || 'data:' + mime + ';base64,' + buf.toString('base64') };
     } catch { return { ok: false }; }
   }));
   // ---------- Свои темы ----------
@@ -319,7 +318,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const okThemeFile = (f) => /^[^\\/:*?"<>|]{1,120}\.css$/i.test(f) && !f.startsWith('.');
   const sniffImg = (b) => { try { return sniff(b); } catch { return ''; } };
   async function fetchBuf(u, max) {
-    const res = await net.fetch(u.href, { signal: AbortSignal.timeout(20000) });
+    const res = await net.fetch(u2.href, { signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > max) throw new Error('слишком большой файл');
@@ -353,22 +352,22 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     for (const [raw, u] of urls) {
       if (st.bytes > 40 * 1024 * 1024) break;
       try {
-        if (!st.cache.has(u.href)) {
+        if (!st.cache.has(u2.href)) {
           const buf = await fetchBuf(u, 12 * 1024 * 1024);
           let mime = sniffImg(buf);
-          if (!mime && /\.svg(\?|$)/i.test(u.pathname)) mime = 'image/svg+xml';
-          if (!mime && /\.woff2(\?|$)/i.test(u.pathname)) mime = 'font/woff2';
-          if (!mime && /\.woff(\?|$)/i.test(u.pathname)) mime = 'font/woff';
-          if (!mime && /\.(ttf|otf)(\?|$)/i.test(u.pathname)) mime = 'font/ttf';
-          if (!mime) { st.cache.set(u.href, u.href); continue; }
+          if (!mime && /\.svg(\?|$)/i.test(u2.pathname)) mime = 'image/svg+xml';
+          if (!mime && /\.woff2(\?|$)/i.test(u2.pathname)) mime = 'font/woff2';
+          if (!mime && /\.woff(\?|$)/i.test(u2.pathname)) mime = 'font/woff';
+          if (!mime && /\.(ttf|otf)(\?|$)/i.test(u2.pathname)) mime = 'font/ttf';
+          if (!mime) { st.cache.set(u2.href, u2.href); continue; }
           st.bytes += buf.length;
           if (!st.firstImg && mime.startsWith('image/') && mime !== 'image/svg+xml') st.firstImg = buf;
-          st.cache.set(u.href, 'data:' + mime + ';base64,' + buf.toString('base64'));
+          st.cache.set(u2.href, 'data:' + mime + ';base64,' + buf.toString('base64'));
           st.images++;
         }
-      } catch (e) { st.errors.push(u.href + ': ' + e.message); st.cache.set(u.href, u.href); }
+      } catch (e) { st.errors.push(u2.href + ': ' + e.message); st.cache.set(u2.href, u2.href); }
     }
-    return css.replace(URL_RE, (all, q, raw) => { const u = urls.get(raw.trim()); return u && st.cache.has(u.href) ? 'url("' + st.cache.get(u.href) + '")' : all; });
+    return css.replace(URL_RE, (all, q, raw) => { const u = urls.get(raw.trim()); return u && st.cache.has(u2.href) ? 'url("' + st.cache.get(u2.href) + '")' : all; });
   }
   function thumb(buf) {
     try {
@@ -400,19 +399,23 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       const metaFp = path.join(BUILT, file + '.json'), cssFp = path.join(BUILT, file);
       let meta = null; try { meta = JSON.parse(fs.readFileSync(metaFp, 'utf8')); } catch {}
       const own = ownPreview(file);
-      if (!force && meta && meta.mtime === stat.mtimeMs && meta.v === 2 && fs.existsSync(cssFp)) {
+      if (!force && meta && meta.mtime === stat.mtimeMs && meta.v === 3 && fs.existsSync(cssFp)) {
         return { ok: true, css: fs.readFileSync(cssFp, 'utf8'), preview: own || meta.preview || '', info: meta.info };
       }
       const source = fs.readFileSync(src, 'utf8');
       const st = { imports: 0, images: 0, bytes: 0, errors: [], fontImports: [], cache: new Map(), firstImg: null };
-      let css = await buildCss(source, new URL('https://local.theme/'), 0, new Set(), st);
+      const srcUrl = (/@crystalsource\s+(\S+)/.exec(source) || [])[1];
+      let css = await buildCss(source, okHttps(srcUrl || '') || new URL('https://local.theme/'), 0, new Set(), st);
       // @import шрифтов — в самое начало, иначе браузер их выкинет
       css = [...new Set(st.fontImports)].join('\n') + '\n' + css;
       const preview = st.firstImg ? thumb(st.firstImg) : '';
-      const info = { imports: st.imports, images: st.images, kb: Math.round(css.length / 1024), errors: st.errors.slice(0, 5) };
+      // Тема под старый Discord: классы вида .guilds-1SWlCJ (до 2023 г.). Сейчас у Discord классы вида guilds__1a2b3 или _1a2b3
+      const oldCls = new Set((css.match(/\.[a-zA-Z]+-[a-zA-Z0-9_]{6}\b/g) || [])).size;
+      const newCls = (css.match(/\[class[*^$|~]?=|__[a-z0-9]{5}\b|\._[a-z0-9]{6}\b|--background-base|--bg-base/g) || []).length;
+      const info = { imports: st.imports, images: st.images, kb: Math.round(css.length / 1024), errors: st.errors.slice(0, 5), ok: st.imports + st.images, outdated: oldCls >= 15 && newCls < 10 };
       fs.mkdirSync(BUILT, { recursive: true });
       fs.writeFileSync(cssFp, css);
-      fs.writeFileSync(metaFp, JSON.stringify({ v: 2, mtime: stat.mtimeMs, preview, info }));
+      fs.writeFileSync(metaFp, JSON.stringify({ v: 3, mtime: stat.mtimeMs, preview, info }));
       log('своя тема собрана:', file, info.kb + ' КБ, импортов ' + info.imports + ', картинок ' + info.images + (info.errors.length ? ', ошибок ' + info.errors.length : ''));
       return { ok: true, css, preview: own || preview, info };
     } catch (err) { log('своя тема не собрана:', file, err && err.message); return { ok: false, error: String((err && err.message) || err).slice(0, 200) }; }

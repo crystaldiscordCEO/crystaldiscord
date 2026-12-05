@@ -560,7 +560,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
   }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.28.0';
+  const VERSION = '1.29.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -2406,7 +2406,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       return { ...t, ...metaOf(t.source, t.file), ...keep };
     }); } catch { themes = []; }
     // свои темы собираем: вшиваем @import и картинки, иначе Discord их не загрузит
-    for (const t of themes) if (!isCatalogTheme(t) && t.built == null && !t.building) buildTheme(t);
+    for (const t of themes) if (t.built == null && !t.building) buildTheme(t);
   }
   async function buildTheme(t, force) {
     t.building = true;
@@ -2538,32 +2538,31 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
   }
 
   // Каталог готовых тем с GitHub (refact0r: Midnight и System24 со своими вариантами). Файлы и превью проверены.
-  const GH_M = 'https://raw.githubusercontent.com/refact0r/midnight-discord/master/';
-  const GH_S = 'https://raw.githubusercontent.com/refact0r/system24/main/';
-  const GH_C = 'https://raw.githubusercontent.com/catppuccin/discord/main/';
+  // Каталог: темы, которые авторы поддерживают под нынешний Discord (проверено, декабрь 2026).
+  // Ставится сам файл темы, а всё, что он подгружает (@import, картинки), мод вшивает при сборке.
+  const GH = 'https://raw.githubusercontent.com/';
+  const CV = GH + 'ClearVision/ClearVision-v7/master/';
   const THEME_CATALOG = [
-    { file: 'midnight.css', name: 'Midnight', by: 'refact0r', desc: 'Тёмная, скруглённая, спокойная.', url: GH_M + 'themes/midnight.theme.css', img: GH_M + 'assets/flavors/thumbs/midnight.jpg' },
-    { file: 'midnight-catppuccin-mocha.css', name: 'Midnight · Catppuccin Mocha', by: 'refact0r', desc: 'Пастельные тёплые цвета.', url: GH_M + 'themes/flavors/midnight-catppuccin-mocha.theme.css', img: GH_M + 'assets/flavors/thumbs/catppuccin-mocha.jpg' },
-    { file: 'midnight-nord.css', name: 'Midnight · Nord', by: 'refact0r', desc: 'Холодные северные оттенки.', url: GH_M + 'themes/flavors/midnight-nord.theme.css', img: GH_M + 'assets/flavors/thumbs/nord.jpg' },
-    { file: 'midnight-tokyo-night.css', name: 'Midnight · Tokyo Night', by: 'refact0r', desc: 'Ночной неоновый Токио.', url: GH_M + 'themes/flavors/midnight-tokyo-night.theme.css', img: GH_M + 'assets/flavors/thumbs/tokyo-night.jpg' },
-    { file: 'midnight-rose-pine.css', name: 'Midnight · Rosé Pine', by: 'refact0r', desc: 'Розово-сосновые приглушённые тона.', url: GH_M + 'themes/flavors/midnight-rose-pine.theme.css', img: GH_M + 'assets/flavors/thumbs/rose-pine.jpg' },
-    { file: 'system24.css', name: 'System24', by: 'refact0r', desc: 'Discord в стиле терминала.', url: GH_S + 'theme/system24.theme.css', img: GH_S + 'assets/flavors/thumbs/system24.jpg' },
-    { file: 'system24-catppuccin-mocha.css', name: 'System24 · Catppuccin Mocha', by: 'refact0r', desc: 'Терминал в пастельных цветах.', url: GH_S + 'theme/flavors/system24-catppuccin-mocha.theme.css', img: GH_S + 'assets/flavors/thumbs/catppuccin-mocha.jpg' },
-    { file: 'system24-everforest.css', name: 'System24 · Everforest', by: 'refact0r', desc: 'Терминал в лесных тонах.', url: GH_S + 'theme/flavors/system24-everforest.theme.css', img: GH_S + 'assets/flavors/thumbs/everforest.jpg' },
-    { file: 'system24-tokyo-night.css', name: 'System24 · Tokyo Night', by: 'refact0r', desc: 'Терминал в ночных неоновых цветах.', url: GH_S + 'theme/flavors/system24-tokyo-night.theme.css', img: GH_S + 'assets/flavors/thumbs/tokyo-night.jpg' },
-    { file: 'catppuccin-mocha.css', name: 'Catppuccin Mocha', by: 'catppuccin', desc: 'Самая тёмная пастельная палитра.', url: GH_C + 'themes/mocha.theme.css', img: GH_C + 'assets/mocha.webp' },
-    { file: 'catppuccin-mocha-pink.css', name: 'Catppuccin Mocha · розовый', by: 'catppuccin', desc: 'Mocha с розовым акцентом.', url: 'https://catppuccin.github.io/discord/dist/catppuccin-mocha-pink.theme.css', img: GH_C + 'assets/mocha.webp' },
-    { file: 'catppuccin-macchiato.css', name: 'Catppuccin Macchiato', by: 'catppuccin', desc: 'Мягкая тёмная, чуть светлее Mocha.', url: GH_C + 'themes/macchiato.theme.css', img: GH_C + 'assets/macchiato.webp' },
-    { file: 'catppuccin-frappe.css', name: 'Catppuccin Frappé', by: 'catppuccin', desc: 'Приглушённая сине-серая.', url: GH_C + 'themes/frappe.theme.css', img: GH_C + 'assets/frappe.webp' },
-    { file: 'catppuccin-latte.css', name: 'Catppuccin Latte', by: 'catppuccin', desc: 'Светлая пастельная тема.', url: GH_C + 'themes/latte.theme.css', img: GH_C + 'assets/latte.webp' },
-    { file: 'frosted-glass.css', name: 'Frosted Glass', by: 'DiscordStyles', desc: 'Полупрозрачные панели «матовое стекло».', url: 'https://raw.githubusercontent.com/DiscordStyles/FrostedGlass/deploy/FrostedGlass.theme.css', img: '', grad: 'linear-gradient(135deg,#7f5af0,#2cb67d 55%,#16161a)' },
+    { file: 'cat-clearvision.css', name: 'ClearVision', by: 'ClearVision Team', desc: 'Красивый фон и полупрозрачные панели.', url: CV + 'ClearVision-v7-BetterDiscord.theme.css', img: CV + 'screenshots/treatment-3.jpg' },
+    { file: 'cat-clearvision-ruby.css', name: 'ClearVision · Ruby', by: 'ClearVision Team', desc: 'ClearVision в красных тонах.', url: CV + 'presets/betterdiscord/ClearVision-v7-Ruby-BetterDiscord.theme.css', img: CV + 'screenshots/treatment-2.jpg' },
+    { file: 'cat-clearvision-sapphire.css', name: 'ClearVision · Sapphire', by: 'ClearVision Team', desc: 'ClearVision в синих тонах.', url: CV + 'presets/betterdiscord/ClearVision-v7-Sapphire-BetterDiscord.theme.css', img: CV + 'screenshots/treatment-2.jpg' },
+    { file: 'cat-clearvision-emerald.css', name: 'ClearVision · Emerald', by: 'ClearVision Team', desc: 'ClearVision в зелёных тонах.', url: CV + 'presets/betterdiscord/ClearVision-v7-Emerald-BetterDiscord.theme.css', img: CV + 'screenshots/treatment-2.jpg' },
+    { file: 'cat-translucence.css', name: 'Translucence', by: 'CapnKitten', desc: 'Прозрачный Discord поверх картинки.', url: GH + 'CapnKitten/Translucence/master/Translucence.theme.css', img: GH + 'CapnKitten/Translucence/master/assets/preview.png' },
+    { file: 'cat-material.css', name: 'Material Discord', by: 'CapnKitten', desc: 'Discord в стиле Android (Material You).', url: GH + 'CapnKitten/Material-Discord/master/Material-Discord.theme.css', img: GH + 'CapnKitten/Material-Discord/master/assets/preview.png' },
+    { file: 'cat-spotify.css', name: 'Spotify Discord', by: 'CapnKitten', desc: 'Discord в стиле Spotify.', url: GH + 'CapnKitten/Spotify-Discord/master/Spotify-Discord.theme.css', img: GH + 'CapnKitten/Spotify-Discord/master/assets/preview.png' },
+    { file: 'cat-softx.css', name: 'SoftX', by: 'DiscordStyles', desc: 'Мягкие цвета и фоновая картинка.', url: GH + 'DiscordStyles/SoftX/deploy/SoftX.theme.css', img: 'https://i.imgur.com/E57gF3L.png' },
+    { file: 'cat-frosted-glass.css', name: 'Frosted Glass', by: 'DiscordStyles', desc: 'Панели «матовое стекло» поверх картинки.', url: GH + 'DiscordStyles/FrostedGlass/deploy/FrostedGlass.theme.css', img: 'https://i.imgur.com/sUlg8ff.png' },
+    { file: 'cat-amoled-cord.css', name: 'AMOLED-Cord', by: 'LuckFire', desc: 'Полностью чёрная тема для AMOLED-экранов.', url: GH + 'LuckFire/amoled-cord/main/clients/amoled-cord.theme.css', img: 'https://discord-extensions.github.io/assets/banners/amoled-cord.png' },
+    { file: 'cat-rose-pine.css', name: 'Rosé Pine', by: 'Rosé Pine', desc: 'Приглушённые розово-сосновые тона.', url: GH + 'rose-pine/discord/main/dist/rose-pine.css', img: GH + 'rose-pine/discord/main/assets/rose-pine.png' },
+    { file: 'cat-rose-pine-moon.css', name: 'Rosé Pine · Moon', by: 'Rosé Pine', desc: 'Rosé Pine потемнее.', url: GH + 'rose-pine/discord/main/dist/rose-pine-moon.css', img: GH + 'rose-pine/discord/main/assets/rose-pine-moon.png' },
+    { file: 'cat-rose-pine-dawn.css', name: 'Rosé Pine · Dawn', by: 'Rosé Pine', desc: 'Светлая версия Rosé Pine.', url: GH + 'rose-pine/discord/main/dist/rose-pine-dawn.css', img: GH + 'rose-pine/discord/main/assets/rose-pine-dawn.png' },
   ];
   // Темы из каталога, поставленные старой версией (там ломался @import шрифтов), один раз переустанавливаем сами
   async function repairCatalogThemes() {
     let fixed = 0;
     for (const t of themes) {
       const c = THEME_CATALOG.find((x) => x.file === t.file);
-      if (!c || /@crystal 2/.test(t.source)) continue;
+      if (!c || /@crystal 3/.test(t.source)) continue;
       const r = await inv('install-theme', { url: c.url, file: c.file, name: c.name }).catch(() => null);
       if (r && r.ok) fixed++;
     }
@@ -2688,15 +2687,17 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       else if (themePrev.has(t.img)) img.src = themePrev.get(t.img);
       else inv('theme-preview', t.img).then((r) => { if (r && r.ok) { themePrev.set(t.img, r.data); img.src = r.data; } }).catch(() => {});
       const on = has && !!cfg.themes[t.file];
-      const action = themeBusy === t.file ? h('span', { class: 'ec-note', style: 'margin:0' }, 'Устанавливаю…')
-        : has ? toggle(() => !!cfg.themes[t.file], (v) => { for (const x of THEME_CATALOG) if (x.file !== t.file && v) cfg.themes[x.file] = false; cfg.themes[t.file] = v; applyStyles(); save(); render(); })
+      const action = themeBusy === t.file ? h('span', { class: 'ec-note', style: 'margin:0' }, 'Скачиваю…')
+        : has ? toggle(() => !!cfg.themes[t.file], (v) => { if (v) for (const x of themes) if (x.file !== t.file) cfg.themes[x.file] = false; cfg.themes[t.file] = v; applyStyles(); save(); render(); })
           : btn('Установить', async () => {
             themeBusy = t.file; render();
             const r = await inv('install-theme', { url: t.url, file: t.file, name: t.name }).catch((e) => ({ ok: false, error: String(e && e.message || e) }));
             themeBusy = '';
             if (r && r.ok) {
               await loadThemes();
-              for (const x of THEME_CATALOG) if (x.file !== t.file) cfg.themes[x.file] = false; // одна тема из каталога за раз
+              const nt = themes.find((x) => x.file === t.file);
+              if (nt) { themeBusy = t.file; render(); while (nt.building) await new Promise((res) => setTimeout(res, 300)); themeBusy = ''; }
+              for (const x of themes) if (x.file !== t.file) cfg.themes[x.file] = false; // одна тема за раз, иначе они спорят друг с другом
               cfg.themes[t.file] = true; applyStyles(); save(); toast(tx('Тема установлена и включена', 'Theme installed and enabled'));
             } else toast(tx('Не удалось установить: ', 'Install failed: ') + ((r && r.error) || ''));
             render();
@@ -2751,7 +2752,8 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
           btn('Пересобрать', () => { t.built = null; buildTheme(t, true); render(); }, true),
           btn('Удалить', async () => { if (await inv('theme-delete', t.file).catch(() => false)) { delete cfg.themes[t.file]; setStyle('theme-file-' + t.file, ''); save(); toast('Тема удалена'); await reload(); } }, true)),
         t.error ? h('div', { class: 'ec-terr' }, 'Не собралась: ' + t.error)
-          : t.info && t.info.errors && t.info.errors.length ? h('div', { class: 'ec-terr' }, 'Не скачалось: ' + t.info.errors.join('; ')) : null);
+          : t.info && t.info.outdated ? h('div', { class: 'ec-terr' }, 'Тема сделана под старый Discord (до 2023 года): Discord с тех пор переименовал элементы, поэтому большая часть её стилей уже не действует. Это не исправить со стороны мода — возьми свежую тему из «Каталога тем».')
+          : t.info && t.info.errors && t.info.errors.length && !t.info.ok ? h('div', { class: 'ec-terr' }, 'Ничего не скачалось: ' + t.info.errors[0]) : null);
     });
     return [
       h('p', { class: 'ec-sub' }, 'Загрузи свою тему (.css, в том числе темы BetterDiscord). Мод сам скачает и вшьёт всё, что тема подгружает по ссылкам (@import, картинки), — иначе Discord их блокирует и тема не работает. Картинку для превью можно выбрать кнопкой «Картинка» или положить рядом с темой файл с тем же именем (.png/.jpg).'),
