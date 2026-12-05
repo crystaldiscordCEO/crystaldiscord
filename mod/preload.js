@@ -560,7 +560,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
   }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.31.0';
+  const VERSION = '1.31.1';
   const CRYSTAL_IMG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD4AAAA4CAYAAAClmEtZAAAK9UlEQVR42t1aa2wcVxX+7p3H2rtrO7HdOnWa2q0d0gehVNBHALFTVUhAKRJSeQh+RLRQgWgFiBYaFslrQC1SG0VqQeVPFaUIobZAKmhEkSDe1DQVSOBUTZq0cZK6ceJHbCe2d7y787iHHzs7O6992K0Ttzc/4pk7r3O/75zznXNXwhoaw+nHsx85Od/798Uz2dV+F187Ru+kK/quSfVt/fDAxXiftFaQ7pbivRs+thXJ5jjUof+xg2I++4FGfDi9S+sweKrrjm0AgK7OTmy5fvVRXwNUF0ObFsl35tqeq7EdXZnVfKt8qdFeP7cEe7oA/tRfIV3WhjeOv4W8Po/+5lYgP/XBRFwtmkMbzy6BbAE7X4QwLdij45h57Q2s57GBDyTVh9OPZ/vGl/wnCVgQBgBgHVewo7lv2XQnosyaovpwepcGCM35PK1rqpBSLIJwXZ0Aqvi6xBg6mDoAYLnGN3SPfDEMVovmUHLBgGoTEvNFJEWJaLZpVZASInTvZVIMO5r7Mo/mT2QaRFpz/s4CyDDGspcQcaFtnrGh2ASy7Ip3eQ0VFO2HBLQypSaCjsHBeJACMEREYIyxS+XjAyrjjtGeD7aF9+sd1AkwTc96ENqZggeUTVUNZ4xlHOMGARxwTh8AcHs1oy+K4Yn5YjQPvDT3+DYMMyQtk7Ja9z2MsQyAMrWztWi+6oYPp3dprVwJoR2M5AAgbPGu3+cY7/6/IsPJB8PK/Vst2iEfJg/aELUNXsFHDK4ojxOR5kRFEFGWiLSVG05au8FCEdt7TEQl3w4M27PuedvSlov6JRMww+ldWvuCnQrRXIhKYHMMrkYuqixCatW1uhMUNCIixpj2buRoTw4hNIPRvJZHkfPvokrWWqmgETnak4sWJqFo7rXLsmDbgbRH7xOtPpzememZsVLJIoVzty+oBWjuXGtbpWtsIYD3WZEy0G6UyBI03It2yLctq+oDm1fhM+X3uAgZ2jxbJWfXiOzVJKu9ah7+nmp1O9M/XkCSK5Fo+4MaKhLVsyhUNCMD3Jql+nD68WzPjJVqcYyOQtFH82A0d2hOBcOXxgiAWKs+Xs7XZb+OFClB3xaiYp1ngQwSbnGCtd5sLOdrn2FBmkf4s4u4Z67ICEUq3StAa9vwK46diwhkyxAt5fRl2QBnruGr6d+rk84E1aa5V7SUmUGITHNEpch+yQzftfHWusJf6rm8agsp6AJBmRo8XjM+vr73Kq1Wx5OvS1SM99Cc93eD93dH36PIUK/shNzZFqnX6VIbvjg8osmTc1Wro7cXZkKBjMdjSDz6LSR+fg+Sj96HxI5vgCea3NzNe7rQ9rsdaNn9MNqeH0Tiwa+EPQZUN8ANp3fSqhm+dGJ8qDh3HvFlhAP1218A79ngHiu3Xofm+79Urn7QtuPr4G1Jdz7+xU+h/Zf3gnHuQ5zq1AQtXMFwemddN0wn+rSGDV8cHtEWsyPZt/a/giabkGxQ5PF4DMqt1wEA5k+N44kfpXFwz3NQtt0AKdEM+YYed1GOvPwq0vd8F0defhVy6qOQr+/xNSAI1YNbC1cGtkgtAGo3StKJPi1G0lBDhi9mR7JMYIgxpGYPvwkOBouhsdq8u8P985tf/ipe3PsCbtY+DXNsEsqdt0C5sb9E5fkctNs15IWF627cCnNsErIzRw1UgN28GQDQvmDXbFKsIzXTCbU21Udu3p7JHRghxpACAP3UOGZOj8PTq66bs93T8zns/e9BjIyNIjM4iKeeeNI3f2zffswIA9lsFg9+/wd44Xs/a7gB0cKVgRZWYmCLQVXp/oCyKdPBlFQT4/hpcz9FGr6z48bMWG52YHTffndy+pURqAUTBEBCdF8ilL7OzvoOZ4SBR3b/FlPn52C8+G+Yr4365kfGRrFrz9OltO6ZC/YootAGAFkA8tR8JBv7lJYBCQwcLFTaukfdBse2jl4svnbMnTx6dgwK48vKq2KpCHNsErwtiWvlSgC7VkrCWlyCffQdAMDmT97iu+/zP74f1tF3fA0IAYIVfreLNgBMvv4GrNMTITbuaO7LtDnXEQhtTPZtQrqGx9s7NQBoGpuFefTt0ovfHHMf1FQtDgpRESbzeunU3n8BAB557DF0chWfufp63FFsLc0VDOSfeQlKzwY8/Lm7AQAPbfssrKf/BrLtugVRt1RBm/JF8PM6CsfHQ6mtg6kaB3MDZKwa4vGmphQAbGq7DMd//xfop8ahz865bSDGgAeUq0LL79Xh4kLJ8Hz2EBZ/+BvcddNtOPPnf+KPd30HsXM5V5sv7X4JuV/vxS9+ksbik3/Cw503oXjybAMNCNtH8/yhE2iWVczMTEE9Oe00Q0potzMl5S12GADJrmQAuRzyrxQqbL304XTuHA7v2Ysmm5xbSivUIquAGWrER/bV7FMTyO18HiREZZfEU7UtPbsfS8+iZoe1PGJcwnN33kvdUtw9Z56cgKXn0aSUIvbr/9iPLfd9TQOQ7WKxAclBWzhPskFIymoKhgfx9qaklmASLF2Hpeu4Qo5j8vUj4GCwqXQjrxLcRK3NAiGiGw6C6u6eCE9aU7mE/qv7UEab8kXoh0dh6zokZzETRRvW4VMDv2rbml3HFF9pW9YGMhi2o0tzDf+Eenno5b1qi2/1Gw1wLvWD7SUP2qLBDqpXsqonp2BPXQDN69D/cxRmLgdL1yEMA628hPrcWyfQCTnFPJJXUCk1CgAKGLqbk5pL9WlR1DYGXhpjkuvfZfm4HjK2o0vbg6ms7wMv6OAdrVVdgAyzwhequf1TVZ8bR0YxNzoRXRnKMmAYKJ6ZguIsfDlOCI8CZKXNyQriLGKLRmWSL9iUP6i8YpVJUTW/ExHIMPHQ/j9g6PRRLJhFEBHG8xew+82DeHnyeF3/bmSU/bycCsvfSh60K3bxlIt4LBGPjqEB3RxjPITYgpGvTntBYKqC2zb2Y9/xQ9h3/JBv/uau3io7tWGNnltcQGcsEXm9wrivji+jTQGXsUFQuVSJ6smiDSjV/awWAnp+qa6MvftDH0dHPImz46cxodhYF4sj1dGLa9ZVavXi9DT4hjbffVaDcSXGJBiOBvB3aAl24HlOgMvIJe0b/YuDMnXKCDTcBgr21Yhw+8YtsLv6oy8v//yD88g35Os0mb1uaTn4CiLXeAAoOh1cuRTgwHc092UkuXrJ6fVviwg5yxyIainRvA6RL4b3vKv01XwEMUrJ1Zydb6gBETI8Fqvp20HA8ralye2QIRiwZPuViUm2L6eWb47ax7KXCrBPTkRXay5rqhtjOcKpkQZE1IhLCiTOYQrLF8m9gPnkrBRLya1chSlsmMKvk01hR/p3pHqLiOZBw6vlbjLNSAETROmMpSNZ1Kv3BaUYJoQVQtuMWEZdWOCtXK7nrrCjq6SqQS1I81pKrUzzaqPQ4CZSC1fcBRMeqRoUXhYIBbIPcInLWiP+7R1l2Ve3Nl8mzd/NJkKypdW9t8wWK+JZBQicNwpZniMrVU8zR0RzrSraETSvZrit65EMW+lQmOTjRxDtAgRMEPZgKsObJGVZDw+mFkVSDkQ2xBuI5rWZtrJBNXzbAmHRKrmWHGcchhH+9aFt255c6B+tSiXAbW7fkAWQciVqYDNwOTSP2k2xPBVW1Hd6R4IrWBRmpG+X0QZoEADkeTM/mDejH7hAJuYQ/olGq6pmy4Znzx7LagDE9EzkM3ILC9HnheH+Nt3V3JKOtyksgeeMwsAEpEEpVxvtaWFgkmovzoJpZAHg/80OTCKMFZWiAAAAAElFTkSuQmCC';
 
   // ---------- Настройки ----------
@@ -1827,17 +1827,21 @@ select.ec-sel{background:#1a1a22;border:1px solid #ffffff12;border-radius:8px;pa
 .ec-snow{position:absolute;left:0;top:0;width:100%;height:100%}
 .ec-garland{position:absolute;left:0;right:0;top:0;height:30px}
 .ec-garland svg{position:absolute;left:0;top:0;width:100%;height:30px;overflow:visible}
-.ec-bulb{animation:ec-bulb 1.6s ease-in-out infinite}
-@keyframes ec-bulb{0%,100%{opacity:1;filter:drop-shadow(0 0 4px currentColor)}50%{opacity:.35;filter:none}}
+.ec-garland svg{animation:ec-sway 3.2s ease-in-out infinite;transform-origin:50% 0}
+@keyframes ec-sway{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(1.5px) scaleY(1.12)}}
+.ec-bulb{animation:ec-chase 2.2s linear infinite;opacity:.3}
+.ec-bulb ellipse{transform-box:fill-box;transform-origin:50% 0;animation:ec-swing 1.6s ease-in-out infinite alternate}
+@keyframes ec-chase{0%,100%{opacity:.3;filter:none}8%,22%{opacity:1;filter:drop-shadow(0 0 5px currentColor) drop-shadow(0 0 2px currentColor)}36%{opacity:.3;filter:none}}
+@keyframes ec-swing{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
 html.ec-xmas-on .ec-head,html.ec-xmas-on .ec-set-title{position:relative}
 html.ec-xmas-on .ec-side{padding-top:30px}
 html.ec-xmas-on .ec-main-top{margin-top:-22px}
 html.ec-xmas-on .ec-set-inner{padding-top:70px}
 html.ec-xmas-on #ec-gem::before,html.ec-xmas-on .ec-head::before,html.ec-xmas-on .ec-set-title::before{content:"";position:absolute;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32'><path d='M6 24 C10 10 20 2 30 4 C34 5 36 10 35 15 C33 12 30 11 28 12 C26 16 26 20 27 24 Z' fill='%23d61f2c'/><path d='M14 9 C18 6 24 4 29 5' stroke='%23ff5a64' stroke-width='2' fill='none' stroke-linecap='round'/><rect x='3' y='22' width='28' height='8' rx='4' fill='%23ffffff'/><circle cx='35' cy='17' r='4.5' fill='%23ffffff'/></svg>") no-repeat center/contain;pointer-events:none;z-index:2}
 html.ec-xmas-on #ec-gem{overflow:visible}
-html.ec-xmas-on #ec-gem::before{width:20px;height:16px;left:-4px;top:-5px;transform:rotate(-22deg)}
-html.ec-xmas-on .ec-head::before{width:30px;height:24px;left:2px;top:-13px;transform:rotate(-20deg)}
-html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:-6px;top:-15px;transform:rotate(-20deg)}
+html.ec-xmas-on #ec-gem::before{width:20px;height:16px;left:1px;top:-6px;transform:rotate(-8deg)}
+html.ec-xmas-on .ec-head::before{width:30px;height:24px;left:9px;top:-15px;transform:rotate(-6deg)}
+html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;transform:rotate(-6deg)}
 `;
 
   const PRESETS = {
@@ -2211,7 +2215,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:-6px;top:-15px
     for (let i = 0; i < n; i++) { const x0 = (i * W) / n, x1 = ((i + 1) * W) / n; path += ` Q ${(x0 + x1) / 2} 18 ${x1} 6`; }
     for (let i = 0; i < n; i++) {
       const x = ((i + 0.5) * W) / n, c = cols[i % cols.length];
-      bulbs += `<g class="ec-bulb" style="color:${c};animation-delay:${(i % 5) * 0.3}s"><rect x="${x - 2}" y="11" width="4" height="3" fill="#2b2b2b"/><ellipse cx="${x}" cy="19" rx="4" ry="6" fill="${c}"/></g>`;
+      bulbs += `<g class="ec-bulb" style="color:${c};animation-delay:${(i * 0.1).toFixed(2)}s"><rect x="${x - 2}" y="11" width="4" height="3" fill="#2b2b2b"/><ellipse cx="${x}" cy="19" rx="4" ry="6" fill="${c}" style="animation-delay:${(i % 4) * 0.4}s"/></g>`;
     }
     const wrap = document.createElement('div');
     wrap.innerHTML = `<svg viewBox="0 0 ${W} 30" preserveAspectRatio="none"><path d="${path}" stroke="#1f5a2e" stroke-width="2" fill="none"/>${bulbs}</svg>`;
@@ -2222,7 +2226,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:-6px;top:-15px
     const fx = h('div', { class: 'ec-xfx' });
     const cv = h('canvas', { class: 'ec-snow' });
     fx.append(cv, garlandEl());
-    const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, v: 0.15 + Math.random() * 0.45, w: Math.random() * 6.28 }));
+    const flakes = Array.from({ length: 35 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, v: 0.15 + Math.random() * 0.45, w: Math.random() * 6.28 }));
     let last = 0;
     const tick = (ts) => {
       if (!fx.isConnected || !cfg.xmas) return;
