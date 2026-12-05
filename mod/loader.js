@@ -480,6 +480,26 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     return true;
   }));
   ipcMain.handle('crystaldiscord:open-themes', guard(() => { fs.mkdirSync(THEMES, { recursive: true }); return shell.openPath(THEMES); }));
+  // Сеть для плагинов BetterDiscord: CSP Discord запрещает странице запросы к чужим сайтам (GitHub и т.п.),
+  // а в BetterDiscord такие запросы работают. Только https, без cookies Discord, до 20 МБ, 20 секунд.
+  ipcMain.handle('crystaldiscord:net-fetch', guard(async (_e, url, opts) => {
+    const u = new URL(String(url || ''));
+    if (u.protocol !== 'https:') throw new Error('только https');
+    if (/(^|\.)(discord\.com|discordapp\.com|discord\.gg)$/i.test(u.hostname)) throw new Error('запросы к Discord — обычным fetch');
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const method = String(o.method || 'GET').toUpperCase();
+    if (!['GET', 'HEAD', 'POST'].includes(method)) throw new Error('метод не поддерживается');
+    const headers = {};
+    if (o.headers && typeof o.headers === 'object') for (const [k, v] of Object.entries(o.headers)) if (!/^(cookie|authorization)$/i.test(k)) headers[k] = String(v);
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const r = await net.fetch(u.href, { method, headers, body: method === 'POST' && typeof o.body === 'string' ? o.body : undefined, signal: ctl.signal, credentials: 'omit' });
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 20 * 1024 * 1024) throw new Error('ответ больше 20 МБ');
+      const h = {}; r.headers.forEach((v, k) => { h[k] = v; });
+      return { status: r.status, statusText: r.statusText, url: r.url, headers: h, body: new Uint8Array(buf) };
+    } finally { clearTimeout(tm); }
+  }));
   ipcMain.handle('crystaldiscord:open-data', guard(() => shell.openPath(DIR)));
   ipcMain.handle('crystaldiscord:open-external', guard((_e, url) => {
     let u; try { u = new URL(String(url)); } catch { return false; }
