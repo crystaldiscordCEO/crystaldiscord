@@ -560,7 +560,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
   }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.25.2';
+  const VERSION = '1.26.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -583,7 +583,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     profile: { accent: '', nameColor: '', nameGlow: false, avatarBorder: '', avatarShape: 'default', panelBg: '' },
     pluginData: {},
     rpc: true,
-    typing: { font: true, caret: true, caretMs: 60, caretColor: '#ffffff', sound: true, vol: 35, style: 'soft' },
+    typing: { font: true, fontId: 'crystal', caret: true, caretMs: 60, caretColor: '#ffffff', sound: true, vol: 35, style: 'soft' },
     boost: { freeMemory: true, lightRender: false, noAnimations: false },
   };
   let cfg = JSON.parse(JSON.stringify(DEFAULTS));
@@ -1075,12 +1075,51 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
   // ---------- Набор текста: шрифт как в Endcord, плавный курсор, звук клавиш ----------
   const EC_FONT = '"Barlow","Bahnschrift","Segoe UI",system-ui,sans-serif'; // тот же набор шрифтов, что у меню Endcord
-  const TY = () => Object.assign({ font: true, caret: true, caretMs: 60, caretColor: '#ffffff', sound: true, vol: 35, style: 'soft' }, cfg.typing || {});
+  const TY = () => Object.assign({ font: true, fontId: 'crystal', caret: true, caretMs: 60, caretColor: '#ffffff', sound: true, vol: 35, style: 'soft' }, cfg.typing || {});
+  // Шрифты на выбор. Встроенные — бесплатные шрифты с кириллицей (лицензия SIL OFL), скачиваются один раз.
+  // Свои шрифты: файлы TTF/OTF/WOFF/WOFF2 в папке fonts, в списке они идут как 'file:имя'.
+  const FONT_CHOICES = [
+    ['crystal', 'CrystalDiscord', ''],
+    ['discord', 'Обычный Discord', ''],
+    ['pixel', 'Пиксельный (как в Minecraft)', 'PixelifySans.ttf'],
+    ['epic', 'Эпичный (в стиле Dota 2)', 'Forum.ttf'],
+    ['arcade', 'Аркадный (8-бит)', 'PressStart2P.ttf'],
+    ['gamer', 'Геймерский (в стиле CS)', 'RussoOne.ttf'],
+    ['glitch', 'Глитч', 'RubikGlitch.ttf'],
+    ['soft', 'Мягкий и круглый', 'Comfortaa.ttf'],
+  ];
+  let fontFiles = [];
+  const fontLoaded = new Map(); // id → 'ok' | 'loading' | 'fail'
+  const fontFam = (id) => 'CDFont-' + id.replace(/[^\w-]/g, '_');
+  function fontStack(T) {
+    const id = T.font === false ? 'discord' : (T.fontId || 'crystal');
+    if (id === 'discord') return '';
+    if (id === 'crystal') return EC_FONT;
+    if (fontLoaded.get(id) === 'ok') return '"' + fontFam(id) + '",' + EC_FONT;
+    if (!fontLoaded.has(id)) loadFont(id);
+    return fontLoaded.get(id) === 'fail' ? EC_FONT : '';
+  }
+  async function loadFont(id) {
+    fontLoaded.set(id, 'loading');
+    try {
+      const b = FONT_CHOICES.find((x) => x[0] === id);
+      const file = b ? b[2] : id.startsWith('file:') ? id.slice(5) : '';
+      if (!file) throw new Error('нет файла');
+      const bytes = await ipcRenderer.invoke('crystaldiscord:font-get', file, !!b);
+      if (!bytes || !bytes.byteLength) throw new Error('файл не загрузился');
+      // Шрифт из байтов: так его не блокирует защита страницы Discord (CSP)
+      const ff = new FontFace(fontFam(id), bytes.buffer ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) : bytes, { weight: '100 900' });
+      await ff.load(); document.fonts.add(ff);
+      fontLoaded.set(id, 'ok');
+    } catch (e) { fontLoaded.set(id, 'fail'); L('шрифт ' + id + ': ' + (e && e.message)); try { toast('Шрифт не загрузился: ' + (e && e.message || e), true); } catch {} }
+    applyTyping();
+  }
   function applyTyping() {
     const T = TY(), off = !!cfg.safeMode;
-    setStyle('typing-font', !off && T.font
-      ? `:root,.theme-dark,.theme-light,.theme-darker,.theme-midnight{--font-primary:${EC_FONT}!important;--font-display:${EC_FONT}!important;--font-headline:${EC_FONT}!important}` +
-        `body,#ec-root,#ec-root *:not(code):not(pre):not(.ec-ta):not(.ec-pre),#ec-set-panel,#ec-set-panel *:not(code):not(pre):not(.ec-ta):not(.ec-pre){font-family:${EC_FONT}!important}`
+    const FONT = off ? '' : fontStack(T);
+    setStyle('typing-font', FONT
+      ? `:root,.theme-dark,.theme-light,.theme-darker,.theme-midnight{--font-primary:${FONT}!important;--font-display:${FONT}!important;--font-headline:${FONT}!important}` +
+        `body,#ec-root,#ec-root *:not(code):not(pre):not(.ec-ta):not(.ec-pre),#ec-set-panel,#ec-set-panel *:not(code):not(pre):not(.ec-ta):not(.ec-pre){font-family:${FONT}!important}`
       : '');
     const ms = Math.max(0, Math.min(400, Number(T.caretMs) || 0));
     const col = /^#[0-9a-f]{6}$/i.test(T.caretColor || '') ? T.caretColor : '#ffffff';
@@ -1138,6 +1177,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       if (actx.state === 'suspended') actx.resume();
       const t = actx.currentTime;
       const st = T.style;
+      if (MEME_SOUNDS[st]) { MEME_SOUNDS[st](actx, t, vol * (MEME_GAIN[st] || 1), kind); return; }
       const mul = kind === 'space' ? 0.8 : kind === 'back' ? 0.7 : kind === 'enter' ? 0.6 : 1;
       const base = (st === 'bubble' ? 520 : st === 'key' ? 1700 : 330) * mul * (0.94 + Math.random() * 0.12);
       const o = actx.createOscillator(), g = actx.createGain(), lp = actx.createBiquadFilter();
@@ -1154,6 +1194,48 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       o.start(t); o.stop(t + len + 0.03);
     } catch {}
   }
+  // Мемные звуки: все созданы на лету синтезом, похожи по духу на игровые, но это не записи из игр
+  let noiseBuf = null;
+  function noise(ctx) {
+    if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const n = ctx.createBufferSource(); n.buffer = noiseBuf; return n;
+  }
+  function env(ctx, t, peak, att, len) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    g.connect(ctx.destination); return g;
+  }
+  function tone(ctx, t, type, f0, f1, peak, len, att, dest) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + len * 0.9);
+    const g = env(ctx, t, peak, att || 0.003, len); if (dest) { g.disconnect(); g.connect(dest); }
+    o.connect(g); o.start(t); o.stop(t + len + 0.05);
+  }
+  function burst(ctx, t, ftype, freq, q, peak, len, sweepTo) {
+    const n = noise(ctx), f = ctx.createBiquadFilter(); f.type = ftype; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 0.7;
+    if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + len);
+    const g = env(ctx, t, peak, 0.002, len); n.connect(f); f.connect(g); n.start(t, Math.random() * 0.5); n.stop(t + len + 0.05);
+  }
+  const rnd = (a) => 1 + (Math.random() - 0.5) * a;
+  const MEME_GAIN = { awp: 0.3, hit: 0.6, crit: 0.7, coin: 2.2, headshot: 0.8, bonk: 0.8 }; // чтобы все звуки были примерно одной громкости
+  const MEME_SOUNDS = {
+    // металлический «дзынь» хедшота
+    headshot: (c, t, v) => { const p = rnd(0.06); tone(c, t, 'sine', 2350 * p, 0, 0.16 * v, 0.32); tone(c, t, 'sine', 3530 * p, 0, 0.07 * v, 0.22); tone(c, t, 'triangle', 5900 * p, 0, 0.03 * v, 0.1); burst(c, t, 'highpass', 3000, 0.7, 0.12 * v, 0.02); },
+    // глухой удар, как по мобу в Minecraft
+    hit: (c, t, v) => { const p = rnd(0.15); tone(c, t, 'sine', 190 * p, 70 * p, 0.45 * v, 0.13); burst(c, t, 'lowpass', 900 * p, 0.8, 0.35 * v, 0.07, 200); tone(c, t, 'square', 95 * p, 60 * p, 0.05 * v, 0.06); },
+    // крит: удар + россыпь искр
+    crit: (c, t, v) => { MEME_SOUNDS.hit(c, t, v * 0.8); for (let i = 0; i < 4; i++) { const tt = t + 0.02 + i * 0.025; tone(c, tt, 'sine', (2400 + i * 450) * rnd(0.1), 0, 0.05 * v, 0.06); } burst(c, t + 0.01, 'bandpass', 6000, 2, 0.1 * v, 0.12); },
+    // выстрел снайперской винтовки (как АВП): хлопок, бас и короткое эхо
+    awp: (c, t, v) => { burst(c, t, 'lowpass', 7000, 0.5, 0.55 * v, 0.35, 300); tone(c, t, 'sine', 120, 38, 0.6 * v, 0.4); burst(c, t + 0.09, 'lowpass', 1500, 0.5, 0.12 * v, 0.4, 250); burst(c, t, 'highpass', 2500, 0.7, 0.25 * v, 0.03); },
+    // хитмаркер: короткий сухой тик
+    hitmarker: (c, t, v) => { burst(c, t, 'bandpass', 3800 * rnd(0.1), 3, 0.5 * v, 0.03); tone(c, t, 'square', 1900 * rnd(0.05), 0, 0.03 * v, 0.025); },
+    // пиу-пиу
+    laser: (c, t, v) => { tone(c, t, 'sawtooth', 1700 * rnd(0.15), 220, 0.06 * v, 0.15); tone(c, t, 'sine', 1750 * rnd(0.15), 240, 0.12 * v, 0.15); },
+    // монетка
+    coin: (c, t, v) => { tone(c, t, 'square', 988, 0, 0.05 * v, 0.07); tone(c, t + 0.07, 'square', 1319, 0, 0.05 * v, 0.28); },
+    // «боньк»
+    bonk: (c, t, v) => { const p = rnd(0.1); tone(c, t, 'triangle', 620 * p, 300 * p, 0.3 * v, 0.18); burst(c, t, 'bandpass', 1200, 1.5, 0.15 * v, 0.03); },
+  };
   document.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const tg = e.target;
@@ -2251,6 +2333,7 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
   // ---------- Страницы раздела «CrystalDiscord Settings» ----------
   const asText = (v) => String(v == null ? '' : v);
   const inv = (ch, ...a) => ipcRenderer.invoke('crystaldiscord:' + ch, ...a);
+  inv('font-list').then((l) => { fontFiles = Array.isArray(l) ? l : []; }).catch(() => {});
   const verCmp = (a, b) => {
     const pa = asText(a).split('.').map((x) => parseInt(x, 10) || 0), pb = asText(b).split('.').map((x) => parseInt(x, 10) || 0);
     for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
@@ -2425,6 +2508,14 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
       el.onchange = () => setT(key, num ? Number(el.value) : el.value);
       return el;
     };
+    const curFont = T.font === false ? 'discord' : (T.fontId || 'crystal');
+    const fontSel = h('select', { class: 'ec-sel' },
+      ...FONT_CHOICES.map(([v, t]) => h('option', { value: v }, t)),
+      ...fontFiles.map((f) => h('option', { value: 'file:' + f }, 'Свой: ' + f.replace(/\.[^.]+$/, ''))));
+    fontSel.value = curFont;
+    if (fontSel.value !== curFont) fontSel.value = 'crystal';
+    fontSel.onchange = () => { T.font = true; T.fontId = fontSel.value; if (fontLoaded.get(T.fontId) === 'fail') fontLoaded.delete(T.fontId); applyTyping(); save(); };
+    const refreshFonts = async () => { fontFiles = (await inv('font-list').catch(() => [])) || []; for (const k of [...fontLoaded.keys()]) if (k.startsWith('file:')) { if (fontLoaded.get(k) !== 'ok') fontLoaded.delete(k); } render(); };
     const color = h('input', { class: 'ec-color', type: 'color' });
     color.value = /^#[0-9a-f]{6}$/i.test(T.caretColor || '') ? T.caretColor : '#ffffff';
     color.addEventListener('input', () => setT('caretColor', color.value));
@@ -2434,13 +2525,13 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     vol.addEventListener('input', () => { volVal.textContent = vol.value + '%'; T.vol = Number(vol.value); });
     vol.addEventListener('change', () => { setT('vol', Number(vol.value)); typeSound('char', true); });
     return [
-      row('Шрифт как в CrystalDiscord', 'Фирменный шрифт CrystalDiscord (Barlow, а если его нет — Bahnschrift из Windows). Для всего Discord и меню мода.',
-        toggle(() => T.font !== false, (v) => setT('font', v))),
+      row('Шрифт', 'Шрифт для всего Discord и меню мода. Свои шрифты (TTF, OTF, WOFF, WOFF2) положи в папку шрифтов и нажми «Обновить».',
+        h('div', { class: 'ec-ctl' }, fontSel, btn('Папка шрифтов', () => inv('open-fonts'), true), btn('Обновить', refreshFonts, true))),
       row('Плавный курсор', 'Курсор в поле сообщения плавно «доезжает» до каждой новой буквы, как SmoothType в Endcord.',
         h('div', { class: 'ec-ctl' }, sel([[30, 'Быстро'], [60, 'Обычно'], [100, 'Плавно'], [160, 'Очень плавно']], 'caretMs', true), color,
           toggle(() => T.caret !== false, (v) => setT('caret', v)))),
-      row('Звук набора', 'Мягкий звук на каждую букву в поле сообщения. Звук создаётся на лету, файлы не нужны.',
-        h('div', { class: 'ec-ctl' }, sel([['soft', 'Мягкий'], ['bubble', 'Пузырь'], ['key', 'Клавиша']], 'style'),
+      row('Звук набора', 'Звук на каждую букву в поле сообщения: от мягкого щелчка до хедшота и выстрела снайперки. Звуки создаются на лету, файлы не нужны.',
+        h('div', { class: 'ec-ctl' }, sel([['soft', 'Мягкий'], ['bubble', 'Пузырь'], ['key', 'Клавиша'], ['headshot', 'Хедшот (дзынь)'], ['hit', 'Удар (как в Minecraft)'], ['crit', 'Крит'], ['awp', 'Выстрел снайперки (как АВП)'], ['hitmarker', 'Хитмаркер'], ['laser', 'Пиу-пиу'], ['coin', 'Монетка'], ['bonk', 'Боньк']], 'style'),
           toggle(() => T.sound !== false, (v) => setT('sound', v)))),
       row('Громкость звука набора', 'Отпусти ползунок, чтобы услышать.',
         h('div', { class: 'ec-ctl' }, vol, volVal, btn('Проверить', () => { typeSound('char', true); setTimeout(() => typeSound('char', true), 120); setTimeout(() => typeSound('space', true), 240); }, true))),

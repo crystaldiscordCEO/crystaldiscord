@@ -164,6 +164,47 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
 
   ipcMain.handle('crystaldiscord:open-plugins', guard(() => shell.openPath(PLUG)));
 
+  // ---------- Шрифты ----------
+  // Встроенные шрифты (лицензия SIL OFL) лежат в репозитории мода и скачиваются один раз в fonts/.builtin.
+  // Свои шрифты человек кладёт в папку fonts (TTF, OTF, WOFF, WOFF2).
+  const FONTS = path.join(DIR, 'fonts');
+  const FONTS_BUILTIN = path.join(FONTS, '.builtin');
+  const FONT_BASE = 'https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/fonts/';
+  const FONT_FILES = new Set(['PixelifySans.ttf', 'Forum.ttf', 'PressStart2P.ttf', 'RussoOne.ttf', 'RubikGlitch.ttf', 'Comfortaa.ttf']);
+  const FONT_EXT = /\.(ttf|otf|woff2?)$/i;
+  const FONT_MAX = 15 * 1024 * 1024;
+  ipcMain.handle('crystaldiscord:font-list', guard(() => {
+    try { fs.mkdirSync(FONTS, { recursive: true }); } catch {}
+    try {
+      return fs.readdirSync(FONTS, { withFileTypes: true })
+        .filter((d) => d.isFile() && FONT_EXT.test(d.name) && fs.statSync(path.join(FONTS, d.name)).size <= FONT_MAX)
+        .map((d) => d.name).sort();
+    } catch { return []; }
+  }));
+  ipcMain.handle('crystaldiscord:font-get', guard(async (_e, name, builtin) => {
+    name = path.basename(String(name || ''));
+    try {
+      if (builtin) {
+        if (!FONT_FILES.has(name)) return null;
+        const fp = path.join(FONTS_BUILTIN, name);
+        if (!fs.existsSync(fp)) {
+          const res = await net.fetch(FONT_BASE + name, { signal: AbortSignal.timeout(30000) });
+          if (!res.ok) return null;
+          const buf = Buffer.from(await res.arrayBuffer());
+          if (buf.length < 1000 || buf.length > FONT_MAX) return null;
+          fs.mkdirSync(FONTS_BUILTIN, { recursive: true });
+          fs.writeFileSync(fp, buf);
+        }
+        return new Uint8Array(fs.readFileSync(fp));
+      }
+      if (!FONT_EXT.test(name)) return null;
+      const fp = path.join(FONTS, name);
+      if (!fs.existsSync(fp) || fs.statSync(fp).size > FONT_MAX) return null;
+      return new Uint8Array(fs.readFileSync(fp));
+    } catch { return null; }
+  }));
+  ipcMain.handle('crystaldiscord:open-fonts', guard(() => { fs.mkdirSync(FONTS, { recursive: true }); return shell.openPath(FONTS); }));
+
   ipcMain.handle('crystaldiscord:clear-cache', guard(async () => {
     await session.defaultSession.clearCache();
     try { await session.defaultSession.clearCodeCaches({}); } catch {}
