@@ -560,7 +560,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       .then((r) => ipcRenderer.send('crystaldiscord:log', 'vencord: ' + r)).catch(() => {});
   }, 15000);
   window.addEventListener('error', (e) => { try { ipcRenderer.send('crystaldiscord:log', 'page error: ' + e.message + ' @' + e.lineno); } catch {} });
-  const VERSION = '1.26.0';
+  const VERSION = '1.27.0';
   const CRYSTAL_IMG = 'data:image/png;base64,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';
 
   // ---------- Настройки ----------
@@ -1066,7 +1066,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     setStyle('boost-noanim', !off && B.noAnimations ? '*,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important}' : '');
     setStyle('profile', ''); // старое оформление панели профиля убрано
     for (const t of THEMES_BUILTIN) setStyle('theme-' + t.id, !off && cfg.themes[t.id] ? t.css : '');
-    for (const t of themes) setStyle('theme-file-' + t.file, !off && cfg.themes[t.file] ? t.source : '');
+    for (const t of themes) setStyle('theme-file-' + t.file, !off && cfg.themes[t.file] ? (t.built != null ? t.built : t.source) : '');
     setStyle('custom', !off && cfg.customCss ? cfg.customCss : '');
     applyLook();
     applyFeatures();
@@ -1699,6 +1699,12 @@ select.ec-sel{background:#14141a;color:#fff;border:0;border-radius:6px;padding:6
 .ec-tinfo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px}
 .ec-tinfo b{display:block;font-size:13px;color:#fff}.ec-tinfo span{display:block;font-size:11.5px;color:#8c8ca3;margin-top:2px}
 .ec-tinfo .ec-btn{margin:0;padding:6px 12px;white-space:nowrap}
+.ec-tprev{position:relative}.ec-tacts{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}.ec-tacts .ec-btn{margin:0;padding:5px 10px;font-size:12px}
+.ec-tmock{position:absolute;inset:0;display:flex;gap:4px;padding:6px;box-sizing:border-box}
+.ec-tmock i{display:block;border-radius:5px}.ec-tmock .a{width:12%}.ec-tmock .b{width:24%}.ec-tmock .c{flex:1;display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:5px}
+.ec-tmock .c i{height:8px;border-radius:4px}.ec-tmock .d{width:18%}
+.ec-tbadge{position:absolute;left:8px;top:8px;background:#000a;color:#fff;font:700 10px system-ui;padding:3px 7px;border-radius:99px}
+.ec-terr{color:#ff8a8a;font-size:11px;padding:0 12px 10px;word-break:break-all}
 .ec-main-top{display:flex;justify-content:flex-end;margin:-34px 0 8px}
 input.ec-range{width:160px;accent-color:#e0115f;cursor:pointer}
 .ec-volv{min-width:40px;text-align:right;font:700 13px system-ui;color:#fff}
@@ -2339,12 +2345,36 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
     return 0;
   };
-  const metaOf = (src, file) => ({
-    name: ((/@name\s+(.+)/.exec(src) || [])[1] || file).trim(),
-    desc: ((/@description\s+(.+)/.exec(src) || [])[1] || '').trim(),
-  });
+  // Мета-строка тем BetterDiscord старого формата: //META{"name":"…","description":"…","author":"…"}*//
+  const metaOf = (src, file) => {
+    let j = {}; try { const m = /\/\/META\s*(\{.*?\})\s*\*\/\//.exec(src); if (m) j = JSON.parse(m[1]); } catch {}
+    return {
+      name: ((/@name\s+(.+)/.exec(src) || [])[1] || j.name || file.replace(/(\.theme)?\.css$/i, '')).trim().slice(0, 80),
+      desc: ((/@description\s+(.+)/.exec(src) || [])[1] || j.description || '').trim().slice(0, 200),
+      author: ((/@author\s+(.+)/.exec(src) || [])[1] || j.author || '').trim().slice(0, 60),
+    };
+  };
+  const isCatalogTheme = (t) => THEME_CATALOG.some((x) => x.file === t.file);
   async function loadThemes() {
-    try { themes = (await withTimeout(inv('get-themes'), 3000)).map((t) => ({ ...t, ...metaOf(t.source, t.file) })); } catch { themes = []; }
+    const prev = new Map(themes.map((t) => [t.file, t]));
+    try { themes = (await withTimeout(inv('get-themes'), 3000)).map((t) => {
+      const o = prev.get(t.file);
+      const keep = o && o.source === t.source ? { built: o.built, preview: o.preview, info: o.info, error: o.error } : {};
+      return { ...t, ...metaOf(t.source, t.file), ...keep };
+    }); } catch { themes = []; }
+    // свои темы собираем: вшиваем @import и картинки, иначе Discord их не загрузит
+    for (const t of themes) if (!isCatalogTheme(t) && t.built == null && !t.building) buildTheme(t);
+  }
+  async function buildTheme(t, force) {
+    t.building = true;
+    try {
+      const r = await inv('theme-build', t.file, !!force);
+      if (r && r.ok) { t.built = r.css; t.preview = r.preview || ''; t.info = r.info || null; t.error = ''; }
+      else t.error = (r && r.error) || 'ошибка';
+    } catch (e) { t.error = String((e && e.message) || e); }
+    t.building = false;
+    if (cfg.themes[t.file]) applyStyles();
+    try { if (themeSub === 'mine') render(); } catch {}
   }
   async function checkUpdate() {
     if (!cfg.updateUrl) return { ok: false, error: 'Сначала укажи ссылку на файл обновлений' };
@@ -2539,13 +2569,14 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
   }
 
   function tabThemes() {
-    const subs = [['colors', 'Цвета'], ['typing', 'Набор текста и шрифт'], ['css', 'CSS-темы']];
+    const subs = [['colors', 'Цвета'], ['typing', 'Набор текста и шрифт'], ['css', 'Каталог тем'], ['mine', 'Мои темы']];
     const head = [
       h('h2', {}, labelOf('themes')),
       h('div', { class: 'ec-stabs' }, subs.map(([id, t]) => h('div', { class: 'ec-stab' + (themeSub === id ? ' on' : ''), onclick: () => { themeSub = id; render(); } }, t))),
     ];
     if (themeSub === 'typing') return [...head, h('p', { class: 'ec-sub' }, 'Шрифт, плавный курсор и звук при наборе сообщений.'), ...typingRows()];
     if (themeSub === 'css') return [...head, ...cssThemesPage()];
+    if (themeSub === 'mine') return [...head, ...myThemesPage()];
 
     const L = cfg.look || (cfg.look = { on: false, preset: '', deep: true, c: {} });
     if (!L.c) L.c = {};
@@ -2625,11 +2656,56 @@ input.ec-swatch::-webkit-color-swatch-wrapper{padding:0}input.ec-swatch::-webkit
     return [
       h('p', { class: 'ec-sub' }, 'Готовые темы с GitHub: один клик — и тема скачана в папку тем и включена. Пока включена CSS-тема, свои цвета из вкладки «Цвета» не применяются, чтобы не перекрывать её.'),
       h('div', { class: 'ec-tgrid' }, cards),
-      h('div', { class: 'ec-sec' }, 'Твои темы (папка themes)'),
-      own.length ? own.map((t) => row(t.name, t.desc || t.file, toggle(() => !!cfg.themes[t.file], (v) => { cfg.themes[t.file] = v; applyStyles(); save(); })))
-        : h('div', { class: 'ec-note' }, 'Своих тем пока нет. Положи .css файл в папку тем и нажми «Обновить список».'),
-      h('div', {}, btn('Открыть папку тем', () => inv('open-themes')), btn('Обновить список', async () => { await loadThemes(); applyStyles(); render(); }, true)),
+      h('div', { class: 'ec-note' }, own.length ? 'Твои темы (' + own.length + ') — во вкладке «Мои темы».' : 'Свою тему можно загрузить во вкладке «Мои темы».'),
       h('div', { class: 'ec-sec' }, 'Свой CSS'), ta,
+      h('div', { class: 'ec-note' }, 'Если тема сломала внешний вид, выключи её здесь или включи «Безопасный режим» на главной странице.'),
+    ];
+  }
+
+  // ---------- Мои темы: загруженные человеком темы с картинкой-превью ----------
+  function themeColors(src) {
+    const out = [];
+    for (const m of String(src || '').matchAll(/#(?:[0-9a-f]{6}|[0-9a-f]{3})\b|rgba?\([^)]{5,40}\)|hsla?\([^)]{5,40}\)/gi)) { if (!out.includes(m[0])) out.push(m[0]); if (out.length >= 6) break; }
+    return out;
+  }
+  function themeMock(t) {
+    const c = themeColors(t.source);
+    const pick = (i, d) => c[i] || d;
+    const chat = h('i', { class: 'c', style: 'background:' + pick(0, '#313338') },
+      h('i', { style: 'width:70%;background:' + pick(2, '#ffffff33') }), h('i', { style: 'width:45%;background:' + pick(3, '#ffffff22') }),
+      h('i', { style: 'width:60%;background:' + pick(2, '#ffffff33') }), h('i', { style: 'width:35%;background:' + pick(4, '#e0115f') }));
+    return h('div', { class: 'ec-tmock', style: 'background:' + pick(5, '#111214') },
+      h('i', { class: 'a', style: 'background:' + pick(1, '#1e1f22') }), h('i', { class: 'b', style: 'background:' + pick(1, '#2b2d31') }), chat,
+      h('i', { class: 'd', style: 'background:' + pick(1, '#2b2d31') }));
+  }
+  function myThemesPage() {
+    const own = themes.filter((t) => !isCatalogTheme(t));
+    const reload = async () => { await loadThemes(); applyStyles(); render(); };
+    const cards = own.map((t) => {
+      const prev = h('div', { class: 'ec-tprev' });
+      if (t.preview) prev.append(h('img', { alt: '', decoding: 'async', src: t.preview })); else prev.append(themeMock(t));
+      if (t.building) prev.append(h('span', { class: 'ec-tbadge' }, 'Собираю тему…'));
+      const on = !!cfg.themes[t.file];
+      const sub = [t.desc, t.author ? 'автор ' + t.author : '', t.info && (t.info.imports || t.info.images) ? 'вшито: файлов ' + t.info.imports + ', картинок ' + t.info.images : ''].filter(Boolean).join(' · ') || t.file;
+      return h('div', { class: 'ec-tcard' + (on ? ' on' : '') }, prev,
+        h('div', { class: 'ec-tinfo' }, h('div', {}, h('b', {}, t.name), h('span', {}, sub)),
+          toggle(() => !!cfg.themes[t.file], (v) => { cfg.themes[t.file] = v; applyStyles(); save(); render(); })),
+        h('div', { class: 'ec-tacts' },
+          btn('Картинка', async () => { const r = await inv('theme-set-preview', t.file).catch(() => null); if (r && r.ok) { t.preview = r.preview; render(); } }, true),
+          btn('Пересобрать', () => { t.built = null; buildTheme(t, true); render(); }, true),
+          btn('Удалить', async () => { if (await inv('theme-delete', t.file).catch(() => false)) { delete cfg.themes[t.file]; setStyle('theme-file-' + t.file, ''); save(); toast('Тема удалена'); await reload(); } }, true)),
+        t.error ? h('div', { class: 'ec-terr' }, 'Не собралась: ' + t.error)
+          : t.info && t.info.errors && t.info.errors.length ? h('div', { class: 'ec-terr' }, 'Не скачалось: ' + t.info.errors.join('; ')) : null);
+    });
+    return [
+      h('p', { class: 'ec-sub' }, 'Загрузи свою тему (.css, в том числе темы BetterDiscord). Мод сам скачает и вшьёт всё, что тема подгружает по ссылкам (@import, картинки), — иначе Discord их блокирует и тема не работает. Картинку для превью можно выбрать кнопкой «Картинка» или положить рядом с темой файл с тем же именем (.png/.jpg).'),
+      h('div', {},
+        btn('Загрузить тему', async () => {
+          const r = await inv('theme-import').catch(() => null);
+          if (r && r.ok) { await loadThemes(); for (const f of r.files) cfg.themes[f] = true; applyStyles(); save(); toast(r.files.length > 1 ? 'Темы загружены и включены' : 'Тема загружена и включена'); render(); }
+        }),
+        btn('Открыть папку тем', () => inv('open-themes'), true), btn('Обновить список', reload, true)),
+      own.length ? h('div', { class: 'ec-tgrid' }, cards) : h('div', { class: 'ec-note' }, 'Своих тем пока нет. Нажми «Загрузить тему».'),
       h('div', { class: 'ec-note' }, 'Если тема сломала внешний вид, выключи её здесь или включи «Безопасный режим» на главной странице.'),
     ];
   }

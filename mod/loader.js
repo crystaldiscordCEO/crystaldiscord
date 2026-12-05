@@ -290,6 +290,148 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
       return { ok: true, data: 'data:' + mime + ';base64,' + buf.toString('base64') };
     } catch { return { ok: false }; }
   }));
+  // ---------- Свои темы ----------
+  // Discord не даёт странице грузить чужие файлы (@import и картинки с других сайтов), поэтому почти все темы
+  // BetterDiscord «не работают». Собираем тему здесь: вшиваем @import и картинки прямо в CSS и храним сборку в themes/.built.
+  const BUILT = path.join(THEMES, '.built');
+  const IMG_EXT = /\.(png|jpe?g|webp|gif)$/i;
+  const okHttps = (s, base) => { try { const u = new URL(String(s).trim(), base); return u.protocol === 'https:' && u.hostname !== 'local.theme' ? u : null; } catch { return null; } };
+  const okThemeFile = (f) => /^[^\\/:*?"<>|]{1,120}\.css$/i.test(f) && !f.startsWith('.');
+  const sniffImg = (b) => { try { return sniff(b); } catch { return ''; } };
+  async function fetchBuf(u, max) {
+    const res = await net.fetch(u.href, { signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > max) throw new Error('слишком большой файл');
+    return buf;
+  }
+  const URL_RE = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
+  async function buildCss(css, base, depth, seen, st) {
+    // @import других CSS — вшиваем (Google Fonts оставляем: шрифты подгружаются отдельно)
+    const re = new RegExp(IMPORT_RE.source, 'g');
+    const parts = []; let m, last = 0;
+    while ((m = re.exec(css))) {
+      parts.push(css.slice(last, m.index));
+      const sub = okHttps(m[2] || m[4], base);
+      if (sub && !/fonts\.googleapis\.com/i.test(sub.hostname) && depth < 4 && !seen.has(sub.href)) {
+        seen.add(sub.href);
+        try { const t = (await fetchBuf(sub, 3000000)).toString('utf8'); parts.push('/* ' + sub.href + ' */\n' + (await buildCss(t, sub, depth + 1, seen, st)) + '\n'); st.imports++; }
+        catch (e) { st.errors.push(sub.href + ': ' + e.message); }
+      } else if (sub && /fonts\.googleapis\.com/i.test(sub.hostname)) { st.fontImports.push(m[0].trim().replace(/;?$/, ';')); }
+      last = re.lastIndex;
+    }
+    parts.push(css.slice(last));
+    css = parts.join('');
+    // картинки по ссылкам — вшиваем как data:, относительные ссылки считаем от адреса этого CSS
+    const urls = new Map();
+    for (const mm of css.matchAll(URL_RE)) {
+      const raw = mm[2].trim();
+      if (/^(data:|#|blob:)/i.test(raw)) continue;
+      const u = okHttps(raw, base);
+      if (u) urls.set(raw, u);
+    }
+    for (const [raw, u] of urls) {
+      if (st.bytes > 40 * 1024 * 1024) break;
+      try {
+        if (!st.cache.has(u.href)) {
+          const buf = await fetchBuf(u, 12 * 1024 * 1024);
+          let mime = sniffImg(buf);
+          if (!mime && /\.svg(\?|$)/i.test(u.pathname)) mime = 'image/svg+xml';
+          if (!mime && /\.woff2(\?|$)/i.test(u.pathname)) mime = 'font/woff2';
+          if (!mime && /\.woff(\?|$)/i.test(u.pathname)) mime = 'font/woff';
+          if (!mime && /\.(ttf|otf)(\?|$)/i.test(u.pathname)) mime = 'font/ttf';
+          if (!mime) { st.cache.set(u.href, u.href); continue; }
+          st.bytes += buf.length;
+          if (!st.firstImg && mime.startsWith('image/') && mime !== 'image/svg+xml') st.firstImg = buf;
+          st.cache.set(u.href, 'data:' + mime + ';base64,' + buf.toString('base64'));
+          st.images++;
+        }
+      } catch (e) { st.errors.push(u.href + ': ' + e.message); st.cache.set(u.href, u.href); }
+    }
+    return css.replace(URL_RE, (all, q, raw) => { const u = urls.get(raw.trim()); return u && st.cache.has(u.href) ? 'url("' + st.cache.get(u.href) + '")' : all; });
+  }
+  function thumb(buf) {
+    try {
+      const { nativeImage } = require('electron');
+      let img = nativeImage.createFromBuffer(buf);
+      if (img.isEmpty()) return '';
+      const sz = img.getSize();
+      if (sz.width > 640) img = img.resize({ width: 640, quality: 'good' });
+      return 'data:image/jpeg;base64,' + img.toJPEG(82).toString('base64');
+    } catch { return ''; }
+  }
+  // Картинка-превью: файл рядом с темой с тем же именем (тема.png / тема.jpg), иначе первая картинка из темы
+  function ownPreview(file) {
+    const stem = file.replace(/(\.theme)?\.css$/i, '');
+    for (const ext of ['png', 'jpg', 'jpeg', 'webp', 'gif']) {
+      for (const nm of [stem + '.' + ext, file.replace(/\.css$/i, '') + '.' + ext]) {
+        const fp = path.join(THEMES, nm);
+        try { if (fs.existsSync(fp) && fs.statSync(fp).size < 15 * 1024 * 1024) return thumb(fs.readFileSync(fp)); } catch {}
+      }
+    }
+    return null;
+  }
+  ipcMain.handle('crystaldiscord:theme-build', guard(async (_e, file, force) => {
+    file = path.basename(String(file || ''));
+    if (!okThemeFile(file)) return { ok: false, error: 'неверное имя файла' };
+    const src = path.join(THEMES, file);
+    try {
+      const stat = fs.statSync(src);
+      const metaFp = path.join(BUILT, file + '.json'), cssFp = path.join(BUILT, file);
+      let meta = null; try { meta = JSON.parse(fs.readFileSync(metaFp, 'utf8')); } catch {}
+      const own = ownPreview(file);
+      if (!force && meta && meta.mtime === stat.mtimeMs && meta.v === 2 && fs.existsSync(cssFp)) {
+        return { ok: true, css: fs.readFileSync(cssFp, 'utf8'), preview: own || meta.preview || '', info: meta.info };
+      }
+      const source = fs.readFileSync(src, 'utf8');
+      const st = { imports: 0, images: 0, bytes: 0, errors: [], fontImports: [], cache: new Map(), firstImg: null };
+      let css = await buildCss(source, new URL('https://local.theme/'), 0, new Set(), st);
+      // @import шрифтов — в самое начало, иначе браузер их выкинет
+      css = [...new Set(st.fontImports)].join('\n') + '\n' + css;
+      const preview = st.firstImg ? thumb(st.firstImg) : '';
+      const info = { imports: st.imports, images: st.images, kb: Math.round(css.length / 1024), errors: st.errors.slice(0, 5) };
+      fs.mkdirSync(BUILT, { recursive: true });
+      fs.writeFileSync(cssFp, css);
+      fs.writeFileSync(metaFp, JSON.stringify({ v: 2, mtime: stat.mtimeMs, preview, info }));
+      log('своя тема собрана:', file, info.kb + ' КБ, импортов ' + info.imports + ', картинок ' + info.images + (info.errors.length ? ', ошибок ' + info.errors.length : ''));
+      return { ok: true, css, preview: own || preview, info };
+    } catch (err) { log('своя тема не собрана:', file, err && err.message); return { ok: false, error: String((err && err.message) || err).slice(0, 200) }; }
+  }));
+  // Загрузить тему: выбрать .css на компьютере (и по желанию картинку-превью) — копируем в папку тем
+  ipcMain.handle('crystaldiscord:theme-import', guard(async (e) => {
+    const r = await dialog.showOpenDialog(winOf(e), { title: 'Загрузить тему CrystalDiscord', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Тема CSS', extensions: ['css'] }] });
+    if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };
+    fs.mkdirSync(THEMES, { recursive: true });
+    const files = [];
+    for (const fp of r.filePaths.slice(0, 20)) {
+      let name = path.basename(fp).replace(/[\\/:*?"<>|]/g, '_');
+      if (!okThemeFile(name)) continue;
+      try { if (fs.statSync(fp).size > 5 * 1024 * 1024) continue; fs.copyFileSync(fp, path.join(THEMES, name)); files.push(name); } catch {}
+      // картинка с тем же именем рядом с темой — тоже берём как превью
+      const stem = fp.replace(/(\.theme)?\.css$/i, '');
+      for (const ext of ['png', 'jpg', 'jpeg', 'webp', 'gif']) { try { if (fs.existsSync(stem + '.' + ext)) { fs.copyFileSync(stem + '.' + ext, path.join(THEMES, name.replace(/(\.theme)?\.css$/i, '') + '.' + ext)); break; } } catch {} }
+    }
+    return { ok: files.length > 0, files };
+  }));
+  ipcMain.handle('crystaldiscord:theme-set-preview', guard(async (e, file) => {
+    file = path.basename(String(file || ''));
+    if (!okThemeFile(file)) return { ok: false };
+    const r = await dialog.showOpenDialog(winOf(e), { title: 'Картинка для темы', properties: ['openFile'], filters: [{ name: 'Картинка', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] });
+    if (r.canceled || !r.filePaths.length) return { ok: false, canceled: true };
+    const stem = file.replace(/(\.theme)?\.css$/i, '');
+    for (const ext of ['png', 'jpg', 'jpeg', 'webp', 'gif']) { try { fs.unlinkSync(path.join(THEMES, stem + '.' + ext)); } catch {} }
+    const ext = path.extname(r.filePaths[0]).toLowerCase();
+    fs.copyFileSync(r.filePaths[0], path.join(THEMES, stem + ext));
+    return { ok: true, preview: ownPreview(file) || '' };
+  }));
+  ipcMain.handle('crystaldiscord:theme-delete', guard((_e, file) => {
+    file = path.basename(String(file || ''));
+    if (!okThemeFile(file)) return false;
+    const trash = path.join(THEMES, '.deleted'); fs.mkdirSync(trash, { recursive: true });
+    try { fs.renameSync(path.join(THEMES, file), path.join(trash, Date.now() + '-' + file)); } catch { return false; }
+    for (const f of [file, file + '.json']) { try { fs.unlinkSync(path.join(BUILT, f)); } catch {} }
+    return true;
+  }));
   ipcMain.handle('crystaldiscord:open-themes', guard(() => { fs.mkdirSync(THEMES, { recursive: true }); return shell.openPath(THEMES); }));
   ipcMain.handle('crystaldiscord:open-data', guard(() => shell.openPath(DIR)));
   ipcMain.handle('crystaldiscord:open-external', guard((_e, url) => {
