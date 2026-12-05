@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Темы и плагины — CrystalDiscord</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0d10;--card:#131419;--card2:#16171d;--ink:#eceef3;--mute:#9a9caa;--line:#ffffff14;--ruby:#e0115f;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Barlow","Bahnschrift","Segoe UI",system-ui,sans-serif}
+a{color:inherit}
+h1,h2,h3{font-family:var(--mono);letter-spacing:-.03em;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px)}
+nav{position:sticky;top:0;z-index:10;background:#0c0d10cc;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{max-width:1280px;display:flex;align-items:center;gap:22px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:800 17px var(--mono);text-decoration:none}
+.logo svg{width:24px;height:28px}
+.links{display:flex;gap:4px}
+.links a{font:14px var(--mono);padding:7px 12px;border-radius:9px;color:#b7b9c6;text-decoration:none}
+.links a:hover,.links a.on{background:#ffffff0d;color:#fff}
+.lang{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;font:700 12.5px var(--mono);background:var(--card)}
+.lang button{border:0;background:none;color:var(--mute);font:inherit;padding:9px 12px;cursor:pointer}
+.lang button.on{background:var(--ruby);color:#fff}
+.navdl{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px;border-radius:10px;background:#fff;color:#0c0d10;font:700 13.5px var(--mono);text-decoration:none;white-space:nowrap}
+.navdl svg{width:16px;height:16px}.navdl:hover{background:#ffe3ec}
+@media(max-width:760px){.links{order:5;width:100%;overflow-x:auto}.navdl{display:none}}
+header{padding:clamp(40px,6vw,84px) 0 28px;background:radial-gradient(50% 70% at 10% 0%,#e0115f1c,transparent 70%)}
+.kick{font:700 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+header h1{font-size:clamp(38px,6vw,70px);line-height:1.06;margin:18px 0 16px;max-width:12em}
+header p{font:14px/1.6 var(--mono);color:var(--mute);max-width:36em;margin:0}
+.total{display:flex;align-items:baseline;gap:10px;margin-top:22px;font-family:var(--mono)}
+.total b{font-size:22px}.total span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:22px 0}
+.search{flex:1 1 280px;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:0 14px;min-height:44px}
+.search svg{width:16px;height:16px;color:var(--mute);flex:none}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:13.5px var(--mono)}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{border:0;background:none;color:var(--mute);font:600 13px var(--mono);padding:8px 14px;border-radius:8px;cursor:pointer}
+.seg button.on{background:#ffffff12;color:#fff}
+select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:11px;min-height:44px;padding:0 12px;font:13px var(--mono)}
+.count{margin-left:auto;font:13px var(--mono);color:var(--mute)}
+.count b{color:#fff}
+.how{display:flex;gap:12px;align-items:flex-start;background:#1a0b14;border:1px solid #e0115f40;border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:14.5px;color:#e9cbd6}
+.how b{color:#fff}
+.how svg{width:20px;height:20px;flex:none;color:#ff6b95;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding-bottom:30px}
+.item{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .15s,transform .15s}
+.item:hover{border-color:#ffffff30;transform:translateY(-2px)}
+.thumb{aspect-ratio:16/9;background:#0f1014;position:relative;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .ph{position:absolute;inset:0;display:grid;place-items:center;font:800 40px var(--mono);color:#ffffff30;background:linear-gradient(135deg,#1d0a15,#121318)}
+.badge{position:absolute;left:10px;top:10px;font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:7px;background:#000000b0;color:#fff;backdrop-filter:blur(4px)}
+.badge.p{color:#9ee8c4}.badge.t{color:#ffb3c9}
+.body{padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{font-size:15px;letter-spacing:-.01em}
+.body p{margin:0;color:var(--mute);font:12.5px/1.55 var(--mono);flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;align-items:center;gap:14px;font:12px var(--mono);color:var(--mute)}
+.meta span{display:inline-flex;align-items:center;gap:5px}
+.meta svg{width:13px;height:13px}
+.meta .by{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%}
+.acts{display:flex;gap:8px;padding:0 16px 16px}
+.acts a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border-radius:9px;font:700 12.5px var(--mono);text-decoration:none}
+.acts .dl{background:#fff;color:#0c0d10}.acts .dl:hover{background:#ffe3ec}
+.acts .pg{background:var(--card2);border:1px solid var(--line);color:var(--ink)}.acts .pg:hover{border-color:#ffffff40}
+.more{display:flex;justify-content:center;padding:0 0 60px}
+.more button{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:11px;min-height:44px;padding:0 22px;font:700 13.5px var(--mono);cursor:pointer}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);font-family:var(--mono);padding:40px 0}
+footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--mute);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+footer a{color:var(--mute);text-decoration:none;font-family:var(--mono)}footer a:hover{color:#fff}
+.rv{opacity:0;filter:blur(8px);transform:translateY(14px);transition:opacity .6s,filter .6s,transform .6s}.rv.in{opacity:1;filter:none;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;filter:none;transform:none}.item{transition:none}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="logo" href="/"><svg viewBox="0 0 28 32" aria-hidden="true"><polygon points="14,1 26,9 22,29 6,29 2,9" fill="#e0115f"/><polygon points="14,1 26,9 14,13" fill="#ff7aa3"/><polygon points="14,13 22,29 6,29" fill="#9b0b40"/><polygon points="2,9 14,13 6,29" fill="#c40e52"/></svg>CrystalDiscord</a>
+    <div class="links"><a href="/" data-i="nHome">Главная</a><a href="/themes.html" id="lnT" data-i="themes">Темы</a><a href="/themes.html?type=p" id="lnP" data-i="plugins">Плагины</a><a href="/#vip">VIP</a><a href="/#faq" data-i="nFaq">Вопросы</a></div>
+    <div class="lang" id="langSw"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
+    <a class="navdl" href="https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe" data-dl download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i="dl">Скачать</span> <span class="ver"></span></a>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <div class="kick rv" data-i="kick">Темы и плагины</div>
+    <h1 class="rv" data-i="h1">Красивый интерфейс, мощные моды для Discord.</h1>
+    <p class="rv" data-i="lead">Темы и плагины из каталога BetterDiscord. Скачай файл и загрузи его в меню CrystalDiscord.</p>
+    <div class="total rv"><b id="total">—</b><span data-i="totalLbl">тем и плагинов</span></div>
+  </div>
+</header>
+<hr>
+<main class="wrap">
+  <div class="bar">
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Поиск тем и плагинов…" autocomplete="off"></label>
+    <div class="seg" id="seg"><button type="button" data-t="" data-i="all">Всё</button><button type="button" data-t="t" data-i="themes">Темы</button><button type="button" data-t="p" data-i="plugins">Плагины</button></div>
+    <select id="sort" aria-label="Сортировка"><option value="dl" data-i="byDl">Популярные</option><option value="lk" data-i="byLk">По лайкам</option><option value="new" data-i="byNew">Новые</option><option value="az" data-i="byAz">По названию</option></select>
+    <div class="count"><b id="shown">0</b> <span data-i="results">результатов</span></div>
+  </div>
+  <div class="how" id="how"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><div id="howText"></div></div>
+  <div class="grid" id="grid"></div>
+  <div class="more"><button type="button" id="moreBtn" hidden data-i="more">Показать ещё</button></div>
+</main>
+<footer>
+  <div class="wrap">
+    <span data-i="foot">Темы и плагины — работы их авторов из каталога BetterDiscord (betterdiscord.app). CrystalDiscord не связан с Discord Inc.</span>
+    <span><a href="/">CrystalDiscord</a> · <a href="https://betterdiscord.app" target="_blank" rel="noopener">BetterDiscord</a> · <a href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+{
+  const T = {
+    ru: { nHome: 'Главная', nFaq: 'Вопросы', dl: 'Скачать', kick: 'Темы и плагины', h1: 'Красивый интерфейс, мощные моды для Discord.', lead: 'Темы и плагины из каталога BetterDiscord. Скачай файл и загрузи его в меню CrystalDiscord.', totalLbl: 'тем и плагинов', all: 'Всё', themes: 'Темы', plugins: 'Плагины', byDl: 'Популярные', byLk: 'По лайкам', byNew: 'Новые', byAz: 'По названию', results: 'результатов', more: 'Показать ещё', search: 'Поиск тем и плагинов…', foot: 'Темы и плагины — работы их авторов из каталога BetterDiscord (betterdiscord.app). CrystalDiscord не связан с Discord Inc.', theme: 'тема', plugin: 'плагин', get: 'Скачать', page: 'Страница', by: 'от', empty: 'Ничего не нашлось.', loadErr: 'Не удалось загрузить каталог. Обнови страницу.',
+      howT: '<b>Как поставить тему:</b> скачай файл .theme.css → в Discord открой меню CrystalDiscord → «Темы» → «Мои темы» → «Загрузить тему». Мод сам скачает всё, что подгружает тема. Старые темы (до 2023 года) могут не работать с нынешним Discord.',
+      howP: '<b>Как поставить плагин:</b> скачай файл .plugin.js → в меню CrystalDiscord открой «Плагины» → папку плагинов и положи туда файл. Плагинам, которым нужны библиотеки (например BDFDB от DevilBro), нужна и сама библиотека; часть сложных плагинов BetterDiscord может не запуститься.' },
+    en: { nHome: 'Home', nFaq: 'FAQ', dl: 'Download', kick: 'Themes & plugins', h1: 'Beautiful UI, powerful mods for Discord.', lead: 'Themes and plugins from the BetterDiscord catalog. Download a file and load it in the CrystalDiscord menu.', totalLbl: 'themes & plugins', all: 'All', themes: 'Themes', plugins: 'Plugins', byDl: 'Popular', byLk: 'Most liked', byNew: 'Newest', byAz: 'By name', results: 'results', more: 'Show more', search: 'Search themes & plugins…', foot: 'Themes and plugins are the work of their authors from the BetterDiscord catalog (betterdiscord.app). CrystalDiscord is not affiliated with Discord Inc.', theme: 'theme', plugin: 'plugin', get: 'Download', page: 'Page', by: 'by', empty: 'Nothing found.', loadErr: 'Could not load the catalog. Refresh the page.',
+      howT: '<b>How to install a theme:</b> download the .theme.css file → open the CrystalDiscord menu in Discord → Themes → My themes → Upload theme. The mod fetches everything the theme loads. Old themes (before 2023) may not work with today’s Discord.',
+      howP: '<b>How to install a plugin:</b> download the .plugin.js file → in the CrystalDiscord menu open Plugins → plugin folder and drop the file there. Plugins that need a library (e.g. DevilBro’s BDFDB) need the library too; some complex BetterDiscord plugins may not start.' },
+  };
+  let lang = 'ru';
+  try { lang = localStorage.getItem('cd-lang') || ((navigator.language || '').toLowerCase().match(/^(ru|uk)/) ? 'ru' : 'en'); } catch {}
+  if (lang !== 'en') lang = 'ru';
+  const t = (k) => T[lang][k];
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const st = { type: params.get('type') === 'p' ? 'p' : params.get('type') === 't' ? 't' : '', q: '', sort: 'dl', limit: 48 };
+  let items = [];
+  const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'k' : String(n);
+  const ICON = {
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    down: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  };
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function card(x) {
+    const c = el('div', 'item');
+    const th = el('div', 'thumb');
+    th.append(el('div', 'ph', x.name.replace(/[^A-Za-zА-Яа-я0-9]/g, '').slice(0, 2).toUpperCase() || '?'));
+    if (x.thumb) {
+      const img = new Image(); img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.referrerPolicy = 'no-referrer';
+      img.onload = () => th.querySelector('.ph') && th.querySelector('.ph').remove();
+      img.onerror = () => img.remove();
+      img.src = 'https://betterdiscord.app/image/' + x.thumb; th.append(img);
+    }
+    th.append(el('span', 'badge ' + x.type, x.type === 't' ? t('theme') : t('plugin')));
+    const b = el('div', 'body');
+    b.append(el('h3', '', x.name), el('p', '', x.desc));
+    const m = el('div', 'meta');
+    const lk = el('span'); lk.innerHTML = ICON.heart; lk.append(fmt(x.likes));
+    const dl = el('span'); dl.innerHTML = ICON.down; dl.append(fmt(x.downloads));
+    m.append(lk, dl, el('span', 'by', t('by') + ' ' + x.author));
+    b.append(m);
+    const a = el('div', 'acts');
+    const g = el('a', 'dl'); g.innerHTML = ICON.down; g.append(t('get')); g.href = 'https://betterdiscord.app/download?id=' + x.id; g.rel = 'noopener';
+    const p = el('a', 'pg', t('page')); p.href = 'https://betterdiscord.app/' + (x.type === 't' ? 'themes/' : 'plugins/') + encodeURIComponent(x.name); p.target = '_blank'; p.rel = 'noopener';
+    a.append(g, p);
+    c.append(th, b, a);
+    return c;
+  }
+  function list() {
+    const q = st.q.trim().toLowerCase();
+    let r = items.filter((x) => (!st.type || x.type === st.type) && (!q || (x.name + ' ' + x.desc + ' ' + x.author).toLowerCase().includes(q)));
+    const S = { dl: (a, b) => b.downloads - a.downloads, lk: (a, b) => b.likes - a.likes, new: (a, b) => b.id - a.id, az: (a, b) => a.name.localeCompare(b.name) };
+    return r.sort(S[st.sort]);
+  }
+  function render() {
+    const r = list();
+    $('shown').textContent = r.length;
+    const g = $('grid');
+    g.replaceChildren(...(r.length ? r.slice(0, st.limit).map(card) : [el('div', 'empty', t('empty'))]));
+    $('moreBtn').hidden = r.length <= st.limit;
+    document.querySelectorAll('#seg button').forEach((b) => b.classList.toggle('on', b.dataset.t === st.type));
+    $('lnT').classList.toggle('on', st.type !== 'p'); $('lnP').classList.toggle('on', st.type === 'p');
+    $('howText').innerHTML = st.type === 'p' ? t('howP') : t('howT');
+  }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i]').forEach((e) => { e.textContent = t(e.dataset.i); });
+    $('q').placeholder = t('search');
+    document.querySelectorAll('#langSw button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
+    render();
+  }
+  document.querySelectorAll('#langSw button').forEach((b) => b.onclick = () => { lang = b.dataset.l; try { localStorage.setItem('cd-lang', lang); } catch {} applyLang(); });
+  document.querySelectorAll('#seg button').forEach((b) => b.onclick = () => { st.type = b.dataset.t; st.limit = 48; history.replaceState(null, '', st.type ? '?type=' + st.type : location.pathname); render(); });
+  $('q').addEventListener('input', (e) => { st.q = e.target.value; st.limit = 48; render(); });
+  $('sort').onchange = (e) => { st.sort = e.target.value; render(); };
+  $('moreBtn').onclick = () => { st.limit += 48; render(); };
+
+  fetch('/addons.txt').then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((txt) => {
+    items = txt.split('\n').filter(Boolean).map((l) => { const f = l.split('|'); return { id: +f[0], type: f[1], name: f[2], desc: f[3], downloads: +f[4], likes: +f[5], thumb: +f[6], author: (f[7] || '').trim() }; }).filter((x) => x.id && x.name);
+    $('total').textContent = items.length;
+    render();
+  }).catch(() => { $('grid').replaceChildren(el('div', 'empty', t('loadErr'))); });
+  applyLang();
+
+  // версия мода и счётчик скачиваний (общий с главной страницей)
+  fetch('https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/manifest.json').then((r) => r.json()).then((m) => document.querySelectorAll('.ver').forEach((e) => { e.textContent = 'v' + m.version; })).catch(() => {});
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-dl]')) return;
+    fetch('https://htqfxeaxrkkqlcfxfgoa.supabase.co/rest/v1/rpc/hit_counter', { method: 'POST', keepalive: true, headers: { apikey: 'sb_publishable_WMVe99ulEe9f5tBDkALgbw_d9DWU-mr', 'content-type': 'application/json' }, body: '{"k":"downloads"}' }).catch(() => {});
+  });
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } })) : null;
+  document.querySelectorAll('.rv').forEach((e) => io ? io.observe(e) : e.classList.add('in'));
+}
+</script>
+</body>
+</html>

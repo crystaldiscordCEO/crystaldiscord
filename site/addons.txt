@@ -1,0 +1,333 @@
+1270|t|UI Refresh Refresh|Enjoy Discord's UI refresh without the visual inconsistencies.|13920|7|1598|programmer2514
+752|t|Cyberpunk 2077|Theme for Better Discord inspired by Cyberpunk 2077 user interface|312501|293|1086|bielak
+1450|t|PurpleOnyx|Purple Accented NewUI Onyx Compact|9666|4|1784|Zacam
+1725|t|CreArts|CreArts is a customizable Discord theme that changes the appearance of Discord.|3619|2|1997|Fractyre
+33|t|Nordic|An full themed discord with Nord palette (https://www.nordtheme.com/)|38570|35|1248|orblazer
+1152|t|Discord Mica|Discord with mica :)|130845|41|1501|coolkie
+736|t|Chillax|stress doesn't really goes with your fit, try out chillax you might not regret it.|316548|187|1393|wq_qt
+1143|t|system24|A tui-style discord theme.|131209|109|1488|refact0r
+507|t|midnight|a dark, customizable discord theme.|511995|408|1384|refact0r
+1407|t|Sleekcord|A pitch black theme that's sleek and modern in every way.|28786|4|1735|tnt4me
+508|t|Alan Walker Theme|dark theme with Alan Walker's logo as background, is compatible with bd's transparency set|45793|15|1483|lolpowerluke
+483|t|Moon Rabbits Dream About Virtual|Based in Tsukino Mito Album cover / Lastest version is 4!!! / support server: https://disc|242801|453|1471|zuzumi
+1489|t|Gruvbox Sharp|Gruvbox Dark Soft palette with sharp corners and IBM Plex typography. Monospace UI chrome,|8614|2|1898|passthehat
+1014|t|WizardUI|An amazing fully customizable theme with many addons, made with 💖 by NEBULYS.|137840|71|1360|Nebulys
+124|t|Horizontal Server List|Moves the server list from the left to the top of Discord.|246632|173|646|Gibbu
+1644|t|GXCord|A modern, highly customizable Discord theme inspired by Opera GX.|12797|1|1940|snajper.exe
+1506|t|Aider|Yet another skeuo theme, focused around being square, while others are circles.|8213|4|1916|Blade04208
+1593|t|TokyoMidnight|A modern dark theme with neon green accents.|24206|7|1911|snajper.exe
+156|t|Translucence|A translucent/frosted glass Discord theme|919640|483|608|CapnKitten
+218|t|T1|Image background + Horizontal server bar|278100|119|1249|Eight_P
+256|t|Nocturnal|For when default discord just isn't dark enough, a theme for those who live at night. Now |368174|199|1851|cruxie
+226|t|Neutron|A highly customizable Vibrant Purple Space Theme, now sugar free!|458901|232|1852|cruxie
+1511|t|CursedCord|A sharp theme that removes nitro features and buttons, and rounded edges, and adds lots of|5628|1|1839|cursedelectric
+1504|t|TheHolyOneZ-Dream|A VSCodium-soul Discord theme. Deep navy, drifting aurora, VSCode teal. Smooth. Monospace.|6084|3|0|theholyonez
+580|t|Quiet|Dark and Quiet. Easy on the eyes. Very Flat. Updated since 16/04.2025 for new layout chang|107120|69|1615|Izy
+1475|t|Discord Reborn|Transparent, fully customizable theme. The Original|43436|8|1811|Izy
+1392|t|Shine|Glossy, glassy theme based on a twitter design.|15106|3|1722|Blade04208
+144|t|AMOLED-Cord|A theme that's nice on your eyes.. lights out baby!|556618|283|326|LuckFire
+41|t|MaterialDiscord|A theme based on Google's Material Design|213657|223|1273|CapnKitten
+252|t|Discord Dark|A Dark Theme for Discord, Inspired by Github Dark|142015|78|1083|SyndiShanX
+49|t|ServerColumns|Changes the Server List to a grid-like Structure that allows any Amount of Columns|95949|73|232|DevilBro
+576|t|Novum|Red galaxy theme enhanced with couple of addons and small features.|159448|104|885|przemec
+1232|t|DDEX4|Discord's scrapped Design Experiment 4, made real.|13840|4|1574|Blade04208
+1221|t|Lande della Discordia|Lande della Discordia implements a custom purple theme to enhance your Discord experience.|72903|47|1605|ungiglio
+23|t|ClearVision|Highly customizable theme for BetterDiscord (and Powercord).|2920392|1877|176|NyxIsBad
+209|t|Discord+|A sleek, customizable Discord theme, inspired by Material|1528774|1253|548|Insta
+653|t|New Rem Theme|Newer Rem theme for my return|425578|300|974|ShadowDevilsAvenged
+641|t|New BNHA Theme|Newer BNHA theme for my return|147992|131|958|ShadowDevilsAvenged
+866|t|Youtube Nation|The Storage of All Videos|20069|13|1210|ShadowDevilsAvenged
+713|t|Old-Akame_Ga_Kill-Theme|Akame from Akame Ga Kill. This theme is back at it again|362935|258|1033|ShadowDevilsAvenged
+714|t|Old BNHA Theme Returns|Say Hello to the BNHA theme once again,back at it again|41468|44|1034|ShadowDevilsAvenged
+659|t|New Akame Ga Kill! Theme|Newer Akame Ga Kill! theme for my return|498180|350|980|ShadowDevilsAvenged
+642|t|New Kemono Friends Theme|Newer Kemono Friends theme for my return|207444|130|979|ShadowDevilsAvenged
+1274|t|OldCord|Restores discord's 2020 UI|30409|9|1617|milbit
+56|t|GGO Kirito|A theme with Kirito and Deathgun fighting in GGO (Gun Gale Online)|1206093|1200|233|VaporousCreeper
+204|t|SkeuoCord|A complete skeuomorphic overhaul for Discord.|152587|245|994|JustCursedRedLuigi
+47|t|DiscordRecolor|Allows you to customize Discord's native Color Scheme|161920|135|495|DevilBro
+922|t|surCord|A Discord theme inspired by Apple's Human Interface Guidelines.|40919|29|1271|vozy 🎀
+753|t|Cyan|Powerful UX, stunning visuals, like never before|53089|27|1690|DaBluLite
+722|t|Azurite|Bring a new look to your Discord with Azurite!|74069|64|1607|DevEvil
+412|t|Dark+|Highly customized dark and purple theme |981897|463|663|DevEvil
+515|t|SoftX|A soft and comfy feel for Discord.|481549|365|795|Gibbu
+1271|t|VGUICord|Previously discord16. VGUI inspired Discord theme. Tries to mimic the UI used by Steam and|33846|18|1599|.domitori
+166|t|Pyrite|Pyrite for BetterDiscord|466297|214|1035|LeafyLuigi
+45|t|BasicBackground|Allows you to use a Background Image without greatly altering the basic Layout of Discord|738535|594|498|DevilBro
+32|t|RadialStatus|Changes the status icons to wrap around the avatar. Shape can be changed inside the theme |502186|383|420|Gibbu
+1138|t|RosyNight|A sleek and elegant theme blending deep blacks with soft rosy hues for a stunning night-ti|26922|21|1612|DevEvil
+161|t|DTM-16|Formerly called Oldcord - a theme that tries to bring back the 2016 look of Discord.|117421|72|851|11pixels
+1125|t|RoundmoledV2|Simple amoled black + rounded corners theme - Updated version|36395|14|1496|Theo EwzZer
+468|t|Ocean|Highly customized and customizable theme for Discord|296588|102|1610|DevEvil
+581|t|Neptune|A dark, blue and customizable theme|55258|40|1609|DevEvil
+1183|t|Alternative Vista|Cutting edge 2015 theme. Inspired by skeuomorphism, windows aero and the old Steam UI. I b|45704|11|1534|cavw
+3|t|Nox|A theme for Discord *loosely* based on Google's Material Design Guidelines.|38152|30|149|epic1online
+601|t|SpotiCord|Light-weight Spotify theme for Discord|80984|46|1306|Sappy
+1128|t|Rounded Discord|A theme which make your Discord becomes rounded. Highly customizable and can be used with |15172|6|1712|markchan0225
+662|t|Fluent|Brings the look of Windows 11 to Discord.|61413|52|1318|Gibbu
+613|t|Discord 11|Based in Windows 11's UI / Lastest version is 4!!! / Support server: https://discord.gg/Ps|99268|49|1472|zuzumi
+823|t|Exponent|A Windows XP style theme built for BetterDiscord.|200929|273|1165|Saltssaumure
+205|t|DTM-08|A skeuomorphic / glossy theme for Discord|61471|71|850|11pixels
+1030|t|Pesterchum|Emulates the Pesterchum chat client from Homestuck.|20800|21|1374|Saltssaumure
+1098|t|Neobrutal|Neobrutalism brought to Discord. Supports light and dark mode, see GitHub for customisatio|22614|2|1439|Saltssaumure
+933|t|NineX|A Windows 9x style Discord theme.|109985|109|1283|Saltssaumure
+1008|t|Tritone|A customisable tri-tone theme inspired by IEYTD.|32746|26|1354|Saltssaumure
+770|t|Synthesis|A vibrant neon synthwave theme with customisable background and tweaks.|106605|83|1121|Saltssaumure
+572|t|piOS|SUPERHOT piOS inspired theme. With customisable colours, supports cosy and compact mode.|81286|106|877|Saltssaumure
+112|t|Spotify Discord|Combine Discord and Spotify into one|536982|455|1378|CapnKitten
+1033|t|FVUI|Blur is the New Black|99310|70|1377|FeoreV
+155|t|DiscordNight|A dark and compact theme|630137|251|338|KillYoy
+48|t|EmojiReplace|Replaces Discord's Emojis with Emojis of a different Provider (Apple, Facebook...)|412256|351|1294|DevilBro
+858|t|Unity|All for one, One for all. A theme inspired by Samsung's OneUI.|63241|46|1431|Superuser
+371|t|Eris|A darker, cooler, classier look for Discord.|28448|21|610|Rock#5429
+973|t|Virtual Boy|A theme based on a failed Nintendo console with the same name.|97851|68|1321|GH0STP4WZ
+153|t|SettingsModal|Turns Settings Windows like User-/Channel-/Serversettings and Boost Overview into Modals|48583|70|335|DevilBro
+46|t|BlurpleRecolor|Replaces Discord's native Blurple and Boost-Pink with your own Color|29855|25|496|DevilBro
+929|t|Glass Wave|Discord Glass Wave transparent theme.|56559|24|1280|Elisniper
+308|t|Vibrant Glass (31/10/2023)|Customizable simple glass theme, idk what else I can say. It is still WIP, so if you have |198968|87|537|Kaynooo
+636|t|MinimalImprovement (With Borders)|Dark mode, made geometric and sleek. Contains borders to emphasize distinct spaces.|10492|7|951|Juicysteak117
+637|t|MinimalImprovement (Without Borders)|Dark mode, made geometric and sleek. Now without borders.|11240|6|952|Juicysteak117
+746|t|Material Blue Discord|Material Blue Discord Theme.|13770|4|1161|Elisniper
+894|t|OperaGX Theme|A highly customizable theme based off of the OperaGX browser. To easily customize the them|70262|62|1564|HawkRatio
+541|t|Ultra|A Smooth, Black theme|350425|228|849|The Commie Axolotl
+664|t|Bubble Theme v2|Bubble Theme v2. Return request by Reeses Benis Butter Cups|80952|55|984|ShadowDevilsAvenged
+734|t|MaterialDesign|A clean theme inspired by Google's Material Design Guidelines.|51286|51|1070|The Commie Axolotl
+39|t|NieR: Automata - YoRHa Menu UI|Better Discord theme based around NieR: Automata's Menu UI. Dark Mode available on my git |177560|249|1807|accrazed
+439|t|Tokyo Night|Discord Port of Visual Studio Code Theme|268640|131|690|Ashtrath
+286|t|NotAnotherAnimeTheme|An easily customizable and automatically updating theme|1664706|905|504|puckzxz
+553|t|OSX|Theme that brings some of the best and most memorable parts of MacOS and OSX into a theme.|40477|15|855|The Commie Axolotl
+695|t|MixPack|A pack that combines things I've created and liked the look of.|91589|57|1023|Mixter213
+320|t|Noctis Viola|A Better Discord theme based on the Noctis Viola VSCode theme.|77739|88|549|Goslopo
+422|t|Amethyst|A calm, deep purple theme for those seeking serenity.|136512|122|676|Alex
+40|t|Frosted Glass|Display your picture of choice with adjustable blur and brightness. Dark theme is required|1056138|710|212|Gibbu
+125|t|MinimalCord|Changes Discord enough to give it a fresh feel while also making it darker. Supports both |119809|69|1130|Gibbu
+18|t|EzLight|Burns your eyes but you'll get used to it fast.|48183|12|167|square
+257|t|kaleidoscope|A vibrant, colourful dark theme inspired by the 2077 theme for VSCode.|158213|143|473|Alex
+342|t|Roundmoled|Simple but COOL Discord theme inspired by the AMOLED mode from Mobile, mixed with new roun|160110|119|656|malasangre
+385|t|Simplify|a simple clean looking theme with blue colors.|59925|46|648|Ashtrath
+296|t|Spectra|A dark theme letting the light shine through! Spectra is a visibility focused theme that i|42013|36|607|Pix
+172|t|Materialistic|A clean material design theme for discord with a simple accent color |65401|33|408|BigMeanie
+174|t|Dark Matter|A cold, dark & frosty theme.|2230698|1149|387|Tropical
+53|t|Nord|A theme for discord inspired by the deep blues of the Atlantic|63290|48|225|Daggy1234
+52|t|Wildberry|Inspired by a Pop Tart flavour enjoy a berry inspired color storm for discord. Over 75k+ d|276840|378|224|Daggy1234
+16|t|Dyslexia|A simple discord theme which makes the app more accommodating to people with dyslexia.|65020|90|165|Tropical
+1090|p|NoMosaic|Removes the new mosaic image layout on Discord|4316|5|1433|KingGamingYT
+1260|p|ShortcutScreenshareScreen|Screenshare screen from keyboard shortcut when no game is running|3270|0|0|nicola02nb
+1206|p|NotifyWhenMuted|Plays a sound when user tries to speak while muted|7938|2|0|nicola02nb
+1225|p|ShowPing|Displays your live ping. For Bugs or Feature Requests open an issue on my Github.|8712|4|1566|nicola02nb
+1188|p|BetterTTS|A plugin that allows you to play a custom TTS when a message is received.|5973|4|1546|nicola02nb
+331|p|FavoriteMedia|Allows to favorite GIFs, images, videos and audios.|161261|217|1224|Dastan
+819|p|DateViewer|Displays the current date, weekday, and time, at the bottom of the member-list.|19959|15|1775|Arashiryuu
+1070|p|ImageFolder|A BetterDiscord plugin that allows you to save and send images from a folder for easy acce|11271|12|1412|TheLazySquid
+1269|p|NoSpotifyPause|Prevents Discord from pausing your Spotify when streaming or gaming.|48029|9|1597|nicola02nb
+1262|p|BypassBlockedOrIgnored|Bypass the blocked or ignored user modal if is present in voice channels|6160|5|0|nicola02nb
+1459|p|AutoSwitchStatus|Automatically switches your discord status when you are muted, connected to a server or wh|3721|1|1796|nicola02nb
+1074|p|GifCaptioner|Allows you to add a caption to discord gifs|36119|19|1844|TheLazySquid
+1410|p|VideoCompressor|Compress videos that are too large to upload normally|13843|10|1739|TheLazySquid
+1451|p|ScrollToLatest|Scroll to the last message when entering a channel.|2936|3|1785|Snues
+1493|p|MiniChat|Pop out any chat into a small Always on Top window.|5690|11|1828|Snues
+1478|p|Incognito|Stop tracking, hide typing, spoof fingerprints, and much more.|7817|7|1815|Snues
+1525|p|AutoTranslate|Automatically translate messages in chat|13355|7|1848|Snues
+1115|p|BackgroundManager|Enhances themes supporting background images with features (local folder, slideshow, trans|56187|23|1460|Narukami
+1240|p|ADifferentSearch|Change the search engine used in the `Search With` feature.|2357|2|0|ace.
+1492|p|LaTeX Generator|Adds a button to the chat bar to generate and copy LaTeX equations as images.|3319|4|1827|avasay.sayava
+1705|p|LateAttachments|Allows you to add attachments to messages when editing them|724|1|1979|domi.btnr
+132|p|EmoteReplacer|Check for known emote names and replace them with an embedded image of the emote. Also sup|53279|41|380|Yentis
+1023|p|AuroraGSI|Sends information to Aurora about users connecting to/disconnecting from, mute/deafen stat|11692|2|1370|Martian#8833
+1715|p|BringBackTenor|Brings back Tenor GIF search|1504|0|1989|PurelyAndy
+1440|p|MemberCount|Displays a server's member-count at the top of the member-list, can be styled with the `#M|7062|7|1774|Arashiryuu
+936|p|Uncompressed Images|Basically, make images look better. Not basically, Discord's solution to previewing images|103769|54|1284|Knew
+366|p|CollapsibleUI|A feature-rich BetterDiscord plugin that reworks the Discord UI to be significantly more m|128365|145|658|programmer2514
+1463|p|ChatButtonsBegone|Remove annoying stuff from your Discord clients.|4502|9|1802|thelastbucket
+61|p|BetterFriendList|Adds extra Controls to the Friends Page, for example sort by Name/Status, Search and Amoun|438228|306|451|DevilBro
+1040|p|MemberCounter|Displays the Member Count of a Server at the top of the Member List, can be configured to |39574|25|1422|SyndiShanX
+158|p|PlatformIndicators|Adds indicators for every platform that the user is using. Source code availble on the rep|322388|226|0|Strencher
+1516|p|CssSnippetRepo|Easily manage CSS snippets that tweak how Discord looks|1368|3|1843|TheLazySquid
+1543|p|SpotifyTitleDisplay|Replaces the artist name with the song title on Spotify statuses, with an optional setting|5304|3|1886|sewsho
+805|p|ViewProfilePicture|Adds a button to the user popout and profile that allows you to view the Avatar and banner|133262|87|1346|Skamt
+1418|p|Tabbys|Adds Browser like tabs/bookmarks for channels|3096|4|1770|Skamt
+195|p|ChannelTabs|Adds tabs and bookmarks to Discord, just like in a normal web browser.|213166|184|1382|samfundev
+1424|p|MoreQuickReacts|Increases the number of quick reactions available when hovering over a message|5662|1|1751|TheLazySquid
+1185|p|ZipPreview|Lets you see inside zip files, and download individual files, without ever downloading/ext|15776|8|1536|TheLazySquid
+679|p|BetterChatNames|Improves chat names by automatically capitalising them, and removing dashes + underscores|65557|51|1006|Break
+1199|p|VoiceMessages|Allows you to send voice messages like on mobile. To do so, click the upload button and cl|65468|22|1547|Riolubruh
+699|p|ReplaceTimestamps|Replaces plaintext times and dates into Discord's timestamps|9837|8|1468|domi.btnr
+1124|p|FriendCodes|Generate FriendCodes to easily add friends|3021|5|2002|domi.btnr
+1163|p|MessagePeek|See the last message in a Channel like on mobile|41135|15|2003|domi.btnr
+1236|p|ShowSpectators|Shows you who's spectating your stream under the screenshare panel|49266|11|1578|domi.btnr
+1434|p|EditImageUploads|Adds an option to edit images before sending.|7579|5|1793|Narukami
+1141|p|PingNotification|Show in-app notifications for anything you would hear a ping for.|15623|20|1755|DaddyBoard
+89|p|OldTitlebar|Allows you to switch to Discord's old Titlebar|42972|37|276|DevilBro
+73|p|DisplayServersAsChannels|Displays Servers in a similar way as Channels|44371|50|248|DevilBro
+83|p|ImageUtilities|Adds several Utilities for Images/Videos (Gallery, Download, Reverse Search, Zoom, Copy, e|849152|509|271|DevilBro
+85|p|LastMessageDate|Displays the Last Message Date of a Member for the current Server/DM in the UserPopout and|241674|160|509|DevilBro
+59|p|BDFDB|Required Library for DevilBro's Plugins|421528|259|234|DevilBro
+1464|p|BetterMentions|Adds profile pictures to mentions and enables click-to-profile on text editor mentions!|6618|3|1803|DaddyBoard
+1311|p|TypingIndicator|Typing status per user on servers, channels or threads.|11972|8|1641|Arven
+1729|p|PresenceForge|The ultimate rich presence editor for BetterDiscord|614|1|1999|Arven
+60|p|ShowBadgesInChat|Displays Badges (Nitro, Hypesquad, etc...) in the Chat/MemberList/DMList|539312|234|419|DevilBro
+1233|p|UnsuppressEmbeds|Allows you to unsuppress embeds in messages|3096|3|1575|domi.btnr
+1398|p|NewOldProfiles|A full, largely accurate restoration of Discord's profile layout used from 2018 to 2021. F|3987|4|1726|KingGamingYT
+91|p|PersonalPins|Allows you to locally pin Messages|58146|111|278|DevilBro
+62|p|BetterNsfwTag|Adds a more noticeable Tag to NSFW Channels|272750|183|237|DevilBro
+1711|p|DontMaskPastedURLs|Makes it so when you paste a link with some text selected, it just replaces the text rathe|241|0|1985|PurelyAndy
+1716|p|QuickSwitcherPins|Lets you specify search results to always show up at the top of the quick switcher|199|0|1990|PurelyAndy
+1277|p|StatusEverywhereV2|Show status everywhere (chat avatars and voice chat avatars)|7363|4|1606|DaddyBoard
+104|p|SpellCheck|Adds a Spell Check to all Message Inputs. Select a Word and Right Click it to add it to yo|252583|177|291|DevilBro
+64|p|CharCounter|Adds a Character Counter to most Inputs|273052|223|239|DevilBro
+1720|p|OpenInApp|Open links in the app instead of the browser|351|0|0|Arven
+1452|p|KeywordPing|Get notified when messages match your keywords.|4291|7|1786|Snues
+1719|p|StreamingChannels|When screensharing or live streaming, selected channels will hide and not load any message|588|0|1993|Arven
+295|p|InvisibleTyping|Enhanced version of silent typing.|1168560|579|516|Strencher
+176|p|Copier|Allows you to copy certain stuff with custom options.|96735|95|356|Strencher
+88|p|NotificationSounds|Allows you to replace the native Sounds with custom Sounds|535239|320|275|DevilBro
+1474|p|TopPagination|Adds search results pagination controls to the top of the search panel & Mod View messages|1029|0|0|gingerthedwarf
+171|p|HideEmbedLink|Removes links for embed messages. Adds a button to force show links of a message.|20486|17|352|Dastan
+377|p|BetterMediaPlayer|Adds more functionality to the media player in discord.|148221|113|1568|unknown81311
+1655|p|CakeDay|Birfdays in discord|1414|2|1950|Arven
+1077|p|FileNameRandomization|Randomizes uploaded file names for enhanced privacy and organization. Users can opt for a |4793|1|0|Arven
+1243|p|GuildProfile|Opens a modal of a server, allowing you to check server properties, check friends who are |8255|3|1639|Arven
+1453|p|HoldYourTongue|Stop yourself from saying things in chat! Configurable keywords and stop message dialog|2149|1|1787|Arven
+1346|p|AudioOptions|Adds a options button next to voice messages.|11677|7|1676|Arven
+1696|p|DeepTranslate|Allow translations from DeepL, the best translator in existence. You can autotranslate sel|1276|1|1975|Arven
+1476|p|Timezones|Allows you to display a local timezone you set for a user.|9970|10|1813|Arven
+1324|p|MentionFix|Hate the `@unknown-user` when mentioning someone you've never met? Yeah this fixes that. :|6541|0|0|Arven
+1437|p|Quoter|Quote your friends wild statements.|7228|2|1769|Arven
+1669|p|ColorTooltips|A remaster of Pu's ColorTooltips plugin, allowing you to do color conversions in chat|265|0|1958|Arven
+67|p|CompleteTimestamps|Replaces Timestamps with your own custom Timestamps|109005|106|242|DevilBro
+71|p|CustomStatusPresets|Allows you to save Custom Statuses as Quick Select|184414|193|246|DevilBro
+81|p|Translator|Allows you to translate Messages and your outgoing Message within Discord|1840535|984|255|DevilBro
+98|p|SplitLargeMessages|Allows you to enter larger Messages, which will automatically split into several smaller M|926790|565|285|DevilBro
+1097|p|SpotifyEnhance|All in one better spotify-discord experience.|70951|27|1438|Skamt
+228|p|CallTimeCounter|Shows how much time you are in a voice chat.|2322656|1520|1804|KingGamingYT
+1172|p|MoreRoleColors|Adds role colors to usernames across Discord - including messages, voice channels, typing |69569|26|1524|DaddyBoard
+1590|p|ExpressionCloner|Allows you to clone Emotes and Stickers. Port of [Vencord/plugins/expressionCloner](https:|2612|1|1909|Narukami
+1241|p|PeekMessageLinks|Peek into message links without leaving your current channel|8452|9|1580|DaddyBoard
+1713|p|AllowedMentions|Allows you to select various mentions like @everyone, @here, users, roles or add flags to |339|0|1987|Arven
+1573|p|MusicTheme|Sets background colors based on the current song playing (huge thanks to kaan for optimizi|5312|2|1896|Ambralin
+1423|p|LinkConverter|Converts all links into a configurable embed link|2305|3|0|Arven
+670|p|VoiceActivity|Shows icons and info in popouts, the member list, and more when someone is in a voice chan|104630|91|1009|Neodymium
+120|p|GameActivityToggle|Adds a Quick-Toggle Game Activity Button|1548230|815|306|DevilBro
+1491|p|ARestoreBlockedUserList|Adds back the section to view blocked users into your friends list area.|2657|1|0|ace.
+882|p|SendStickersAsLinks|Enables you to send custom Stickers as links, (custom stickers as in the ones that are add|62517|23|1307|Skamt
+807|p|StickerEmojiPreview|Adds a zoomed preview to those tiny Stickers and Emojis|21908|13|1147|Skamt
+881|p|LazyLoadChannels|Lets you choose whether to load a channel|5410|10|1229|Skamt
+1672|p|NoAutoUnread|Stops Discord from automatically bumping a channels notification setting to All Messages|249|0|0|Skamt
+1673|p|NoF1|Disables F1 help bind|444|0|0|Skamt
+1676|p|NoPushToTalk|Bypasses the push-to-talk requirement for voice activity in channels that enforce it.|411|0|0|Skamt
+1682|p|NoConfirmPin|Disables Conrimation prompt when pinning/unpinning messages|251|0|0|Skamt
+1132|p|Reminder|A BetterDiscord plugin that lets you create, view, and manage custom reminders and schedul|4843|8|1820|DevEvil
+1487|p|ToDoList|ToDoList lets you create, manage, and track tasks with priorities, due dates, notes, and a|1937|4|1824|DevEvil
+108|p|TimedLightDarkMode|Adds a Time Slider to the Appearance Settings|12902|19|295|DevilBro
+80|p|GoogleSearchReplace|Replaces the default Google Text Search with a custom Search Engine|35983|34|254|DevilBro
+127|p|EditRoles|Allows you to locally edit Roles|89579|46|314|DevilBro
+93|p|QuickMention|Adds a Mention Button to the Message Options Bar|354540|253|280|DevilBro
+70|p|CustomQuoter|Brings back the Quote Feature and allows you to set your own Quote Formats|15347|19|245|DevilBro
+1457|p|MoreDoubleClicks|Enables double-click actions across more areas, with modifier keys for different behaviors|3754|2|1794|Arven
+92|p|PinDMs|Allows you to pin DMs, making them appear at the top of your DMs/ServerList|262780|215|279|DevilBro
+1663|p|ShowAllMessageButtons|Always expands the message popover buttons|391|0|0|DoggyBootsy
+1532|p|LinkCleaner|Clean URLs automatically every time you send a message|2344|1|0|Arven
+827|p|CollapseEmbeds|Collapse embeds & attachments.|9774|16|1170|Zerthox
+182|p|VoiceEvents|Adds TTS Event Notifications to your selected Voice Channel. TeamSpeak feeling.|15723|16|397|Zerthox
+1425|p|DynamicChatButtons|Customize which chat buttons are visible in Discord by right clicking the chat area.|1758|1|0|Arven
+1382|p|SendAndForget|Don't follow forwarded messages after sending them. Port of [Vendicated/Vencord#3558](<htt|2419|0|0|DoggyBootsy
+970|p|PreviewMessage|Allows you to preview a message before you send it.|20433|23|1319|DaddyBoard
+1565|p|ActivityFeed|A from-the-ground-up recreation of Discord's Activity Feed tab circa late 2018-early 2019,|1731|2|1891|KingGamingYT
+30|p|Toggle Your Stuff|Let's you set shortcuts to enable/disable individual (or multiple) themes and/or plugins.|11877|21|0|square
+608|p|BetterAnimations|🌊 Discord Animations Client Mod & Framework|848231|381|1732|arg0NNY
+1583|p|BetterDoubleClickToEdit|Double click your own message to quickly edit it.|5344|1|1934|atamol
+101|p|ServerFolders|Changes Discord's Folders, Servers open in a new Container, also adds extra Features to mo|113600|126|288|DevilBro
+1628|p|Steam Workshop Embed|Embed steam workshop items|1104|0|1923|DoggyBootsy
+29|p|PermissionsViewer|Allows you to view all the permissions for users, servers, and channels!|682021|297|1832|Zerebos
+1175|p|GameTimeTracker|Track time spent in games|9386|1|1528|Yentis
+1587|p|DoubleClickToReply|Double click someone else's message to quickly start replying to it. It does NOT conflict |4361|2|1907|atamol
+592|p|ChannelsPreview|Allows you to view recent messages in channels without switching to them.|74844|70|1473|arg0NNY
+1044|p|BetterChannelList|2 in 1: Shows the most recent message for each channel and brings channel list redesign fr|23871|24|1390|arg0NNY
+671|p|PasscodeLock|Protect your Discord with a passcode.|168693|141|996|arg0NNY
+798|p|BetterGuildTooltip|Displays an online and total member count in the guild tooltip.|17267|20|1140|arg0NNY
+598|p|InMyVoice|Shows if a person in the text chat is also in a voice chat that you're in.|48326|44|912|arg0NNY
+105|p|SpotifyControls|Adds a Control Panel while listening to Spotify on a connected Account|1604677|1000|292|DevilBro
+1549|p|JumpToTop|Adds a button to the channel header allowing you to jump to first message in a channel. (O|5766|4|1881|SnappyC
+1574|p|SpotifyKeybinds|Control Spotify with custom keybinds from anywhere on your PC, even in-game.|241|0|1897|sewsho
+1130|p|MessageScanAI|Adds a button to scan messages for phishing/scams with AI|16310|7|1593|programmer2514
+1460|p|PriorityDM|Let DMs from specific people bypass Do Not Disturb.|4480|7|1797|Snues
+859|p|RemovedConnectionAlerts|Keep track which friends and servers remove you (original concept by Metalloriff)|32653|27|1383|iris!#2888
+109|p|TopRoleEverywhere|Adds the highest Role of a User as a Tag|76186|57|296|DevilBro
+162|p|StaffTag|Adds a Crown/Tag to Server Owners (or Admins/Management)|351151|243|340|DevilBro
+1556|p|PasteAndSend|Adds a "Paste and Send" button the message box's right click menu. Remake of the original |1471|1|1887|TheLazySquid
+1538|p|ShowMeYourName|Displays a person's username next to their global name/nickname on chat messages|3856|2|1869|KingGamingYT
+1461|p|TwitchEmbeds|Better embeds for Twitch links.|2095|1|1829|Snues
+1347|p|SimpleUserMenu|Simplifies the user panel menu, giving it only the essentials and features it had pre-2024|2798|3|1677|KingGamingYT
+1545|p|High-Res Profile Images|Replaces user avatars with higher resolution images.|8747|2|1877|Z'ark Ashveil
+1458|p|TranscribeVoiceNotes|Transcribes voice notes in Discord using STT (speech-to-text). Requires your own API key (|5613|5|1801|jh0ker
+579|p|AvatarSettingsButton|Moves the User Settings button to left clicking on the user avatar, with the status picker|12776|15|970|Neodymium
+593|p|TypingUsersPopouts|Opens the user's popout when clicking on a name in the typing area.|10905|16|955|Neodymium
+184|p|BetterVolume|Set user volume values manually instead of using a slider. Allows setting volumes higher t|1288586|563|393|Zerthox
+183|p|OnlineFriendCount|Adds the old online friend count back to server list. Because nostalgia.|333126|188|392|Zerthox
+1191|p|ActivityFilter|Hide or anonymize specific activities from your Discord status for ultimate privacy.|11526|5|1879|sewsho
+1531|p|SpotifyListenAlong|Unlocks the Listen Along feature for Spotify without needing Premium|8955|2|0|sewsho
+100|p|ServerDetails|Shows Server Details in the Server List Tooltip|555572|312|287|DevilBro
+86|p|FriendNotifications|Shows a Notification when a Friend or a User, you choose to observe, changes their Status|473599|291|270|DevilBro
+111|p|WriteUppercase|Changes the first Letter of each Sentence in Message Inputs to Uppercase|180164|117|298|DevilBro
+1063|p|UnicodeEmojis|Replaces discord emojis that you send with their unicode equivalent|5836|3|1405|TheLazySquid
+291|p|ShowConnections|Shows the connected Accounts of a User in the UserPopout|428366|282|512|DevilBro
+76|p|EditUsers|Allows you to locally edit Users|375604|182|251|DevilBro
+1456|p|AlwaysExpandRoles|Always expands the role list in profile popouts (optionally keeps them expanded) and can o|2414|2|0|samanticate
+1469|p|AutoAnimate|Forces hover-only animations to play automatically when an animated asset is already avail|5382|0|0|gingerthedwarf
+1523|p|foreignCopyHandler|Get the channel/category name by right clicking them.|913|1|0|metrodoporto
+1522|p|Oneko|Cat follows your cursor (Go check out vencord's code ( I just ported it to BD :) https://g|4748|5|1854|vwilk
+1331|p|FreeEmojis|Link emojis if you don't have nitro! Type them out or use the emoji picker!|90301|18|0|gazel
+850|p|LastFMRichPresence|Last.fm rich presence to show what you're listening to. Finally not just Spotify!|32353|21|1192|dimden
+1244|p|VoiceHub|Allows you to see all VCs at once to see what friends/groups are available!|12310|1|1581|Arven
+1486|p|MobileForAll|Make the mobile indicator have priority instead of the VR or desktop indicators|4375|0|1823|DoggyBootsy
+878|p|enhancecodeblocks|Enhances Discords Codeblocks & Text File Attachments|8201|10|1226|DoggyBootsy
+1436|p|DiscordEffects|Adds the ability to put effects on your discord.|10728|7|1768|Deleox
+181|p|BetterFolders|Adds new functionality to server folders. Custom Folder Icons. Close other folders on open|190105|185|396|Zerthox
+87|p|MessageUtilities|Adds several Quick Actions for Messages (Delete, Edit, Pin, etc.)|81923|78|272|DevilBro
+1303|p|StartUpPage|StartUpPage lets you choose which page Discord opens to on startup.|2745|1|1666|DevEvil
+1078|p|open in mpv|Use the context menu to open a video in mpv.|1837|1|1419|tv2000
+1075|p|BetterImageViewer|Better image viewer|60791|32|1461|.legend_master
+190|p|RoleMembers|Allows you to see the members of each role on a server. Can also see members from a mentio|134956|110|402|Zerebos
+1000|p|Embed More Images|Embed formats you usually can't. Expanded description: Embed file formats that Discord can|25104|20|1345|Knew
+1066|p|AllCallTimeCounter|Simply, add a call timer to all users in all server voice channels.|68825|27|1416|Max__
+1298|p|Summarizer|**Summarize articles and YouTube videos.** Right-click on any link and select `Summarize` |2310|2|1630|SuperTouch
+489|p|ServerConfig|Apply custom server settings when joining a new server|13349|20|768|Ekibunnel
+352|p|ClickableMentions|Allows you to open a User Popout by clicking a Mention in your Message Input|16512|36|588|DevilBro
+1279|p|RoleExplorer|View the members of roles in a popout. Remake of RoleMembers by Zerebos.|10066|9|1613|DaddyBoard
+1301|p|AutoStartRichPresence|Auto starts Rich Presence with configurable settings.|22921|12|1647|miniontoby
+74|p|EditChannels|Allows you to locally edit Channels|41124|36|249|DevilBro
+1058|p|ColorIndicator|Highlights color codes in chats|8955|7|1402|quantumsoul
+94|p|ReadAllNotificationsButton|Adds a Clear Button to the Server List and the Mentions Popout|1484580|729|281|DevilBro
+953|p|InsertTimestamps|Allows you to insert timestamp markdown with a convenient chat bar button|15754|18|1302|vee 💢
+1263|p|FullscreenToggle|A BetterDiscord plugin to easily make Discord fullscreen and customize its fullscreen beha|5700|4|1594|programmer2514
+1126|p|GameZen|Automatically activates Do Not Disturb mode when a game is launched.|2130|2|0|Theo EwzZer
+102|p|ServerHider|Allows you to hide certain Servers in your Server List|67584|43|289|DevilBro
+99|p|ServerCounter|Adds a Server Counter to the Server List|276361|195|286|DevilBro
+97|p|RevealAllSpoilers|Allows you to reveal all Spoilers within a Message/Status by holding the Ctrl Key and clic|56406|47|603|DevilBro
+66|p|ChatFilter|Allows you to censor Words or block complete Messages/Statuses|102882|47|241|DevilBro
+106|p|OpenSteamLinksInApp|Opens Steam Links in Steam instead of your Browser|49158|63|293|DevilBro
+75|p|EditServers|Allows you to locally edit Servers|68989|50|250|DevilBro
+82|p|HideMutedCategories|Hides muted Categories, if muted Channels are hidden|40430|26|256|DevilBro
+110|p|UserNotes|Allows you to write User Notes locally|13277|33|299|DevilBro
+65|p|ChatAliases|Allows you to configure your own Aliases/Commands|12628|31|240|DevilBro
+1290|p|AutoDNDOnGame|Automatically set your status to Do Not Disturb when you launch a game|2571|1|1622|xenoncolt
+843|p|Snowfall|Let It Snow...|14405|5|0|square
+1385|p|Vriska'sTypingQuirk|Vriska's typing quirk. With 8 soundalikes! Now with URL protection.|1486|3|1718|poff_null
+353|p|Hide Channels|Hide channel list from view. This also works for DM list.|320064|198|589|Farcrada
+577|p|AutoIdleOnAFK|Automatically updates your discord status to 'idle' when you haven't opened your discord c|88684|66|886|RoguedBear
+193|p|BetterFormattingRedux|Lets you format your messages with buttons and adds more formatting options.|251208|251|405|Zerebos
+599|p|RoleMentionIcons|Displays icons next to role mentions.|28091|22|993|Neodymium
+1312|p|FactOfTheDay|Gives you a (useless) random fact, or qoute of the day each time you login to discord.|4073|1|1642|Nyx#8614
+1210|p|Extended Typing Sounds|Play different click sounds when you press a key. Supports multiple keyboard sounds|12791|5|1567|Slluxx
+1343|p|UserTags|Allows you to add custom tags to users and search by them.|3072|2|1675|Nyx#8614
+382|p|ClickToChat|Click to open direct message|13046|21|664|hobbica
+802|p|AutoScroll|Autoscroll with the mouse wheel button on GNU/Linux and macOS!|11642|17|1144|programmerpony
+971|p|NotificationWhitelist|Allows servers and channels to be added to a notification whitelist|4869|3|1320|DeathByPrograms
+188|p|HideDisabledEmojis|Hides disabled emojis from the emoji picker. Useful for non-nitro users.|805605|412|400|Zerebos
+186|p|DoNotTrack|Stops Discord from tracking everything you do like Sentry and Analytics.|427842|198|1933|Zerebos
+28|p|BlurNSFW|Blurs all pictures and videos on a per-channel basis.|148496|118|184|Zerebos
+189|p|HideIconBadge|Hides the badge that appears on the taskbar icon.|17263|13|401|Zerebos
+356|p|Hide Chat Icons|Hides the chat icons behind a button (also has a hover option)|63478|63|592|Farcrada
+1048|p|LaTeX Renderer|Renders LaTeX equations using MathJax|5378|2|1391|quantumsoul
+1005|p|AutoSilentMessage|Make every message you send a silent message.|6567|5|1351|uwucutesingle
+938|p|NoReplyPing|Automatically sets replies to not ping the target.|11765|19|1286|Qb
+312|p|Right Click to Join|Right click a user to join a voice channel they are in.|39135|31|539|Farcrada
