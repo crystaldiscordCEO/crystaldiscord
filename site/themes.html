@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Barlow","B
 a{color:inherit}
 h1,h2,h3{font-family:var(--mono);letter-spacing:-.03em;margin:0}
 .wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px)}
-nav{position:sticky;top:0;z-index:10;background:#0c0d10cc;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav{transition:transform .3s ease;position:sticky;top:0;z-index:10;background:#0c0d10cc;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 nav .wrap{max-width:1280px;display:flex;align-items:center;gap:22px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font:800 17px var(--mono);text-decoration:none}
 .logo svg{width:24px;height:28px}
@@ -76,6 +76,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 footer a{color:var(--mute);text-decoration:none;font-family:var(--mono)}footer a:hover{color:#fff}
 .rv{opacity:0;filter:blur(8px);transform:translateY(14px);transition:opacity .6s,filter .6s,transform .6s}.rv.in{opacity:1;filter:none;transform:none}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;filter:none;transform:none}.item{transition:none}}
+nav.hide{transform:translateY(-100%)}
 </style>
 </head>
 <body>
@@ -206,6 +207,7 @@ footer a{color:var(--mute);text-decoration:none;font-family:var(--mono)}footer a
     if (!e.target.closest('[data-dl]')) return;
     fetch('https://htqfxeaxrkkqlcfxfgoa.supabase.co/rest/v1/rpc/hit_counter', { method: 'POST', keepalive: true, headers: { apikey: 'sb_publishable_WMVe99ulEe9f5tBDkALgbw_d9DWU-mr', 'content-type': 'application/json' }, body: '{"k":"downloads"}' }).catch(() => {});
   });
+  const nav = document.querySelector('nav'); const onSc = () => nav.classList.toggle('hide', window.scrollY > 80); window.addEventListener('scroll', onSc, { passive: true }); onSc();
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } })) : null;
   document.querySelectorAll('.rv').forEach((e) => io ? io.observe(e) : e.classList.add('in'));
 }
