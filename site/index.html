@@ -8,19 +8,19 @@
 <link rel="apple-touch-icon" href="/crystal-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a mod's home page, confident and shiny but tidy
    IDEA a jeweller's display case: one cut violet crystal on velvet, the mod's menu as its label card
    PICTURE large faceted violet crystal cluster with light edges, beside a live-looking mock of the mod menu
    COLOUR velvet black-plum ground, violet #9b7bf0 dominant accent, pale lavender ink; light theme = lavender paper with violet
-   TYPE Barlow 800 for titles + Barlow 400/500 text (the mod's own font)
+   TYPE Manrope 800 for titles + Manrope 400/500 text
    LAYOUT laptop: title and buttons left, crystal + menu card right; phone: title, picture, buttons */
 :root{color-scheme:light dark;--bg:light-dark(#f8f5ff,#0b0812);--bg2:light-dark(#f1ecff,#120d1c);--card:light-dark(#ffffff,#17122a);--ink:light-dark(#1a1428,#f1ecfa);--mute:light-dark(#574a72,#a9a0c2);--line:light-dark(#ddd3f5,#271f3a);--ruby:#9b7bf0;--ruby2:light-dark(#6f52c8,#b49cff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Barlow","Bahnschrift","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Manrope","Segoe UI",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
 a{color:inherit}
 .band{padding:clamp(36px,5vw,80px) max(5vw,16px)}
@@ -83,7 +83,7 @@ nav .links a:hover{color:var(--ink)}
 @media(max-width:600px){.acct{margin-left:auto}}
 </style>
 <style>
-.lang{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;font:700 13px/1 "Barlow",system-ui,sans-serif;background:var(--card);flex:0 0 auto}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;font:700 13px/1 "Manrope",system-ui,sans-serif;background:var(--card);flex:0 0 auto}
 .lang button{border:0;background:none;color:var(--mute);font:inherit;padding:9px 12px;cursor:pointer;letter-spacing:.04em}
 .lang button:hover{color:var(--ink)}
 .lang button.on{background:var(--ruby);color:#fff}
@@ -303,7 +303,7 @@ nav .links a:hover{color:var(--ink)}
 .perk h3{font-size:20px;margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .perk p{margin:0;color:var(--mute);font-size:15.5px}
 .soon{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--bg2);color:var(--ruby2);border:1px solid var(--line)}
-.vbadge{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:linear-gradient(#130b20,#130b20) padding-box,conic-gradient(from 200deg,#9b7bf0,#c4b2ff,#efe9ff,#c4b2ff,#9b7bf0) border-box;box-shadow:0 0 10px #9b7bf080;color:#fff;font:800 11px/1 "Barlow",system-ui,sans-serif;letter-spacing:.3px;text-shadow:0 0 4px #c4b2ff}
+.vbadge{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:linear-gradient(#130b20,#130b20) padding-box,conic-gradient(from 200deg,#9b7bf0,#c4b2ff,#efe9ff,#c4b2ff,#9b7bf0) border-box;box-shadow:0 0 10px #9b7bf080;color:#fff;font:800 11px/1 "Manrope",system-ui,sans-serif;letter-spacing:.3px;text-shadow:0 0 4px #c4b2ff}
 .buy{position:sticky;top:92px;background:linear-gradient(160deg,#4a3392,#9b7bf0 70%,#b9a3ff);color:#fff;border-radius:20px;padding:26px;box-shadow:0 30px 60px -30px #9b7bf0}
 .buy .price{font-size:58px;font-weight:800;line-height:1;letter-spacing:-.03em}
 .buy .term{color:#f0ebff;font-weight:600;margin:6px 0 18px}
@@ -316,7 +316,7 @@ nav .links a:hover{color:var(--ink)}
 .buy .fine{font-size:13px;color:#f0ebff;margin:12px 0 0}
 .idrow{display:flex;gap:8px;align-items:center;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#0003;font-size:14px}
 .idrow code{background:#0004;color:#fff}
-.idrow button{margin-left:auto;border:1px solid #ffffff80;background:none;color:#fff;border-radius:8px;padding:4px 10px;font:600 13px "Barlow",system-ui;cursor:pointer}
+.idrow button{margin-left:auto;border:1px solid #ffffff80;background:none;color:#fff;border-radius:8px;padding:4px 10px;font:600 13px "Manrope",system-ui;cursor:pointer}
 @media(max-width:900px){#vip .wrap{grid-template-columns:1fr}.buy{position:static}}
 </style>
 <section class="band" id="vip" aria-labelledby="vipTitle">
@@ -726,7 +726,7 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
 
 <style>
 /* ===== Оформление v2 (в духе современных сайтов клиентов Discord): тёмный фон, моноширинные заголовки, карточки с тонкой рамкой, проявление при прокрутке ===== */
-:root,:root[data-theme]{color-scheme:dark;--bg:#0d0b12;--bg2:#110f18;--card:#14121b;--ink:#eceef3;--mute:#9a9caa;--line:#ffffff14;--ruby:#9b7bf0;--ruby2:#b49cff;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root,:root[data-theme]{color-scheme:dark;--bg:#0d0b12;--bg2:#110f18;--card:#14121b;--ink:#eceef3;--mute:#9a9caa;--line:#ffffff14;--ruby:#9b7bf0;--ruby2:#b49cff;--mono:"Manrope","Segoe UI",system-ui,sans-serif}
 body{background:var(--bg)}
 h1,h2,h3,nav,.btn,.lang,summary,.dlc,.navdl{font-family:var(--mono)}
 h1,h2,h3{letter-spacing:-.03em}
