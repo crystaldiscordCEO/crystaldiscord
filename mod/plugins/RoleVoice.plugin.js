@@ -2,7 +2,7 @@
  * @name RoleVoice
  * @author CrystalDiscord
  * @description Кнопка справа в строке сообщения: показывает, кто с ролью «girl», «девочка» и похожими сейчас сидит в голосовых каналах твоих серверов, где именно, и даёт зайти в этот канал. Слова для поиска роли меняются в настройках.
- * @version 1.2.1
+ * @version 1.3.0
  */
 
 const W = BdApi.Webpack;
@@ -75,6 +75,7 @@ module.exports = class RoleVoice {
         const m = this.stores();
         const me = m.UserStore?.getCurrentUser()?.id;
         const out = [];
+        const missing = {};
         let all = {};
         try { all = m.VoiceStateStore.getAllVoiceStates() || {}; } catch { }
         for (const gid of Object.keys(all)) {
@@ -83,7 +84,8 @@ module.exports = class RoleVoice {
             for (const [uid, vs] of Object.entries(all[gid] || {})) {
                 if (!vs?.channelId || uid === me) continue;
                 const mem = m.GuildMemberStore?.getMember(gid, uid);
-                if (!mem?.roles?.length) continue;
+                if (!mem) { (missing[gid] = missing[gid] || []).push(uid); continue; }
+                if (!mem.roles?.length) continue;
                 const role = mem.roles.map((rid) => this.matchRole(gid, rid)).find(Boolean);
                 if (!role) continue;
                 const user = m.UserStore?.getUser(uid);
@@ -98,9 +100,39 @@ module.exports = class RoleVoice {
                 });
             }
         }
+        for (const gid of Object.keys(missing)) this.requestMembers(gid, missing[gid]);
         return out.sort((a, b) => a.guild.localeCompare(b.guild) || a.channel.localeCompare(b.channel) || a.name.localeCompare(b.name));
     }
 
+    // Можно ли зайти: есть ли право подключаться и есть ли место (право «перемещать участников» пускает и в полный)
+    canJoin(channelId) {
+        const m = this.stores();
+        if (!m.PermissionStore) m.PermissionStore = W.getStore("PermissionStore");
+        const ch = m.ChannelStore?.getChannel(channelId);
+        if (!ch) return { ok: false, reason: this.t("Канал недоступен", "Channel unavailable") };
+        if (!ch.guild_id) return { ok: true };
+        const can = (bit) => { try { return !!m.PermissionStore?.can(1n << BigInt(bit), ch); } catch { try { return !!m.PermissionStore?.can(2 ** bit, ch); } catch { return true; } } };
+        if (!can(20)) return { ok: false, reason: this.t("Закрытый канал", "Private channel") };
+        const limit = ch.userLimit || ch.user_limit || 0;
+        if (limit > 0 && !can(24)) {
+            let n = 0; try { n = Object.keys(m.VoiceStateStore.getVoiceStatesForChannel(channelId) || {}).length; } catch { }
+            if (n >= limit) return { ok: false, reason: this.t("Нет мест", "Channel is full") + " · " + n + "/" + limit };
+        }
+        return { ok: true };
+    }
+    // Большие серверы присылают участников не сразу — просим Discord прислать тех, кого не хватает
+    requestMembers(gid, ids) {
+        if (!ids.length) return;
+        this.asked = this.asked || new Set();
+        const need = ids.filter((id) => !this.asked.has(gid + ":" + id));
+        if (!need.length) return;
+        need.forEach((id) => this.asked.add(gid + ":" + id));
+        const m = this.stores();
+        for (let i = 0; i < need.length; i += 100) {
+            const part = need.slice(i, i + 100);
+            try { m.disp?.dispatch({ type: "GUILD_MEMBERS_REQUEST", guildIds: [gid], userIds: part, presences: false }); } catch { }
+        }
+    }
     // Найти все функции «зайти в голосовой канал» (по имени их может быть несколько, и не все настоящие)
     findActs() {
         const ok = (m) => m && typeof m === "object" && typeof m.selectVoiceChannel === "function";
@@ -179,13 +211,14 @@ module.exports = class RoleVoice {
 .rv-pop .rv-s input::placeholder{color:#7d7a8c}
 .rv-pop .rv-s input:focus{border-color:#9b7bf0;box-shadow:0 0 0 3px #9b7bf033}
 .rv-pop .rv-s input::-webkit-search-cancel-button{filter:invert(.7)}
+.rv-pop .rv-why{color:#ff9b9b;font-size:11px;font-weight:600;margin-top:2px}
 .rv-pop .rv-empty{padding:30px 20px;text-align:center;color:var(--text-muted,#949ba4)}
 .rv-pop .rv-empty svg{display:block;width:34px;height:34px;margin:0 auto 10px;color:#9b7bf088}`;
         document.head.append(style);
 
         const m = this.stores();
         this.onVoice = () => { clearTimeout(this.vt); this.vt = setTimeout(() => { this.updateCount(); if (this.panel) this.renderList(); }, 200); };
-        if (m.disp) m.disp.subscribe("VOICE_STATE_UPDATES", this.onVoice);
+        if (m.disp) { m.disp.subscribe("VOICE_STATE_UPDATES", this.onVoice); m.disp.subscribe("GUILD_MEMBERS_CHUNK", this.onVoice); }
 
         let tm = 0;
         this.observer = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => this.place(), 150); });
@@ -199,7 +232,7 @@ module.exports = class RoleVoice {
 
     stop() {
         try { this.observer?.disconnect(); } catch { }
-        try { if (this.onVoice) this.stores().disp?.unsubscribe("VOICE_STATE_UPDATES", this.onVoice); } catch { }
+        try { if (this.onVoice) { this.stores().disp?.unsubscribe("VOICE_STATE_UPDATES", this.onVoice); this.stores().disp?.unsubscribe("GUILD_MEMBERS_CHUNK", this.onVoice); } } catch { }
         document.removeEventListener("mousedown", this.onDoc, true);
         document.removeEventListener("keydown", this.onKey, true);
         this.close();
@@ -327,8 +360,10 @@ module.exports = class RoleVoice {
             t.append(b, sp);
             const go = document.createElement("button"); go.type = "button"; go.className = "rv-go";
             const here = it.channelId === my;
+            const cj = here ? { ok: true } : this.canJoin(it.channelId);
             go.textContent = here ? this.t("Ты здесь", "You're here") : this.t("Зайти", "Join");
-            go.disabled = here;
+            go.disabled = here || !cj.ok;
+            if (!cj.ok) { go.title = cj.reason; go.setAttribute("aria-label", this.t("Зайти — ", "Join — ") + cj.reason); const why = document.createElement("div"); why.className = "rv-why"; why.textContent = "🔒 " + cj.reason; t.append(why); }
             go.onclick = () => { this.doJoin(it.channelId); setTimeout(() => this.renderList(), 700); };
             row.append(av, t, go);
             list.append(row);

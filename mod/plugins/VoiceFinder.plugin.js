@@ -2,7 +2,7 @@
  * @name VoiceFinder
  * @author CrystalDiscord
  * @description Показывает в профиле человека, в каком голосовом канале и на каком сервере он сидит (даже если он не в друзьях), и умеет следовать за ним: куда бы он ни перешёл, тебя перенесёт следом. Работает на серверах, где вы оба есть.
- * @version 1.0.2
+ * @version 1.1.0
  */
 
 const W = BdApi.Webpack;
@@ -77,12 +77,41 @@ module.exports = class VoiceFinder {
         this.target = uid || null;
         if (uid) {
             const w = this.where(uid);
-            if (w) this.join(w.channelId);
+            if (w) { const cj = this.canJoin(w.channelId); if (cj.ok) this.join(w.channelId); else this.api.UI.showToast(this.t("Сейчас зайти нельзя: ", "Can't join now: ") + cj.reason, { type: "error" }); }
             if (this.s.toast) this.api.UI.showToast(this.t("Следую за ", "Following ") + this.userName(uid), { type: "success" });
         } else if (this.s.toast) this.api.UI.showToast(this.t("Больше не следую", "Stopped following"));
         this.refreshAll();
     }
 
+    // Можно ли зайти: есть ли право подключаться и есть ли место (право «перемещать участников» пускает и в полный)
+    canJoin(channelId) {
+        const m = this.stores();
+        if (!m.PermissionStore) m.PermissionStore = W.getStore("PermissionStore");
+        const ch = m.ChannelStore?.getChannel(channelId);
+        if (!ch) return { ok: false, reason: this.t("Канал недоступен", "Channel unavailable") };
+        if (!ch.guild_id) return { ok: true };
+        const can = (bit) => { try { return !!m.PermissionStore?.can(1n << BigInt(bit), ch); } catch { try { return !!m.PermissionStore?.can(2 ** bit, ch); } catch { return true; } } };
+        if (!can(20)) return { ok: false, reason: this.t("Закрытый канал", "Private channel") };
+        const limit = ch.userLimit || ch.user_limit || 0;
+        if (limit > 0 && !can(24)) {
+            let n = 0; try { n = Object.keys(m.VoiceStateStore.getVoiceStatesForChannel(channelId) || {}).length; } catch { }
+            if (n >= limit) return { ok: false, reason: this.t("Нет мест", "Channel is full") + " · " + n + "/" + limit };
+        }
+        return { ok: true };
+    }
+    // Большие серверы присылают участников не сразу — просим Discord прислать тех, кого не хватает
+    requestMembers(gid, ids) {
+        if (!ids.length) return;
+        this.asked = this.asked || new Set();
+        const need = ids.filter((id) => !this.asked.has(gid + ":" + id));
+        if (!need.length) return;
+        need.forEach((id) => this.asked.add(gid + ":" + id));
+        const m = this.stores();
+        for (let i = 0; i < need.length; i += 100) {
+            const part = need.slice(i, i + 100);
+            try { m.disp?.dispatch({ type: "GUILD_MEMBERS_REQUEST", guildIds: [gid], userIds: part, presences: false }); } catch { }
+        }
+    }
     // Найти все функции «зайти в голосовой канал» (по имени их может быть несколько, и не все настоящие)
     findActs() {
         const ok = (m) => m && typeof m === "object" && typeof m.selectVoiceChannel === "function";
@@ -128,6 +157,8 @@ module.exports = class VoiceFinder {
                 if (this.target) {
                     for (const v of list) {
                         if (v && String(v.userId) === this.target && v.channelId && v.channelId !== this.myChannel()) {
+                            const cj = this.canJoin(v.channelId);
+                            if (!cj.ok) { this.api.UI.showToast(this.userName(this.target) + this.t(" перешёл, но зайти нельзя: ", " moved, but you can't join: ") + cj.reason, { type: "error" }); continue; }
                             setTimeout(() => this.join(v.channelId), 300);
                             if (this.s.toast) this.api.UI.showToast(this.t("Переношу за ", "Moving after ") + this.userName(this.target));
                         }
@@ -144,7 +175,7 @@ module.exports = class VoiceFinder {
 .cdvf .t{flex:1;min-width:0}.cdvf .t b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cdvf .t span{display:block;opacity:.75;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cdvf .ic{flex:none;width:18px;height:18px;color:#b49cff}
 .cdvf button{flex:none;border:0;border-radius:8px;padding:6px 9px;font:600 12px var(--font-primary,'gg sans',sans-serif);cursor:pointer;background:#ffffff14;color:#fff}
-.cdvf button:hover,.cdvf button.on{background:#9b7bf0}.cdvf button:focus-visible{outline:2px solid #b49cff;outline-offset:2px}
+.cdvf button:hover,.cdvf button.on{background:#9b7bf0}.cdvf button[disabled]{opacity:.45;cursor:not-allowed;background:#ffffff14}.cdvf button:focus-visible{outline:2px solid #b49cff;outline-offset:2px}
 .cdvf.off{background:#ffffff08;border-color:#ffffff12}`;
         document.head.append(style);
 
@@ -212,7 +243,9 @@ module.exports = class VoiceFinder {
         box.append(t);
         if (uid === this.meId()) return;
         if (w && w.channelId !== this.myChannel()) {
+            const cj = this.canJoin(w.channelId);
             const go = document.createElement("button"); go.type = "button"; go.textContent = this.t("Зайти", "Join");
+            if (!cj.ok) { go.disabled = true; go.title = cj.reason; sp.textContent += " · " + cj.reason; }
             go.onclick = (e) => { e.stopPropagation(); this.join(w.channelId); };
             box.append(go);
         }
