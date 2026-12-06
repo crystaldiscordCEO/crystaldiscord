@@ -2,7 +2,7 @@
  * @name RoleVoice
  * @author CrystalDiscord
  * @description Кнопка справа в строке сообщения: показывает, кто с ролью «girl», «девочка» и похожими сейчас сидит в голосовых каналах твоих серверов, где именно, и даёт зайти в этот канал. Слова для поиска роли меняются в настройках.
- * @version 1.4.0
+ * @version 1.4.1
  */
 
 const W = BdApi.Webpack;
@@ -133,7 +133,7 @@ module.exports = class RoleVoice {
         const ch = m.ChannelStore?.getChannel(channelId);
         if (!ch) return { ok: false, reason: this.t("Канал недоступен", "Channel unavailable") };
         if (!ch.guild_id) return { ok: true };
-        const can = (bit) => { try { return !!m.PermissionStore?.can(1n << BigInt(bit), ch); } catch { try { return !!m.PermissionStore?.can(2 ** bit, ch); } catch { return true; } } };
+        const can = (bit) => { if (!m.PermissionStore?.can) return true; try { return !!m.PermissionStore.can(1n << BigInt(bit), ch); } catch { try { return !!m.PermissionStore.can(2 ** bit, ch); } catch { return true; } } };
         if (!can(20)) return { ok: false, reason: this.t("Закрытый канал", "Private channel") };
         const limit = ch.userLimit || ch.user_limit || 0;
         if (limit > 0 && !can(24)) {

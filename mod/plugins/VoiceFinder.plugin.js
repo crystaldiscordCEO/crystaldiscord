@@ -2,7 +2,7 @@
  * @name VoiceFinder
  * @author CrystalDiscord
  * @description Показывает в профиле человека, в каком голосовом канале и на каком сервере он сидит (даже если он не в друзьях), и умеет следовать за ним: куда бы он ни перешёл, тебя перенесёт следом. Работает на серверах, где вы оба есть.
- * @version 1.1.0
+ * @version 1.2.0
  */
 
 const W = BdApi.Webpack;
@@ -24,14 +24,19 @@ module.exports = class VoiceFinder {
     stores() {
         if (this.m && this.m.VoiceStateStore) return this.m;
         const st = (n) => W.getStore(n);
+        const UserStore = st("UserStore");
         this.m = {
             VoiceStateStore: st("VoiceStateStore"),
             ChannelStore: st("ChannelStore"),
             GuildStore: st("GuildStore"),
-            UserStore: st("UserStore"),
+            GuildMemberStore: st("GuildMemberStore"),
+            UserStore,
             SelectedChannelStore: st("SelectedChannelStore"),
-            act: null,
-            disp: W.getByKeys("dispatch", "subscribe", "unsubscribe") || W.getByKeys("dispatch", "subscribe", "unsubscribe", { searchExports: true })
+            PermissionStore: st("PermissionStore"),
+            // настоящее действие Discord — модуль, где есть и selectVoiceChannel, и selectChannel
+            act: W.getByKeys("selectVoiceChannel", "selectChannel") || W.getModule((x) => x && typeof x.selectVoiceChannel === "function" && typeof x.selectChannel === "function", { searchExports: true }) || null,
+            disp: W.getModule((x) => x && typeof x.dispatch === "function" && typeof x.subscribe === "function" && typeof x.unsubscribe === "function", { searchExports: true })
+                || W.getByKeys("dispatch", "subscribe", "unsubscribe") || UserStore?._dispatcher
         };
         return this.m;
     }
@@ -44,9 +49,9 @@ module.exports = class VoiceFinder {
     where(uid) {
         const m = this.stores();
         if (!m.VoiceStateStore) return null;
-        let vs = null;
-        try { vs = m.VoiceStateStore.getVoiceStateForUser(uid); } catch { }
-        if (!vs || !vs.channelId) return null;
+        const hit = this.scan(uid);
+        if (!hit) return null;
+        const vs = hit;
         const ch = m.ChannelStore?.getChannel(vs.channelId);
         const g = ch?.guild_id ? m.GuildStore?.getGuild(ch.guild_id) : null;
         return {
@@ -74,13 +79,106 @@ module.exports = class VoiceFinder {
     }
 
     follow(uid) {
+        const prev = this.target;
         this.target = uid || null;
+        this.api.Data.save("followed", this.target || "");
+        this.lastSeen = uid ? (this.where(uid)?.channelId ?? null) : null;
+        // подписки на серверы, нужные только прошлой цели, снимаем
+        const keep = new Set(this.mutualGuilds());
+        this.setSubscription([...this.subscribed].filter((g) => !keep.has(g)), false);
         if (uid) {
+            this.subscribeMutual();
             const w = this.where(uid);
             if (w) { const cj = this.canJoin(w.channelId); if (cj.ok) this.join(w.channelId); else this.api.UI.showToast(this.t("Сейчас зайти нельзя: ", "Can't join now: ") + cj.reason, { type: "error" }); }
             if (this.s.toast) this.api.UI.showToast(this.t("Следую за ", "Following ") + this.userName(uid), { type: "success" });
-        } else if (this.s.toast) this.api.UI.showToast(this.t("Больше не следую", "Stopped following"));
+        } else if (prev && this.s.toast) this.api.UI.showToast(this.t("Больше не следую", "Stopped following"));
+        this.renderBar();
         this.refreshAll();
+    }
+
+    // Где человек: сначала по всем серверам (так видно и большие серверы), потом общий способ
+    scan(uid) {
+        const m = this.stores();
+        try {
+            const all = m.VoiceStateStore.getAllVoiceStates?.();
+            if (all) for (const g of Object.keys(all)) { const st = all[g]?.[uid]; if (st?.channelId) return { channelId: st.channelId, guildId: g === "@me" ? null : g }; }
+        } catch { }
+        try { const st = m.VoiceStateStore.getVoiceStateForUser?.(uid); if (st?.channelId) return { channelId: st.channelId, guildId: st.guildId ?? null }; } catch { }
+        return null;
+    }
+    async waitScan(uid, ms) {
+        for (let t = 0; t < ms; t += 50) { const hit = this.scan(uid); if (hit) return hit; await new Promise((r) => setTimeout(r, 50)); }
+        return this.scan(uid);
+    }
+    // Большие серверы не присылают переходы в войсе, пока на них не «подписаться»
+    setSubscription(guilds, on) {
+        const m = this.stores();
+        if (!guilds.length || !m.disp) return;
+        const subscriptions = {};
+        for (const g of guilds) subscriptions[g] = { typing: on, activities: on, threads: on };
+        try { m.disp.dispatch({ type: "GUILD_SUBSCRIPTIONS_FLUSH", subscriptions }); } catch { }
+        for (const g of guilds) on ? this.subscribed.add(g) : this.subscribed.delete(g);
+    }
+    mutualGuilds() {
+        const m = this.stores();
+        if (!this.target) return [];
+        try { return Object.keys(m.GuildStore.getGuilds()).filter((g) => m.GuildMemberStore?.isMember?.(g, this.target) ?? !!m.GuildMemberStore?.getMember(g, this.target)); } catch { return []; }
+    }
+    subscribeMutual() {
+        if (!this.target) return;
+        this.setSubscription(this.mutualGuilds().filter((g) => !this.subscribed.has(g)), true);
+    }
+    // Человек вышел из войса или пропал — ищем его на общих серверах, потом ненадолго на всех
+    async hunt(uid) {
+        if (this.hunting) return;
+        this.hunting = true;
+        try {
+            let hit = this.scan(uid);
+            if (!hit) { this.subscribeMutual(); hit = await this.waitScan(uid, 600); }
+            let extra = [];
+            if (!hit) {
+                const m = this.stores();
+                extra = Object.keys(m.GuildStore.getGuilds()).filter((g) => !this.subscribed.has(g));
+                this.setSubscription(extra, true);
+                hit = await this.waitScan(uid, 2500);
+            }
+            if (hit && this.target === uid) this.tryFollow(hit.channelId);
+            const mutual = this.mutualGuilds();
+            this.setSubscription(extra.filter((g) => g !== hit?.guildId && !mutual.includes(g)), false);
+        } finally { this.hunting = false; }
+    }
+    tryFollow(channelId) {
+        if (!channelId || channelId === this.myChannel()) return;
+        const cj = this.canJoin(channelId);
+        if (!cj.ok) { this.api.UI.showToast(this.userName(this.target) + this.t(" перешёл, но зайти нельзя: ", " moved, but you can't join: ") + cj.reason, { type: "error" }); return; }
+        if (this.s.toast) this.api.UI.showToast(this.t("Переношу за ", "Moving after ") + this.userName(this.target));
+        this.join(channelId);
+    }
+
+    // Плашка «Слежка» над панелью аккаунта внизу слева
+    renderBar() {
+        const uid = this.target;
+        let bar = document.getElementById("vf-follow-bar");
+        if (!uid) { bar?.remove(); return; }
+        const panels = document.querySelector('section[class*="panels"], div[class*="panels_"]');
+        if (!panels) return;
+        const m = this.stores();
+        const user = m.UserStore?.getUser(uid);
+        if (!bar) {
+            bar = document.createElement("div"); bar.id = "vf-follow-bar";
+            bar.innerHTML = '<img class="vf-ava" alt=""><div class="vf-text"><span class="vf-label"></span><span class="vf-name"></span></div><button class="vf-stop" type="button"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.4 4L12 10.4 5.6 4 4 5.6l6.4 6.4L4 18.4 5.6 20l6.4-6.4 6.4 6.4 1.6-1.6-6.4-6.4L20 5.6z"/></svg></button>';
+            bar.querySelector(".vf-stop").addEventListener("click", (e) => { e.stopPropagation(); this.follow(null); });
+            const ava = bar.querySelector(".vf-ava");
+            ava.addEventListener("click", () => { if (this.target) this.hunt(this.target); });
+        }
+        bar.querySelector(".vf-label").textContent = this.t("Слежка", "Following");
+        const stop = bar.querySelector(".vf-stop"); stop.title = this.t("Перестать следить", "Stop following"); stop.setAttribute("aria-label", stop.title);
+        bar.querySelector(".vf-ava").title = this.t("Найти и зайти сейчас", "Find and join now");
+        const name = user?.globalName || user?.username || uid;
+        const nameEl = bar.querySelector(".vf-name"); if (nameEl.textContent !== name) nameEl.textContent = name;
+        let src = ""; try { src = user?.getAvatarURL?.(undefined, 40, false) || ""; } catch { }
+        const img = bar.querySelector(".vf-ava"); if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+        if (bar.parentElement !== panels || panels.firstElementChild !== bar) panels.insertBefore(bar, panels.firstChild);
     }
 
     // Можно ли зайти: есть ли право подключаться и есть ли место (право «перемещать участников» пускает и в полный)
@@ -90,7 +188,7 @@ module.exports = class VoiceFinder {
         const ch = m.ChannelStore?.getChannel(channelId);
         if (!ch) return { ok: false, reason: this.t("Канал недоступен", "Channel unavailable") };
         if (!ch.guild_id) return { ok: true };
-        const can = (bit) => { try { return !!m.PermissionStore?.can(1n << BigInt(bit), ch); } catch { try { return !!m.PermissionStore?.can(2 ** bit, ch); } catch { return true; } } };
+        const can = (bit) => { if (!m.PermissionStore?.can) return true; try { return !!m.PermissionStore.can(1n << BigInt(bit), ch); } catch { try { return !!m.PermissionStore.can(2 ** bit, ch); } catch { return true; } } };
         if (!can(20)) return { ok: false, reason: this.t("Закрытый канал", "Private channel") };
         const limit = ch.userLimit || ch.user_limit || 0;
         if (limit > 0 && !can(24)) {
@@ -129,6 +227,7 @@ module.exports = class VoiceFinder {
         const ch = m.ChannelStore?.getChannel(channelId);
         const cur = () => { try { return m.SelectedChannelStore?.getVoiceChannelId() ?? null; } catch { return null; } };
         const ways = [];
+        if (m.act) ways.push(["selectVoiceChannel", () => m.act.selectVoiceChannel(channelId)]);
         if (m.disp) ways.push(["dispatch", () => m.disp.dispatch({ type: "VOICE_CHANNEL_SELECT", guildId: ch?.guild_id ?? null, channelId, currentVoiceChannelId: cur(), video: false, stream: false })]);
         for (const [i, a] of this.findActs().entries()) {
             ways.push(["action" + i, () => a.selectVoiceChannel(channelId)]);
@@ -149,25 +248,40 @@ module.exports = class VoiceFinder {
 
     start() {
         this.load();
+        this.subscribed = new Set();
+        this.timers = [];
         const m = this.stores();
         if (!m.VoiceStateStore) throw new Error(this.t("не найдено хранилище голосовых каналов Discord", "Discord voice state store not found"));
+        if (!m.disp) throw new Error(this.t("не найден диспетчер событий Discord", "Discord dispatcher not found"));
+        this.target = String(this.api.Data.load("followed") || "") || null;
+        this.lastSeen = this.target ? (this.scan(this.target)?.channelId ?? null) : null;
+
+        // переходы в войсе
         this.onVoice = (e) => {
             try {
                 const list = e?.voiceStates || [];
-                if (this.target) {
-                    for (const v of list) {
-                        if (v && String(v.userId) === this.target && v.channelId && v.channelId !== this.myChannel()) {
-                            const cj = this.canJoin(v.channelId);
-                            if (!cj.ok) { this.api.UI.showToast(this.userName(this.target) + this.t(" перешёл, но зайти нельзя: ", " moved, but you can't join: ") + cj.reason, { type: "error" }); continue; }
-                            setTimeout(() => this.join(v.channelId), 300);
-                            if (this.s.toast) this.api.UI.showToast(this.t("Переношу за ", "Moving after ") + this.userName(this.target));
-                        }
-                    }
+                const me = this.meId();
+                if (this.target) for (const v of list) {
+                    if (!v || String(v.userId) !== this.target || v.userId === me) continue;
+                    if (!v.channelId) { this.hunt(this.target); continue; } // вышел или ушёл на сервер, откуда событий нет
+                    this.lastSeen = v.channelId;
+                    if (v.channelId !== this.myChannel()) setTimeout(() => this.tryFollow(v.channelId), 250);
                 }
-                if (list.length) setTimeout(() => this.refreshAll(), 50);
+                if (list.length) { clearTimeout(this.rt); this.rt = setTimeout(() => this.refreshAll(), 80); }
             } catch { }
         };
-        if (m.disp) m.disp.subscribe("VOICE_STATE_UPDATES", this.onVoice);
+        // запасная проверка: изменилось хранилище голосовых каналов
+        this.onStore = () => {
+            if (!this.target) return;
+            const cur = this.scan(this.target)?.channelId ?? null;
+            if (cur === this.lastSeen) return;
+            this.lastSeen = cur;
+            if (cur && cur !== this.myChannel()) this.tryFollow(cur);
+        };
+        this.onReconnect = () => { this.subscribed.clear(); this.timers.push(setTimeout(() => this.subscribeMutual(), 1500)); };
+        m.disp.subscribe("VOICE_STATE_UPDATES", this.onVoice);
+        m.disp.subscribe("CONNECTION_OPEN", this.onReconnect);
+        try { m.VoiceStateStore.addChangeListener(this.onStore); } catch { }
 
         const style = document.createElement("style");
         style.id = "voicefinder-style";
@@ -176,21 +290,37 @@ module.exports = class VoiceFinder {
 .cdvf .ic{flex:none;width:18px;height:18px;color:#b49cff}
 .cdvf button{flex:none;border:0;border-radius:8px;padding:6px 9px;font:600 12px var(--font-primary,'gg sans',sans-serif);cursor:pointer;background:#ffffff14;color:#fff}
 .cdvf button:hover,.cdvf button.on{background:#9b7bf0}.cdvf button[disabled]{opacity:.45;cursor:not-allowed;background:#ffffff14}.cdvf button:focus-visible{outline:2px solid #b49cff;outline-offset:2px}
-.cdvf.off{background:#ffffff08;border-color:#ffffff12}`;
+.cdvf.off{background:#ffffff08;border-color:#ffffff12}
+#vf-follow-bar{display:flex;align-items:center;gap:10px;margin:0 8px 6px;padding:7px 8px 7px 10px;border-radius:12px;background:linear-gradient(135deg,#9b7bf05c,#7a5bd62e);border:1px solid #b49cff59;box-shadow:0 0 18px -6px #9b7bf0b3,inset 0 1px 0 #ffffff24;font-family:var(--font-primary,'gg sans',sans-serif)}
+#vf-follow-bar .vf-ava{width:28px;height:28px;border-radius:50%;object-fit:cover;cursor:pointer;flex:none;box-shadow:0 0 0 2px #b49cff99;background:#ffffff14}
+#vf-follow-bar .vf-text{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.15}
+#vf-follow-bar .vf-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#d5c8ff;font-weight:700}
+#vf-follow-bar .vf-name{font-size:14px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vf-follow-bar .vf-stop{width:26px;height:26px;border-radius:8px;border:0;cursor:pointer;display:grid;place-items:center;flex:none;color:#f3e8ff;background:#ffffff1a;transition:background .15s,transform .15s}
+#vf-follow-bar .vf-stop:hover{background:#f43f5ebf;transform:scale(1.08)}
+#vf-follow-bar .vf-stop:focus-visible{outline:2px solid #d5c8ff;outline-offset:2px}`;
         document.head.append(style);
 
-        let tm = 0;
-        this.observer = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => this.scan(), 150); });
+        let tm = 0, raf = 0;
+        this.observer = new MutationObserver(() => {
+            clearTimeout(tm); tm = setTimeout(() => this.scan2(), 150);
+            if (!raf) raf = requestAnimationFrame(() => { raf = 0; this.renderBar(); });
+        });
         this.observer.observe(document.body, { childList: true, subtree: true });
-        this.scan();
+        this.timers.push(setTimeout(() => this.subscribeMutual(), 2500));
+        this.scan2();
+        this.renderBar();
     }
 
     stop() {
+        const m = this.m || {};
         try { this.observer?.disconnect(); } catch { }
         this.observer = null;
-        try { if (this.onVoice) this.stores().disp?.unsubscribe("VOICE_STATE_UPDATES", this.onVoice); } catch { }
-        this.onVoice = null;
-        this.target = null;
+        try { m.disp?.unsubscribe("VOICE_STATE_UPDATES", this.onVoice); m.disp?.unsubscribe("CONNECTION_OPEN", this.onReconnect); } catch { }
+        try { m.VoiceStateStore?.removeChangeListener(this.onStore); } catch { }
+        (this.timers || []).forEach(clearTimeout); this.timers = [];
+        try { this.setSubscription([...(this.subscribed || [])], false); } catch { }
+        document.getElementById("vf-follow-bar")?.remove();
         document.getElementById("voicefinder-style")?.remove();
         document.querySelectorAll(".cdvf").forEach((x) => x.remove());
     }
@@ -206,7 +336,7 @@ module.exports = class VoiceFinder {
         return size >= 48 ? { uid: best, img } : null;
     }
 
-    scan() {
+    scan2() {
         if (!this.s.showBlock) return;
         document.querySelectorAll('[role="dialog"]').forEach((root) => {
             const found = this.uidIn(root);
@@ -268,7 +398,7 @@ module.exports = class VoiceFinder {
             onChange: (_c, id, v) => {
                 s[id] = v;
                 this.api.Data.save("settings", s);
-                if (id === "showBlock") { if (v) this.scan(); else document.querySelectorAll(".cdvf").forEach((x) => x.remove()); }
+                if (id === "showBlock") { if (v) this.scan2(); else document.querySelectorAll(".cdvf").forEach((x) => x.remove()); }
             }
         });
     }
