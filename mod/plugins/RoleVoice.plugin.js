@@ -2,12 +2,12 @@
  * @name RoleVoice
  * @author CrystalDiscord
  * @description Кнопка справа в строке сообщения: показывает, кто с ролью «girl», «девочка» и похожими сейчас сидит в голосовых каналах твоих серверов, где именно, и даёт зайти в этот канал. Слова для поиска роли меняются в настройках.
- * @version 1.4.1
+ * @version 1.5.0
  */
 
 const W = BdApi.Webpack;
 const ok2 = (m) => m && typeof m.selectVoiceChannel === "function";
-const DEFAULTS = { keywords: "girl, girls, девочк, девушк, жен, тян, female, she/her, ♀, 🚺, 👩, 👧", byColor: true, roleIds: "" };
+const DEFAULTS = { keywords: "girl, girls, девочк, девушк, жен, тян, female, she/her, кошечк, kitty, принцесс, princess, ♀, 🚺, 👩, 👧", byColor: true, roleIds: "" };
 // Роли-значки пола: на многих серверах девушкам дают роль, в которой только символ или иконка-эмодзи
 const FEMALE_EMOJI = ["♀", "🚺", "👩", "👧", "👱‍♀", "🙋‍♀", "💁‍♀", "👸"];
 const EXACT = new Set(["ж", "f", "girl", "she", "her", "w", "дев", "♀"]);
@@ -20,7 +20,13 @@ module.exports = class RoleVoice {
         this.onVoice = null;
     }
 
-    load() { this.s = { ...DEFAULTS, ...(this.api.Data.load("settings") || {}) }; }
+    load() {
+        this.s = { ...DEFAULTS, ...(this.api.Data.load("settings") || {}) };
+        // в старых сохранённых настройках нет новых слов — добавляем их, не трогая свои
+        const have = String(this.s.keywords || "").toLowerCase();
+        const add = ["кошечк", "kitty", "принцесс", "princess"].filter((w) => !have.includes(w));
+        if (add.length) this.s.keywords = (this.s.keywords ? this.s.keywords + ", " : "") + add.join(", ");
+    }
     ru() { return String(document.documentElement.lang || navigator.language || "ru").toLowerCase().startsWith("ru"); }
     t(ru, en) { return this.ru() ? ru : en; }
 
@@ -59,7 +65,7 @@ module.exports = class RoleVoice {
         if (this._ridSrc !== this.s.roleIds) { this._ridSrc = this.s.roleIds; this._rids = new Set(String(this.s.roleIds || "").split(/[\s,;]+/).filter((x) => /^\d{15,21}$/.test(x))); }
         return this._rids;
     }
-    // Розовый, малиновый, сиреневато-розовый: оттенок 285–355° (или около 0°) и заметная насыщенность
+    // Розовый, малиновый, сиреневый и фиолетовый: оттенок 255–359° (или около 0°) и заметная насыщенность
     isPink(c) {
         let n = typeof c === "string" ? parseInt(c.replace("#", ""), 16) : Number(c);
         if (!n || !isFinite(n)) return false;
@@ -68,7 +74,7 @@ module.exports = class RoleVoice {
         if (mx < 0.35 || d / mx < 0.25) return false;
         let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
         h = (h * 60 + 360) % 360;
-        return (h >= 285 && h <= 359) || (h <= 8 && g < 0.75 && b > 0.35);
+        return (h >= 255 && h <= 359) || (h <= 8 && g < 0.75 && b > 0.35);
     }
 
     // Подходит ли роль: слово в названии, точное короткое название («Ж», «F», «♀») или иконка-эмодзи пола
