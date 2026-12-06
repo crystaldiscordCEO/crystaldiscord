@@ -165,6 +165,35 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     }
   }));
 
+  // Встроенные плагины мода лежат в репозитории и ставятся в папку plugins один раз.
+  // Если человек удалил плагин сам, заново не ставим (список поставленных — в plugins/.builtin.json).
+  const PLUG_BASE = 'https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/plugins/';
+  const PLUG_BUILTIN = ['NitroBypass.plugin.js'];
+  async function installBuiltinPlugins() {
+    const mark = path.join(PLUG, '.builtin.json');
+    let done = [];
+    try { done = JSON.parse(fs.readFileSync(mark, 'utf8')); } catch {}
+    if (!Array.isArray(done)) done = [];
+    let changed = false;
+    for (const f of PLUG_BUILTIN) {
+      if (done.includes(f)) continue;
+      const fp = path.join(PLUG, f);
+      try {
+        if (!fs.existsSync(fp)) {
+          const res = await net.fetch(PLUG_BASE + f + '?t=' + Date.now(), { signal: AbortSignal.timeout(30000) });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const txt = await res.text();
+          if (!/@name\s+\S/.test(txt) || txt.length > 2 * 1024 * 1024) throw new Error('не похоже на плагин');
+          fs.mkdirSync(PLUG, { recursive: true });
+          fs.writeFileSync(fp, txt);
+          log('встроенный плагин поставлен: ' + f);
+        }
+        done.push(f); changed = true;
+      } catch (e) { log('встроенный плагин ' + f + ' не поставлен: ' + (e && e.message)); }
+    }
+    if (changed) { try { fs.mkdirSync(PLUG, { recursive: true }); fs.writeFileSync(mark, JSON.stringify(done)); } catch {} }
+  }
+  ipcMain.handle('crystaldiscord:install-builtin-plugins', guard(() => installBuiltinPlugins().then(() => true)));
   ipcMain.handle('crystaldiscord:open-plugins', guard(() => shell.openPath(PLUG)));
 
   // ---------- Шрифты ----------
