@@ -168,28 +168,32 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   // Встроенные плагины мода лежат в репозитории и ставятся в папку plugins один раз.
   // Если человек удалил плагин сам, заново не ставим (список поставленных — в plugins/.builtin.json).
   const PLUG_BASE = 'https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/plugins/';
-  const PLUG_BUILTIN = ['NitroBypass.plugin.js'];
+  const PLUG_BUILTIN = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js'];
   async function installBuiltinPlugins() {
     const mark = path.join(PLUG, '.builtin.json');
     let done = [];
     try { done = JSON.parse(fs.readFileSync(mark, 'utf8')); } catch {}
     if (!Array.isArray(done)) done = [];
     let changed = false;
+    const ver = (t) => ((/@version\s+([\d.]+)/.exec(t || '') || [])[1] || '0').split('.').map(Number);
+    const newer = (a, b) => { for (let i = 0; i < 4; i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0; } return false; };
     for (const f of PLUG_BUILTIN) {
-      if (done.includes(f)) continue;
       const fp = path.join(PLUG, f);
+      const exists = fs.existsSync(fp);
+      if (done.includes(f) && !exists) continue; // человек удалил сам — не ставим заново
       try {
-        if (!fs.existsSync(fp)) {
-          const res = await net.fetch(PLUG_BASE + f + '?t=' + Date.now(), { signal: AbortSignal.timeout(30000) });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const txt = await res.text();
-          if (!/@name\s+\S/.test(txt) || txt.length > 2 * 1024 * 1024) throw new Error('не похоже на плагин');
+        const res = await net.fetch(PLUG_BASE + f + '?t=' + Date.now(), { signal: AbortSignal.timeout(30000) });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const txt = await res.text();
+        if (!/@name\s+\S/.test(txt) || txt.length > 2 * 1024 * 1024) throw new Error('не похоже на плагин');
+        const local = exists ? fs.readFileSync(fp, 'utf8') : '';
+        if (!exists || newer(ver(txt), ver(local))) {
           fs.mkdirSync(PLUG, { recursive: true });
           fs.writeFileSync(fp, txt);
-          log('встроенный плагин поставлен: ' + f);
+          log('встроенный плагин ' + (exists ? 'обновлён' : 'поставлен') + ': ' + f);
         }
-        done.push(f); changed = true;
-      } catch (e) { log('встроенный плагин ' + f + ' не поставлен: ' + (e && e.message)); }
+        if (!done.includes(f)) { done.push(f); changed = true; }
+      } catch (e) { log('встроенный плагин ' + f + ' не обновлён: ' + (e && e.message)); }
     }
     if (changed) { try { fs.mkdirSync(PLUG, { recursive: true }); fs.writeFileSync(mark, JSON.stringify(done)); } catch {} }
   }
