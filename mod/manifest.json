@@ -1,12 +1,12 @@
 {
-  "version": "1.39.2",
-  "notes": "Плагины BetterDiscord: добавлены getMangled, getBySource, getWithKey, Logger, ReactUtils и другие функции — новые плагины (например, ShowHiddenChannels) больше не падают на запуске.",
+  "version": "1.40.0",
+  "notes": "Плагины: кнопка «Из BetterDiscord» на вкладке «Плагины» переносит в CrystalDiscord плагины из уже установленного BetterDiscord в один клик, сам BetterDiscord не трогается.",
   "files": {
     "loader.js": {
-      "sha256": "31129cd26232548d7415bd5bb13c5c1ef7f93f5d89f4cc7a9841be5c438b2076"
+      "sha256": "670ce6f4216c3f35c5ebec6f67990a60af97a435fe0c26701d7656785e04e1e9"
     },
     "preload.js": {
-      "sha256": "1a2f5e9c8208f734571266baac25c7bddfe421ab5e4b5ef60b87165b5a7b25f1"
+      "sha256": "f17326b55f887f68c1c0a0037426dd817384f247f218ce5a6af9aa0225adf651"
     }
   }
 }

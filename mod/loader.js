@@ -200,6 +200,104 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   ipcMain.handle('crystaldiscord:install-builtin-plugins', guard(() => installBuiltinPlugins().then(() => true)));
   ipcMain.handle('crystaldiscord:open-plugins', guard(() => shell.openPath(PLUG)));
 
+  // Установка плагинов пользователем. Сам код плагина исполняет уже существующий хост в preload;
+  // здесь только кладём файл в папку plugins после простой проверки, что это похоже на плагин.
+  const looksLikePlugin = (t) =>
+    typeof t === 'string' && t.length > 0 && t.length <= 2 * 1024 * 1024 && !t.includes('\u0000') &&
+    (/@name\s+\S/.test(t) || /module\.exports|BdApi|CrystalDiscord|definePlugin/.test(t));
+  const pluginFileName = (name, source) => {
+    let base = String(name || '').trim() || ((/@name\s+(.+)/.exec(source) || [])[1] || 'plugin').trim();
+    base = base.replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'plugin';
+    if (!/\.(js|ts|tsx)$/i.test(base)) base = base.replace(/\.plugin$/i, '') + '.plugin.js';
+    return base;
+  };
+  const writePlugin = (base, txt) => { fs.mkdirSync(PLUG, { recursive: true }); fs.writeFileSync(path.join(PLUG, base), txt); };
+
+  ipcMain.handle('crystaldiscord:install-plugin-file', guard(async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender) || null;
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Выбери файл плагина (.js)',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Плагины Discord', extensions: ['js', 'plugin.js', 'ts', 'tsx'] }, { name: 'Все файлы', extensions: ['*'] }],
+    });
+    if (r.canceled || !r.filePaths.length) return { canceled: true };
+    const installed = [];
+    for (const src of r.filePaths) {
+      const nm = path.basename(src);
+      try {
+        const txt = fs.readFileSync(src, 'utf8');
+        if (!looksLikePlugin(txt)) { installed.push({ name: nm, error: 'Это не похоже на файл плагина' }); continue; }
+        const base = pluginFileName(nm, txt);
+        writePlugin(base, txt);
+        installed.push({ file: base });
+      } catch (err) { installed.push({ name: nm, error: (err && err.message) || 'ошибка чтения' }); }
+    }
+    return { installed };
+  }));
+
+  ipcMain.handle('crystaldiscord:install-plugin-text', guard((_e, name, source) => {
+    source = String(source || '');
+    if (!looksLikePlugin(source)) return { error: 'Это не похоже на файл плагина' };
+    const base = pluginFileName(name, source);
+    writePlugin(base, source);
+    return { file: base };
+  }));
+
+  const bdPluginDirs = () => {
+    const c = [];
+    try { c.push(path.join(path.dirname(DIR), 'BetterDiscord', 'plugins')); } catch {}
+    if (process.env.APPDATA) c.push(path.join(process.env.APPDATA, 'BetterDiscord', 'plugins'));
+    return [...new Set(c)].filter((d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } });
+  };
+  ipcMain.handle('crystaldiscord:list-bd-plugins', guard(() => {
+    const out = [], seen = new Set(), dirs = bdPluginDirs();
+    for (const d of dirs) {
+      let files = [];
+      try { files = fs.readdirSync(d).filter((f) => /\.plugin\.js$/i.test(f)); } catch { continue; }
+      for (const f of files) {
+        if (seen.has(f)) continue;
+        seen.add(f);
+        let txt = '';
+        try { txt = fs.readFileSync(path.join(d, f), 'utf8'); } catch { continue; }
+        const meta = (re) => ((re.exec(txt) || [])[1] || '').trim();
+        out.push({ file: f, name: meta(/@name\s+(.+)/) || f.replace(/\.plugin\.js$/i, ''), version: meta(/@version\s+([\w.]+)/), description: meta(/@description\s+(.+)/).slice(0, 200), installed: fs.existsSync(path.join(PLUG, f)) });
+      }
+    }
+    return { dirs, plugins: out };
+  }));
+  ipcMain.handle('crystaldiscord:import-bd-plugins', guard((_e, files) => {
+    const want = Array.isArray(files) ? files.map((f) => path.basename(String(f))) : [];
+    const dirs = bdPluginDirs(), installed = [];
+    for (const f of want) {
+      let handled = false;
+      for (const d of dirs) {
+        const src = path.join(d, f);
+        if (!fs.existsSync(src)) continue;
+        try {
+          const txt = fs.readFileSync(src, 'utf8');
+          if (!looksLikePlugin(txt)) installed.push({ name: f, error: 'Это не похоже на файл плагина' });
+          else { const base = pluginFileName(f, txt); writePlugin(base, txt); installed.push({ file: base }); }
+        } catch (err) { installed.push({ name: f, error: (err && err.message) || 'ошибка чтения' }); }
+        handled = true;
+        break;
+      }
+      if (!handled) installed.push({ name: f, error: 'файл не найден' });
+    }
+    return { installed };
+  }));
+
+  ipcMain.handle('crystaldiscord:delete-plugin', guard((_e, file) => {
+    const base = path.basename(String(file || ''));
+    if (!base || !/\.(js|ts|tsx)$/i.test(base)) return false;
+    try { fs.unlinkSync(path.join(PLUG, base)); } catch { return false; }
+    try {
+      const mark = path.join(PLUG, '.builtin.json');
+      let done = JSON.parse(fs.readFileSync(mark, 'utf8'));
+      if (Array.isArray(done) && done.includes(base)) fs.writeFileSync(mark, JSON.stringify(done));
+    } catch {}
+    return true;
+  }));
+
   // ---------- Шрифты ----------
   // Встроенные шрифты (лицензия SIL OFL) лежат в репозитории мода и скачиваются один раз в fonts/.builtin.
   // Свои шрифты человек кладёт в папку fonts (TTF, OTF, WOFF, WOFF2).
