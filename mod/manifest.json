@@ -1,12 +1,12 @@
 {
-  "version": "1.39.1",
-  "notes": "Исправлено обновление мода: у части пользователей оно останавливалось с ошибкой «preload.js: файл повреждён».",
+  "version": "1.39.2",
+  "notes": "Плагины BetterDiscord: добавлены getMangled, getBySource, getWithKey, Logger, ReactUtils и другие функции — новые плагины (например, ShowHiddenChannels) больше не падают на запуске.",
   "files": {
     "loader.js": {
       "sha256": "31129cd26232548d7415bd5bb13c5c1ef7f93f5d89f4cc7a9841be5c438b2076"
     },
     "preload.js": {
-      "sha256": "cc6d86ce0a695fd2aab9160391f95728cb07a7e1d60e4da4573b29425e8296a7"
+      "sha256": "1a2f5e9c8208f734571266baac25c7bddfe421ab5e4b5ef60b87165b5a7b25f1"
     }
   }
 }

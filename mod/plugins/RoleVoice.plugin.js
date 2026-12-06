@@ -2,7 +2,7 @@
  * @name RoleVoice
  * @author CrystalDiscord
  * @description Кнопка справа в строке сообщения: показывает, кто с ролью «girl», «девочка» и похожими сейчас сидит в голосовых каналах твоих серверов, где именно, и даёт зайти в этот канал. Слова для поиска роли меняются в настройках.
- * @version 1.5.0
+ * @version 1.6.0
  */
 
 const W = BdApi.Webpack;
@@ -77,6 +77,39 @@ module.exports = class RoleVoice {
         return (h >= 255 && h <= 359) || (h <= 8 && g < 0.75 && b > 0.35);
     }
 
+    // Цвет значка роли: грузим картинку с CDN Discord и считаем средний оттенок цветных пикселей
+    iconVerdict(rid, icon) {
+        this.icons = this.icons || new Map();
+        const key = rid + ":" + icon;
+        if (this.icons.has(key)) return this.icons.get(key);
+        this.icons.set(key, "?");
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+            let verdict = "n";
+            try {
+                const c = document.createElement("canvas"); c.width = c.height = 32;
+                const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, 32, 32);
+                const d = x.getImageData(0, 0, 32, 32).data;
+                let sx = 0, sy = 0, n = 0;
+                for (let i = 0; i < d.length; i += 4) {
+                    if (d[i + 3] < 140) continue;
+                    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+                    if (mx < 0.3 || df / mx < 0.3) continue;
+                    let h = mx === r ? ((g - b) / df) % 6 : mx === g ? (b - r) / df + 2 : (r - g) / df + 4;
+                    h = (h * 60 + 360) % 360;
+                    sx += Math.cos(h * Math.PI / 180); sy += Math.sin(h * Math.PI / 180); n++;
+                }
+                if (n >= 12) { const h = (Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360; if ((h >= 255 && h <= 359) || h <= 8) verdict = "f"; }
+            } catch { verdict = "n"; } // картинка без разрешения на чтение — не угадываем
+            this.icons.set(key, verdict);
+            if (verdict === "f") { clearTimeout(this.it); this.it = setTimeout(() => { this.updateCount(); if (this.panel) this.renderList(); }, 150); }
+        };
+        img.onerror = () => this.icons.set(key, "n");
+        img.src = "https://cdn.discordapp.com/role-icons/" + rid + "/" + icon + ".png?size=32";
+        return "?";
+    }
+
     // Подходит ли роль: слово в названии, точное короткое название («Ж», «F», «♀») или иконка-эмодзи пола
     matchRole(gid, rid) {
         const r = this.role(gid, rid); if (!r) return "";
@@ -93,7 +126,10 @@ module.exports = class RoleVoice {
         if (FEMALE_EMOJI.some((e) => emoji.includes(e))) return (emoji + " " + name).trim();
         // Роль без названия (пустое или невидимые символы), но с картинкой-иконкой и розовым цветом — как правило, «девушка»
         const visible = name.replace(/[\u0000-\u001F\u200B-\u200F\u2060-\u206F\u2800\u3164\uFEFF\u{E0000}-\u{E007F}\s]/gu, "");
-        if (this.s.byColor && !visible && (r.icon || emoji) && this.isPink(r.color ?? r.colorString)) return "♀";
+        const noLetters = !/[\p{L}\p{N}]/u.test(visible);
+        if (this.s.byColor && noLetters && (r.icon || emoji) && this.isPink(r.color ?? r.colorString)) return "♀";
+        // Значок-картинка без названия и без подходящего цвета роли: смотрим на цвет самого значка (♀ обычно розовый, ♂ — синий)
+        if (this.s.byColor && noLetters && r.icon) { const h = this.iconVerdict(rid, r.icon); if (h === "f") return "♀"; }
         return "";
     }
 
