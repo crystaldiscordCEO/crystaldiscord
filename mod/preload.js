@@ -782,7 +782,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     try { tickClock(on('clock')); } catch {}
     try { readAllButton(on('readAll')); } catch (e) { L('readAll: ' + (e && e.message)); }
     // Плагины могут оставить строку диагностики в <html data-cd-diag> — пишем её в журнал мода
-    if (!window.__cdDiag) { window.__cdDiag = 1; let last = ''; setInterval(() => { const d = document.documentElement.getAttribute('data-cd-diag') || ''; if (d && d !== last) { last = d; L('diag: ' + d); } }, 2000); }
+    if (!window.__cdDiag) { window.__cdDiag = 1; let last = ''; setInterval(() => { const d = document.documentElement.getAttribute('data-cd-diag') || ''; if (d && d !== last) { last = d; L('diag: ' + d.slice(0, 6000)); } }, 2000); }
   }
 
   function merge(base, extra) {

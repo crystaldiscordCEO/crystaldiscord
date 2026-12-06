@@ -2,12 +2,12 @@
  * @name RoleVoice
  * @author CrystalDiscord
  * @description Кнопка справа в строке сообщения: показывает, кто с ролью «girl», «девочка» и похожими сейчас сидит в голосовых каналах твоих серверов, где именно, и даёт зайти в этот канал. Слова для поиска роли меняются в настройках.
- * @version 1.3.0
+ * @version 1.4.0
  */
 
 const W = BdApi.Webpack;
 const ok2 = (m) => m && typeof m.selectVoiceChannel === "function";
-const DEFAULTS = { keywords: "girl, girls, девочк, девушк, жен, тян, female, she/her, ♀, 🚺, 👩, 👧" };
+const DEFAULTS = { keywords: "girl, girls, девочк, девушк, жен, тян, female, she/her, ♀, 🚺, 👩, 👧", byColor: true, roleIds: "" };
 // Роли-значки пола: на многих серверах девушкам дают роль, в которой только символ или иконка-эмодзи
 const FEMALE_EMOJI = ["♀", "🚺", "👩", "👧", "👱‍♀", "🙋‍♀", "💁‍♀", "👸"];
 const EXACT = new Set(["ж", "f", "girl", "she", "her", "w", "дев", "♀"]);
@@ -55,6 +55,22 @@ module.exports = class RoleVoice {
         return null;
     }
 
+    roleIdSet() {
+        if (this._ridSrc !== this.s.roleIds) { this._ridSrc = this.s.roleIds; this._rids = new Set(String(this.s.roleIds || "").split(/[\s,;]+/).filter((x) => /^\d{15,21}$/.test(x))); }
+        return this._rids;
+    }
+    // Розовый, малиновый, сиреневато-розовый: оттенок 285–355° (или около 0°) и заметная насыщенность
+    isPink(c) {
+        let n = typeof c === "string" ? parseInt(c.replace("#", ""), 16) : Number(c);
+        if (!n || !isFinite(n)) return false;
+        const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+        if (mx < 0.35 || d / mx < 0.25) return false;
+        let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        h = (h * 60 + 360) % 360;
+        return (h >= 285 && h <= 359) || (h <= 8 && g < 0.75 && b > 0.35);
+    }
+
     // Подходит ли роль: слово в названии, точное короткое название («Ж», «F», «♀») или иконка-эмодзи пола
     matchRole(gid, rid) {
         const r = this.role(gid, rid); if (!r) return "";
@@ -63,10 +79,15 @@ module.exports = class RoleVoice {
         const emoji = String(r.unicodeEmoji || r.unicode_emoji || "");
         const bare = low.replace(/[^\p{L}\p{N}♀]+/gu, "");
         const words = this.keywords();
+        const label = () => name.replace(/[\u0000-\u001F\u200B-\u200F\u2060-\u206F\u2800\u3164\uFEFF\u{E0000}-\u{E007F}\s]/gu, "") ? name : "♀";
+        if (this.roleIdSet().has(String(rid))) return label();
         if (words.some((w) => low.includes(w))) return name || emoji;
         if (EXACT.has(bare) || EXACT.has(low)) return name || emoji;
         if (FEMALE_EMOJI.some((e) => low.includes(e))) return name;
         if (FEMALE_EMOJI.some((e) => emoji.includes(e))) return (emoji + " " + name).trim();
+        // Роль без названия (пустое или невидимые символы), но с картинкой-иконкой и розовым цветом — как правило, «девушка»
+        const visible = name.replace(/[\u0000-\u001F\u200B-\u200F\u2060-\u206F\u2800\u3164\uFEFF\u{E0000}-\u{E007F}\s]/gu, "");
+        if (this.s.byColor && !visible && (r.icon || emoji) && this.isPink(r.color ?? r.colorString)) return "♀";
         return "";
     }
 
@@ -86,12 +107,13 @@ module.exports = class RoleVoice {
                 const mem = m.GuildMemberStore?.getMember(gid, uid);
                 if (!mem) { (missing[gid] = missing[gid] || []).push(uid); continue; }
                 if (!mem.roles?.length) continue;
-                const role = mem.roles.map((rid) => this.matchRole(gid, rid)).find(Boolean);
+                let role = "", roleColor = "";
+                for (const rid of mem.roles) { const n = this.matchRole(gid, rid); if (n) { role = n; const rr = this.role(gid, rid); const c = rr && (rr.colorString || (rr.color ? "#" + Number(rr.color).toString(16).padStart(6, "0") : "")); roleColor = c || ""; break; } }
                 if (!role) continue;
                 const user = m.UserStore?.getUser(uid);
                 const ch = m.ChannelStore?.getChannel(vs.channelId);
                 out.push({
-                    uid, gid, role,
+                    uid, gid, role, roleColor,
                     channelId: vs.channelId,
                     name: mem.nick || user?.globalName || user?.username || uid,
                     avatar: (() => { try { return user?.getAvatarURL?.(gid, 40) || user?.getAvatarURL?.(null, 40) || ""; } catch { return ""; } })(),
@@ -356,6 +378,7 @@ module.exports = class RoleVoice {
             const sp = document.createElement("span"); sp.innerHTML = SPK;
             const ch = document.createElement("span"); ch.className = "rv-ch"; ch.textContent = it.channel;
             const role = document.createElement("span"); role.className = "rv-role"; role.textContent = it.role; role.title = it.role;
+            if (it.roleColor) { role.style.background = it.roleColor + "33"; role.style.color = it.roleColor; }
             sp.append(ch, role);
             t.append(b, sp);
             const go = document.createElement("button"); go.type = "button"; go.className = "rv-go";
@@ -374,7 +397,9 @@ module.exports = class RoleVoice {
         const s = this.s;
         return this.api.UI.buildSettingsPanel({
             settings: [
-                { type: "text", id: "keywords", name: this.t("Слова в названии роли", "Words in the role name"), note: this.t("Через запятую. Роль подходит, если её название содержит любое из слов.", "Comma-separated. A role matches if its name contains any of them."), value: s.keywords }
+                { type: "text", id: "keywords", name: this.t("Слова в названии роли", "Words in the role name"), note: this.t("Через запятую. Роль подходит, если её название содержит любое из слов.", "Comma-separated. A role matches if its name contains any of them."), value: s.keywords },
+                { type: "switch", id: "byColor", name: this.t("Роли-картинки по цвету", "Icon-only roles by color"), note: this.t("Роль без названия, но с иконкой и розовым цветом считается женской (так часто делают на больших серверах)", "A role with no name but with an icon and a pink color counts (common on big servers)"), value: s.byColor },
+                { type: "text", id: "roleIds", name: this.t("ID ролей вручную", "Role IDs manually"), note: this.t("Через запятую. В Discord: настройки сервера → Роли → правый клик по роли → «Копировать ID роли» (нужен режим разработчика)", "Comma-separated. Server settings → Roles → right-click a role → Copy Role ID (developer mode)"), value: s.roleIds }
             ],
             onChange: (_c, id, v) => { s[id] = v; this.api.Data.save("settings", s); this.updateCount(); if (this.panel) this.renderList(); }
         });
