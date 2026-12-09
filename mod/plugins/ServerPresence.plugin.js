@@ -2,7 +2,7 @@
  * @name ServerPresence
  * @author CrystalDiscord
  * @description Ставит тебе активность с аватаркой сервера и кнопкой «Join the Discord», ведущей на твой сервер. Кнопку и аватар видят другие люди в твоём профиле. Нужен Application ID. Своя кнопка в своём профиле не видна (так у Discord).
- * @version 1.0.1
+ * @version 1.0.2
  */
 
 const W = BdApi.Webpack;
@@ -13,7 +13,7 @@ const DEFAULTS = {
     state: "",
     buttonLabel: "Join the Discord",
     invite: "https://discord.gg/YjK6tgUEAr",
-    imageUrl: ""
+    imageUrl: "https://cdn.discordapp.com/icons/1578550147347128544/d1820bcb5d5537f04df8865c68da0b86.png?size=256"
 };
 const SOCKET = "CrystalServerPresence";
 
@@ -64,7 +64,7 @@ module.exports = class ServerPresence {
             name: this.s.name || "Crystal",
             application_id: this.s.appId,
             type: 0,
-            flags: 0,
+            flags: 1,
             timestamps: { start: this.start0 }
         };
         if (this.s.details) a.details = this.s.details;
@@ -83,6 +83,7 @@ module.exports = class ServerPresence {
         const activity = await this.buildActivity();
         if (!this.active) return;
         m.Dispatcher.dispatch({ type: "LOCAL_ACTIVITY_UPDATE", activity, socketId: SOCKET });
+        if (!this.toasted) { this.toasted = true; this.api.UI.showToast(this.t("ServerPresence: активность включена (" + (this.s.name || "Crystal") + ")", "ServerPresence: activity set (" + (this.s.name || "Crystal") + ")"), { type: "success" }); }
     }
 
     clear() {
@@ -97,10 +98,12 @@ module.exports = class ServerPresence {
         this.apply();
         this.onConn = () => { if (this.active) this.apply(); };
         try { m.Dispatcher.subscribe("CONNECTION_OPEN", this.onConn); } catch { }
+        this.poll = setInterval(() => { if (this.active) this.apply(); }, 60000);
     }
 
     stop() {
         this.active = false;
+        clearInterval(this.poll);
         try { if (this.onConn) this.mods().Dispatcher?.unsubscribe("CONNECTION_OPEN", this.onConn); } catch { }
         this.clear();
     }
