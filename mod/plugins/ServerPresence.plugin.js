@@ -2,12 +2,12 @@
  * @name ServerPresence
  * @author CrystalDiscord
  * @description Ставит тебе активность с аватаркой сервера и кнопкой «Join the Discord», ведущей на твой сервер. Кнопку и аватар видят другие люди в твоём профиле. Нужен Application ID. Своя кнопка в своём профиле не видна (так у Discord).
- * @version 1.0.0
+ * @version 1.0.1
  */
 
 const W = BdApi.Webpack;
 const DEFAULTS = {
-    appId: "",
+    appId: "1580364198121054321",
     name: "Crystal",
     details: "",
     state: "",
