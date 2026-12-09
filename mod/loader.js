@@ -168,7 +168,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   // Встроенные плагины мода лежат в репозитории и ставятся в папку plugins один раз.
   // Если человек удалил плагин сам, заново не ставим (список поставленных — в plugins/.builtin.json).
   const PLUG_BASE = 'https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/plugins/';
-  const PLUG_BUILTIN = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js'];
+  const PLUG_BUILTIN = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js'];
   async function installBuiltinPlugins() {
     const mark = path.join(PLUG, '.builtin.json');
     let done = [];
