@@ -342,6 +342,9 @@ nav .links a:hover{color:var(--ink)}
       <div class="price">$0.99</div>
       <div class="term">в месяц · 30 дней VIP</div>
       <div class="idrow" id="vipIdRow" hidden><span>Твой Discord ID: <code id="vipId"></code></span><button type="button" id="vipCopy">Копировать</button></div>
+      <label for="vipEmail" style="display:block;font-weight:600;font-size:13.5px;margin:2px 0 6px;color:#f0ebff">Почта для чека (обязательно)</label>
+      <input id="vipEmail" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid #ffffff3a;background:#ffffff1f;color:#fff;font:inherit;outline:0">
+      <p style="font-size:12.5px;color:#f0ebff;margin:8px 0 14px">На почту придёт чек об оплате. Автосписаний нет — доступ продлевается вручную.</p>
       <ol>
         <li>Узнай свой Discord ID: войди на сайт через Discord или в Discord включи «Режим разработчика» и нажми правой кнопкой на себя → «Копировать ID».</li>
         <li>VIP включится в течение 24 часов и будет действовать 30 дней. Перезапусти Discord — значок появится сам. Чтобы продлить, просто оплати ещё раз.</li>
@@ -356,9 +359,29 @@ nav .links a:hover{color:var(--ink)}
   // Ссылка на страницу оплаты VIP ($0.99). Если пусто — кнопка показывает «Оплата скоро».
   const PAY_URL = '';
   const b = document.getElementById('vipBuy');
-  if (/^https:\/\//.test(PAY_URL)) b.href = PAY_URL;
-  else { b.textContent = 'Оплата скоро'; b.setAttribute('aria-disabled', 'true'); b.removeAttribute('target'); b.addEventListener('click', (e) => e.preventDefault()); document.getElementById('vipFine').textContent = 'Кнопка оплаты появится здесь в ближайшее время.'; }
-  window.__vipPayUrl = /^https:\/\//.test(PAY_URL) ? PAY_URL : '';
+  const emailEl = document.getElementById('vipEmail');
+  const live = /^https:\/\//.test(PAY_URL);
+  const payUrl = () => {
+    const u = new URL(PAY_URL);
+    u.searchParams.set('email', emailEl.value.trim());
+    const id = (document.getElementById('vipId').textContent || '').trim();
+    if (id) u.searchParams.set('comment', id);
+    return u.toString();
+  };
+  if (live) {
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!emailEl.value.trim() || !emailEl.checkValidity()) { emailEl.reportValidity(); emailEl.focus(); return; }
+      window.open(payUrl(), '_blank', 'noopener');
+    });
+  } else {
+    b.textContent = 'Оплата скоро';
+    b.setAttribute('aria-disabled', 'true');
+    b.removeAttribute('target');
+    b.addEventListener('click', (e) => e.preventDefault());
+    document.getElementById('vipFine').textContent = 'Кнопка оплаты появится здесь в ближайшее время.';
+  }
+  window.__vipPayUrl = live ? PAY_URL : '';
   document.getElementById('vipCopy').onclick = async (e) => {
     try { await navigator.clipboard.writeText(document.getElementById('vipId').textContent); e.target.textContent = 'Скопировано'; } catch { e.target.textContent = 'Не вышло'; }
     setTimeout(() => { e.target.textContent = 'Копировать'; }, 1500);
@@ -453,7 +476,8 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
   <div class="sbox">
     <button class="sx" type="button" data-supx aria-label="Закрыть">×</button>
     <h2 id="supT">Поддержка</h2>
-    <p class="ssub">Выбери, где тебе удобнее задать вопрос.</p>
+    <p class="ssub">Для вопросов по оплате и VIP — личная поддержка. Остальное удобно спросить в сообществе.</p>
+    <a class="opt" style="--c:#9b7bf0" href="https://t.me/crystaldiscrod" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></svg></span><span class="ot"><b>Личная поддержка</b><span>Написать напрямую: @crystaldiscrod в Telegram. Оплата, VIP, возвраты.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <a class="opt" style="--c:#5865f2" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></span><span class="ot"><b>Discord</b><span>Сервер CrystalDiscord: канал #support, новости и бета-версии.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <a class="opt" style="--c:#2aabee" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></svg></span><span class="ot"><b>Telegram</b><span>CrystalDiscord в Telegram: вопросы и новости.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <a class="opt" style="--c:#7a5bd6" href="https://github.com/kostastarzinskij-star/crystaldiscord/issues/new" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.4v.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="ot"><b>Сообщить об ошибке</b><span>Задача на GitHub с описанием проблемы.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
@@ -474,7 +498,7 @@ footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-bet
 <footer>
   <div class="wrap">
     <div class="fl"><a class="logo" href="/"><img src="/crystal-64.png" alt="" width="28" height="28">CrystalDiscord</a><span>Неофициальный мод для Discord. Не связан с Discord Inc. Discord — товарный знак Discord Inc.</span></div>
-    <div class="fr"><a href="/themes.html">Темы</a><a href="/themes.html?type=p">Плагины</a><a href="/#vip">VIP</a><a href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">Исходный код</a><a class="fsoc" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Discord</a><a class="fsoc" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></svg>Telegram</a><button type="button" class="fsup fsoc" data-sup>Поддержка</button></div>
+    <div class="fr"><a href="/themes.html">Темы</a><a href="/themes.html?type=p">Плагины</a><a href="/#vip">VIP</a><a href="/terms.html">Соглашение</a><a href="/privacy.html">Конфиденциальность</a><a href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">Исходный код</a><a class="fsoc" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Discord</a><a class="fsoc" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></svg>Telegram</a><button type="button" class="fsup fsoc" data-sup>Поддержка</button></div>
   </div>
 </footer>
 
