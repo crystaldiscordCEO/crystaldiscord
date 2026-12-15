@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://crystaldiscord.netlify.app">Website</a> ·
+  <a href="https://crystaldiscordceo.github.io/crystaldiscord/">Website</a> ·
   <a href="https://github.com/crystaldiscordCEO/crystaldiscord/raw/main/CrystalDiscord-Setup.exe">Download</a> ·
   <a href="https://discord.gg/YK6PgMfqSx">Discord server</a> ·
   <a href="https://t.me/+INPPneWGl5A2ODY0">Telegram</a>

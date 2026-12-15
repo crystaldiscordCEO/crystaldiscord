@@ -1,0 +1,13 @@
+{
+  "name": "crystal-bd-compat",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "buffer": "6.0.3",
+    "clsx": "2.1.1",
+    "esbuild": "0.24.2",
+    "fast-equals": "5.2.2",
+    "lucide-react": "0.474.0"
+  }
+}

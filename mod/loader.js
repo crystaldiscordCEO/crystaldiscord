@@ -12,6 +12,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const DIR = __dirname; // %APPDATA%\CrystalDiscord
   const CFG = path.join(DIR, 'config.json');
   const PLUG = path.join(DIR, 'plugins');
+  const THEMES_DIR = path.join(DIR, 'themes');
 
   const trusted = (e) => {
     try {
@@ -33,10 +34,27 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     BetterSettings: { enabled: true, disableFade: true, eagerLoad: true },
     VolumeBooster: { enabled: true, multiplier: 2 },
   };
+  const BUILTIN_PLUGINS = new Set(['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js']);
+  function compatNeeds() {
+    const need = { on: false, declarations: false };
+    try {
+      const cfg = readCfg();
+      if (cfg.safeMode) return need;
+      for (const [file, on] of Object.entries(cfg.plugins || {})) {
+        if (!on || BUILTIN_PLUGINS.has(file) || !/\.js$/i.test(file)) continue;
+        let source = '';
+        try { source = fs.readFileSync(path.join(PLUG, path.basename(file)), 'utf8'); } catch { continue; }
+        need.on = true;
+        if (/declarationFilter|mapDeclarations|\.declarations\b/.test(source)) need.declarations = true;
+      }
+    } catch {}
+    return need;
+  }
   ipcMain.on('crystaldiscord:get-vencord', (e) => {
     let v = {};
     try { const c = readCfg().vencord || {}; for (const k of Object.keys(VENCORD_DEFAULT)) v[k] = Object.assign({}, VENCORD_DEFAULT[k], c[k] || {}); v.NoTrack.enabled = true; }
-    catch { v = VENCORD_DEFAULT; }
+    catch { v = Object.assign({}, VENCORD_DEFAULT); }
+    v.__compat = compatNeeds();
     e.returnValue = v;
   });
   // ---------- Настоящий Vencord (официальная сборка с GitHub) ----------
@@ -127,7 +145,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     if (!trusted(e)) return;
     const why = String(info || '').slice(0, 2000);
     try { vcWrite(VC_DISABLED, JSON.stringify({ at: new Date().toISOString(), why }, null, 2)); } catch {}
-    log('vencord: Discord не загрузился с официальной сборкой — она выключена. Причина: ' + why);
+    log('vencord: Discord не загрузился с официальной сборкой: она выключена. Причина: ' + why);
   });
   ipcMain.handle('crystaldiscord:vc-enable', guard(() => { try { fs.unlinkSync(VC_DISABLED); } catch {} return true; }));
   ipcMain.on('crystaldiscord:vc-settings-get', (e) => { try { e.returnValue = trusted(e) ? vcSettings() : {}; } catch { e.returnValue = {}; } });
@@ -198,12 +216,94 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     if (changed) { try { fs.mkdirSync(PLUG, { recursive: true }); fs.writeFileSync(mark, JSON.stringify(done)); } catch {} }
   }
   ipcMain.handle('crystaldiscord:install-builtin-plugins', guard(() => installBuiltinPlugins().then(() => true)));
+
+  const DATA = path.join(DIR, 'data');
+  const FS_ROOTS = [PLUG, THEMES_DIR, DATA];
+  const FS_LIMIT = 50 * 1024 * 1024;
+  const inside = (root, file) => { const rel = path.relative(root, file); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); };
+  const realOf = (file) => {
+    let cur = file; const tail = [];
+    while (!fs.existsSync(cur)) { const up = path.dirname(cur); if (up === cur) return file; tail.unshift(path.basename(cur)); cur = up; }
+    return path.join(fs.realpathSync(cur), ...tail);
+  };
+  const fsAllowed = (value) => {
+    const file = path.resolve(PLUG, String(value || ''));
+    const roots = FS_ROOTS.flatMap((x) => [x, realOf(x)]);
+    if (/\0/.test(file) || !roots.some((x) => inside(x, file)) || !roots.some((x) => inside(x, realOf(file)))) {
+      throw Object.assign(new Error('EACCES: плагинам доступны только папки plugins, themes и data мода: ' + file), { code: 'EACCES' });
+    }
+    return file;
+  };
+  const kindOf = (st) => (st.isSymbolicLink() ? 'link' : st.isDirectory() ? 'dir' : 'file');
+  const FS_OPS = {
+    read: (p) => { const file = fsAllowed(p); if (fs.statSync(file).size > FS_LIMIT) throw new Error('файл больше 50 МБ'); return new Uint8Array(fs.readFileSync(file)); },
+    write: (p, bytes, append) => {
+      const file = fsAllowed(p), buf = Buffer.from(bytes || []);
+      if (buf.length > FS_LIMIT) throw new Error('файл больше 50 МБ');
+      if (append) fs.appendFileSync(file, buf); else fs.writeFileSync(file, buf);
+    },
+    readdir: (p) => fs.readdirSync(fsAllowed(p), { withFileTypes: true }).map((x) => ({ name: x.name, kind: kindOf(x) })),
+    mkdir: (p, recursive) => { fs.mkdirSync(fsAllowed(p), { recursive: !!recursive }); },
+    rm: (p, recursive, force) => {
+      const file = fsAllowed(p);
+      if (FS_ROOTS.some((x) => path.relative(x, file) === '')) throw new Error('EPERM: эту папку удалять нельзя');
+      fs.rmSync(file, { recursive: !!recursive, force: !!force });
+    },
+    rename: (a, b) => { fs.renameSync(fsAllowed(a), fsAllowed(b)); },
+    exists: (p) => fs.existsSync(fsAllowed(p)),
+    stat: (p) => { const st = fs.statSync(fsAllowed(p)); return { kind: kindOf(st), size: st.size, mode: st.mode, atimeMs: st.atimeMs, mtimeMs: st.mtimeMs, ctimeMs: st.ctimeMs, birthtimeMs: st.birthtimeMs }; },
+  };
+  ipcMain.on('crystaldiscord:bd-fs', (e, op, args) => {
+    try {
+      if (!trusted(e)) throw new Error('untrusted sender');
+      if (!Object.hasOwn(FS_OPS, op)) throw new Error('неизвестная операция');
+      e.returnValue = { value: FS_OPS[op](...(Array.isArray(args) ? args : [])) };
+    } catch (err) { e.returnValue = { error: String((err && err.message) || err), code: err && err.code }; }
+  });
+  ipcMain.on('crystaldiscord:bd-hash', (e, algorithm, bytes) => {
+    try { e.returnValue = trusted(e) ? { value: new Uint8Array(require('crypto').createHash(String(algorithm)).update(Buffer.from(bytes || [])).digest()) } : { error: 'untrusted sender' }; }
+    catch (err) { e.returnValue = { error: String((err && err.message) || err) }; }
+  });
+  const watchers = new Map();
+  ipcMain.on('crystaldiscord:bd-watch', (e, id, target) => {
+    if (!trusted(e) || watchers.size > 60) return;
+    const key = e.sender.id + ':' + id;
+    try {
+      const w = fs.watch(fsAllowed(target), (event, name) => { try { if (!e.sender.isDestroyed()) e.sender.send('crystaldiscord:bd-watch-event', id, event, String(name || '')); } catch {} });
+      w.on('error', () => { try { w.close(); } catch {} watchers.delete(key); });
+      watchers.set(key, w);
+    } catch (err) { log('fs.watch: ' + (err && err.message)); }
+  });
+  ipcMain.on('crystaldiscord:bd-unwatch', (e, id) => { const key = e.sender.id + ':' + id; const w = watchers.get(key); if (w) { try { w.close(); } catch {} watchers.delete(key); } });
+  ipcMain.on('crystaldiscord:bd-reset', (e) => { for (const [key, w] of watchers) if (key.startsWith(e.sender.id + ':')) { try { w.close(); } catch {} watchers.delete(key); } });
+  ipcMain.on('crystaldiscord:bd-paths', (e) => {
+    for (const dir of FS_ROOTS) { try { fs.mkdirSync(dir, { recursive: true }); } catch {} }
+    try { fs.mkdirSync(path.join(DATA, 'stable'), { recursive: true }); } catch {}
+    e.returnValue = { dir: DIR };
+  });
+  ipcMain.handle('crystaldiscord:open-path', guard((_e, target) => { const file = fsAllowed(target); return shell.openPath(fs.statSync(file).isDirectory() ? file : path.dirname(file)); }));
+  const PLUGIN_LIBS = {
+    BDFDB: { file: '0BDFDB.plugin.js', url: 'https://raw.githubusercontent.com/mwittrien/BetterDiscordAddons/master/Library/0BDFDB.plugin.js' },
+    ZeresPluginLibrary: { file: '0PluginLibrary.plugin.js', url: 'https://raw.githubusercontent.com/zerebos/BDPluginLibrary/master/release/0PluginLibrary.plugin.js' },
+  };
+  ipcMain.handle('crystaldiscord:install-library', guard(async (_e, name) => {
+    const lib = Object.hasOwn(PLUGIN_LIBS, String(name)) ? PLUGIN_LIBS[name] : null;
+    if (!lib) return { error: 'неизвестная библиотека' };
+    const res = await net.fetch(lib.url, { signal: AbortSignal.timeout(30000) });
+    if (!res.ok) return { error: 'HTTP ' + res.status };
+    const text = await res.text();
+    if (!/@name\s+\S/.test(text) || text.length > 4 * 1024 * 1024) return { error: 'файл не похож на библиотеку' };
+    fs.mkdirSync(PLUG, { recursive: true });
+    fs.writeFileSync(path.join(PLUG, lib.file), text);
+    return { file: lib.file };
+  }));
+
   ipcMain.handle('crystaldiscord:open-plugins', guard(() => shell.openPath(PLUG)));
 
   // Установка плагинов пользователем. Сам код плагина исполняет уже существующий хост в preload;
   // здесь только кладём файл в папку plugins после простой проверки, что это похоже на плагин.
   const looksLikePlugin = (t) =>
-    typeof t === 'string' && t.length > 0 && t.length <= 2 * 1024 * 1024 && !t.includes('\u0000') &&
+    typeof t === 'string' && t.length > 0 && t.length <= 10 * 1024 * 1024 && !t.includes('\u0000') &&
     (/@name\s+\S/.test(t) || /module\.exports|BdApi|CrystalDiscord|definePlugin/.test(t));
   const pluginFileName = (name, source) => {
     let base = String(name || '').trim() || ((/@name\s+(.+)/.exec(source) || [])[1] || 'plugin').trim();
@@ -616,15 +716,16 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   ipcMain.handle('crystaldiscord:net-fetch', guard(async (_e, url, opts) => {
     const u = new URL(String(url || ''));
     if (u.protocol !== 'https:') throw new Error('только https');
-    if (/(^|\.)(discord\.com|discordapp\.com|discord\.gg)$/i.test(u.hostname)) throw new Error('запросы к Discord — обычным fetch');
+    if (/(^|\.)(discord\.com|discordapp\.com|discord\.gg)$/i.test(u.hostname)) throw new Error('запросы к Discord: обычным fetch');
     const o = opts && typeof opts === 'object' ? opts : {};
     const method = String(o.method || 'GET').toUpperCase();
-    if (!['GET', 'HEAD', 'POST'].includes(method)) throw new Error('метод не поддерживается');
+    if (!['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].includes(method)) throw new Error('метод не поддерживается');
+    const payload = ['GET', 'HEAD'].includes(method) ? undefined : typeof o.body === 'string' ? o.body : o.body instanceof Uint8Array ? Buffer.from(o.body) : undefined;
     const headers = {};
     if (o.headers && typeof o.headers === 'object') for (const [k, v] of Object.entries(o.headers)) if (!/^(cookie|authorization)$/i.test(k)) headers[k] = String(v);
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), Math.min(120000, Math.max(1000, Number(o.timeout) || 20000)));
     try {
-      const r = await net.fetch(u.href, { method, headers, body: method === 'POST' && typeof o.body === 'string' ? o.body : undefined, signal: ctl.signal, credentials: 'omit' });
+      const r = await net.fetch(u.href, { method, headers, body: payload, signal: ctl.signal, credentials: 'omit' });
       const buf = Buffer.from(await r.arrayBuffer());
       if (buf.length > 20 * 1024 * 1024) throw new Error('ответ больше 20 МБ');
       const h = {}; r.headers.forEach((v, k) => { h[k] = v; });
