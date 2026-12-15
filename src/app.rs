@@ -1,0 +1,1077 @@
+use crate::address::{self, ENGINES, SERVICES};
+use crate::keys::{self, Action};
+use crate::page::{self, Download, Host, Note, Shared};
+use crate::shield::{self, Shield};
+use crate::store::{Disk, Library, Session, Settings, now};
+use crate::system;
+use crate::tabs::{Saved, Tabs};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::borrow::Cow;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+use tao::dpi::{LogicalPosition, LogicalSize};
+use tao::event::{Event as TaoEvent, WindowEvent};
+use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
+use tao::window::{Fullscreen, Window, WindowBuilder};
+use wry::{Rect, WebContext, WebView, WebViewBuilder};
+
+pub type Proxy = EventLoopProxy<Event>;
+
+const AI: u64 = 0;
+const TICK: Duration = Duration::from_secs(15);
+const REST: &str = "(()=>{const t=[...document.querySelectorAll('input,textarea')].some(e=>!['hidden','checkbox','radio','submit','button','search'].includes(e.type)&&e.value!==e.defaultValue&&e.value.length>2)||[...document.querySelectorAll('[contenteditable=true]')].some(e=>e.textContent.trim().length>2);return [scrollX,scrollY,t?1:0]})()";
+
+#[derive(Debug)]
+pub enum Event {
+    Ui(String),
+    Page(u64, Note),
+    Key(Action),
+    Filters(bool),
+    Wake,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug)]
+struct Slot {
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+}
+
+impl Slot {
+    fn rect(self) -> Rect {
+        Rect {
+            position: LogicalPosition::new(self.x, self.y).into(),
+            size: LogicalSize::new(self.w.max(1.0), self.h.max(1.0)).into(),
+        }
+    }
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(tag = "cmd", rename_all = "camelCase")]
+enum Command {
+    Ready,
+    Layout { page: Slot, ai: Option<Slot> },
+    Go { text: String },
+    Open { url: String, background: bool },
+    NewTab,
+    Close { id: u64 },
+    CloseOthers { id: u64 },
+    Activate { id: u64 },
+    Duplicate { id: u64 },
+    Move { id: u64, to: usize },
+    Awake { id: u64 },
+    Mute { id: u64 },
+    Back,
+    Forward,
+    Reload,
+    Stop,
+    Key { code: u32 },
+    Suggest { text: String },
+    Data { kind: String, text: String },
+    Bookmark { url: String, title: String },
+    Forget { url: String },
+    ForgetAll,
+    Ai,
+    Ask { text: String },
+    Shield,
+    Filters,
+    Settings { value: Settings },
+    Cancel { id: u64 },
+    Reveal { id: u64 },
+    FocusPage,
+}
+
+struct App {
+    window: Window,
+    context: WebContext,
+    proxy: Proxy,
+    shared: Rc<Shared>,
+    disk: Disk,
+    library: Library,
+    tabs: Tabs,
+    ui: Option<WebView>,
+    views: HashMap<u64, WebView>,
+    lingering: Vec<(u64, WebView)>,
+    downloads: Vec<Download>,
+    slot: Slot,
+    ai_slot: Option<Slot>,
+    ai: bool,
+    ready: bool,
+    fullscreen: bool,
+    element_fullscreen: bool,
+    building: bool,
+    filters_failed: bool,
+    dirty: bool,
+    unsaved: bool,
+    unsaved_library: bool,
+    #[cfg(target_os = "linux")]
+    fixed: gtk::Fixed,
+}
+
+fn asset(path: &str) -> (&'static str, &'static [u8]) {
+    match path {
+        "/style.css" => ("text/css; charset=utf-8", include_bytes!("../ui/style.css")),
+        "/app.js" => ("text/javascript; charset=utf-8", include_bytes!("../ui/app.js")),
+        "/icon.svg" => ("image/svg+xml", include_bytes!("../assets/icon.svg")),
+        _ => ("text/html; charset=utf-8", include_bytes!("../ui/index.html")),
+    }
+}
+
+fn own(url: &str) -> bool {
+    url.starts_with("crystal://localhost") || url.starts_with("http://crystal.localhost/")
+}
+
+impl App {
+    fn create_ui(&mut self) -> wry::Result<()> {
+        let proxy = self.proxy.clone();
+        let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
+        let bounds = Slot { x: 0.0, y: 0.0, w: size.width, h: size.height }.rect();
+        let builder = WebViewBuilder::new_with_web_context(&mut self.context)
+            .with_bounds(bounds)
+            .with_background_color((34, 44, 54, 255))
+            .with_devtools(cfg!(debug_assertions))
+            .with_custom_protocol("crystal".into(), |_, request| {
+                let (kind, body) = asset(request.uri().path());
+                wry::http::Response::builder()
+                    .header("Content-Type", kind)
+                    .header("Cache-Control", "no-store")
+                    .body(Cow::Borrowed(body))
+                    .unwrap_or_default()
+            })
+            .with_navigation_handler(|url| own(&url))
+            .with_ipc_handler(move |message| {
+                if own(&message.uri().to_string()) {
+                    let _ = proxy.send_event(Event::Ui(message.into_body()));
+                }
+            })
+            .with_url("crystal://localhost/");
+        #[cfg(windows)]
+        let builder = {
+            use wry::WebViewBuilderExtWindows;
+            builder
+                .with_additional_browser_args(page::ARGS)
+                .with_browser_accelerator_keys(false)
+                .with_default_context_menus(false)
+                .with_theme(page::theme(&self.shared.settings.borrow().theme))
+        };
+        self.ui = Some(page::place(
+            builder,
+            &self.window,
+            #[cfg(target_os = "linux")]
+            &self.fixed,
+        )?);
+        Ok(())
+    }
+
+    fn say(&self, script: String) {
+        if let Some(ui) = &self.ui {
+            let _ = ui.evaluate_script(&script);
+        }
+    }
+
+    fn view(&self) -> Option<&WebView> {
+        self.views.get(&self.tabs.active)
+    }
+
+    fn make(&mut self, id: u64, url: &str, slot: Slot) -> bool {
+        #[cfg(windows)]
+        let environment = {
+            use wry::WebViewExtWindows;
+            match &self.ui {
+                Some(ui) => ui.environment(),
+                None => return false,
+            }
+        };
+        let host = Host {
+            window: &self.window,
+            context: &mut self.context,
+            proxy: &self.proxy,
+            shared: &self.shared,
+            #[cfg(windows)]
+            environment,
+            #[cfg(target_os = "linux")]
+            fixed: &self.fixed,
+        };
+        match page::build(host, id, url, slot.rect()) {
+            Ok(view) => {
+                self.views.insert(id, view);
+                true
+            }
+            Err(error) => {
+                eprintln!("{error}");
+                false
+            }
+        }
+    }
+
+    fn load(&mut self, id: u64, url: &str) {
+        let Some(tab) = self.tabs.get(id) else { return };
+        tab.url = url.to_string();
+        tab.blocked = 0;
+        tab.scroll = (0.0, 0.0);
+        self.dirty = true;
+        self.unsaved = true;
+        if address::is_internal(url) {
+            tab.title.clear();
+            tab.icon.clear();
+            self.drop_view(id);
+            return;
+        }
+        tab.title = address::host(url);
+        tab.icon.clear();
+        tab.loading = true;
+        if let Some(view) = self.views.get(&id) {
+            let _ = view.load_url(url);
+        } else if id == self.tabs.active {
+            self.show();
+        }
+    }
+
+    fn drop_view(&mut self, id: u64) {
+        if let Some(view) = self.views.remove(&id) {
+            if self.downloading(id) {
+                let _ = view.set_visible(false);
+                self.lingering.push((id, view));
+            }
+        }
+        if let Some(tab) = self.tabs.get(id) {
+            tab.rest();
+        }
+        self.dirty = true;
+    }
+
+    fn downloading(&self, id: u64) -> bool {
+        self.downloads.iter().any(|d| d.tab == id && d.state == "active")
+    }
+
+    fn show(&mut self) {
+        if !self.ready {
+            return;
+        }
+        let id = self.tabs.active;
+        for (other, view) in &self.views {
+            if *other != id && *other != AI {
+                let _ = view.set_visible(false);
+                lighten(view, true);
+            }
+        }
+        let url = self.tabs.current().url.clone();
+        if !address::is_internal(&url) {
+            let slot = self.slot;
+            if let Some(view) = self.views.get(&id) {
+                let _ = view.set_bounds(slot.rect());
+                let _ = view.set_visible(true);
+                lighten(view, false);
+                let _ = view.focus();
+            } else if self.make(id, &url, slot) {
+                if let Some(tab) = self.tabs.get(id) {
+                    tab.live = true;
+                    tab.loading = true;
+                }
+                if let Some(view) = self.views.get(&id) {
+                    let _ = view.focus();
+                }
+            }
+        }
+        let title = match self.tabs.current().title.as_str() {
+            "" => "Crystal".to_string(),
+            title => format!("{title} - Crystal"),
+        };
+        self.window.set_title(&title);
+        self.dirty = true;
+        self.unsaved = true;
+    }
+
+    fn open(&mut self, url: &str, background: bool) {
+        let saved = Saved {
+            url: url.into(),
+            title: address::host(url),
+            ..Default::default()
+        };
+        let after = (!url.is_empty()).then_some(self.tabs.active);
+        self.tabs.open(saved, after, !background);
+        self.show();
+        if url.is_empty() {
+            self.focus_address();
+        }
+    }
+
+    fn page(&mut self, name: &str) {
+        let url = format!("crystal:{name}");
+        if let Some(tab) = self.tabs.list.iter().find(|t| t.url == url) {
+            let id = tab.id;
+            self.tabs.activate(id);
+            self.show();
+        } else if self.tabs.current().url.is_empty() {
+            self.load(self.tabs.active, &url);
+        } else {
+            self.open(&url, false);
+        }
+        if let Some(ui) = &self.ui {
+            let _ = ui.focus();
+        }
+    }
+
+    fn focus_address(&self) {
+        if let Some(ui) = &self.ui {
+            let _ = ui.focus();
+        }
+        self.say("crystal.focus()".into());
+    }
+
+    fn close(&mut self, id: u64) {
+        if self.element_fullscreen && id == self.tabs.active {
+            self.set_fullscreen(false, false);
+        }
+        self.drop_view(id);
+        self.tabs.close(id);
+        self.show();
+    }
+
+    fn set_ai(&mut self, open: bool) {
+        self.ai = open;
+        self.dirty = true;
+        if !open {
+            self.ai_slot = None;
+            self.drop_view(AI);
+            if let Some(view) = self.view() {
+                let _ = view.focus();
+            }
+        }
+    }
+
+    fn ask(&mut self, text: &str) {
+        let url = address::ai_url(text, &self.shared.settings.borrow());
+        self.ai = true;
+        self.dirty = true;
+        if let Some(view) = self.views.get(&AI) {
+            let _ = view.load_url(&url);
+            let _ = view.focus();
+        } else {
+            let slot = self.ai_slot.unwrap_or(Slot { x: 0.0, y: 0.0, w: 1.0, h: 1.0 });
+            if self.make(AI, &url, slot) {
+                if let Some(view) = self.views.get(&AI) {
+                    let _ = view.focus();
+                }
+            } else {
+                self.ai = false;
+            }
+        }
+    }
+
+    fn set_fullscreen(&mut self, on: bool, element: bool) {
+        self.fullscreen = on;
+        self.element_fullscreen = on && element;
+        self.window.set_fullscreen(on.then_some(Fullscreen::Borderless(None)));
+        self.dirty = true;
+    }
+
+    fn key(&mut self, action: Action) {
+        match action {
+            Action::NewTab => self.open("", false),
+            Action::CloseTab => self.close(self.tabs.active),
+            Action::Reopen => {
+                if self.tabs.reopen().is_some() {
+                    self.show();
+                }
+            }
+            Action::Next | Action::Previous => {
+                let id = self.tabs.step(if action == Action::Next { 1 } else { -1 });
+                self.select(id);
+            }
+            Action::Select(at) => {
+                if let Some(tab) = self.tabs.list.get(at) {
+                    self.select(tab.id);
+                }
+            }
+            Action::Last => {
+                if let Some(tab) = self.tabs.list.last() {
+                    self.select(tab.id);
+                }
+            }
+            Action::Address => self.focus_address(),
+            Action::Ai if self.ai => self.set_ai(false),
+            Action::Ai => self.ask(""),
+            Action::Bookmark => {
+                let tab = self.tabs.current();
+                let (url, title) = (tab.url.clone(), tab.title.clone());
+                self.library.toggle_bookmark(&url, &title);
+                self.unsaved_library = true;
+                self.dirty = true;
+            }
+            Action::History => self.page("history"),
+            Action::Downloads => self.page("downloads"),
+            Action::Bookmarks => self.page("bookmarks"),
+            Action::Settings => self.page("settings"),
+            Action::Mute => self.mute(self.tabs.active),
+            Action::Fullscreen => self.set_fullscreen(!self.fullscreen, false),
+            Action::Back => {
+                if let Some(view) = self.view() {
+                    let _ = view.go_back();
+                }
+            }
+            Action::Forward => {
+                if let Some(view) = self.view() {
+                    let _ = view.go_forward();
+                }
+            }
+            Action::Reload => {
+                if let Some(view) = self.view() {
+                    let _ = view.reload();
+                } else {
+                    self.show();
+                }
+            }
+            Action::Print => {
+                if let Some(view) = self.view() {
+                    let _ = view.print();
+                }
+            }
+            _ => self.native(action),
+        }
+    }
+
+    #[cfg(windows)]
+    fn native(&self, action: Action) {
+        let Some(view) = self.view() else { return };
+        match action {
+            Action::HardReload => crate::win::hard_reload(view),
+            Action::Find => crate::win::find(view),
+            Action::DevTools => crate::win::devtools(view),
+            Action::ZoomIn => crate::win::zoom(view, 1.1),
+            Action::ZoomOut => crate::win::zoom(view, 1.0 / 1.1),
+            Action::ZoomReset => crate::win::zoom(view, 0.0),
+            _ => {}
+        }
+    }
+
+    #[cfg(not(windows))]
+    fn native(&self, _action: Action) {}
+
+    fn select(&mut self, id: u64) {
+        if id != self.tabs.active && self.tabs.activate(id) {
+            if self.element_fullscreen {
+                self.set_fullscreen(false, false);
+            }
+            self.show();
+        }
+    }
+
+    fn mute(&mut self, id: u64) {
+        let Some(tab) = self.tabs.get(id) else { return };
+        tab.muted = !tab.muted;
+        #[cfg(windows)]
+        {
+            let muted = tab.muted;
+            if let Some(view) = self.views.get(&id) {
+                crate::win::mute(view, muted);
+            }
+        }
+        self.dirty = true;
+    }
+
+    fn apply(&mut self, value: Settings) {
+        let old = self.shared.settings.replace(value.clone());
+        self.disk.save("settings.json", &value);
+        #[cfg(windows)]
+        if old.theme != value.theme {
+            use wry::WebViewExtWindows;
+            for view in self.views.values().chain(&self.ui) {
+                let _ = view.set_theme(page::theme(&value.theme));
+            }
+        }
+        if old.theme != value.theme {
+            self.window.set_theme(theme(&value.theme));
+        }
+        self.dirty = true;
+    }
+
+    fn update_filters(&mut self) {
+        if self.building {
+            return;
+        }
+        self.building = true;
+        self.filters_failed = false;
+        self.dirty = true;
+        let (dir, proxy) = (self.disk.dir.clone(), self.proxy.clone());
+        std::thread::spawn(move || {
+            let _ = proxy.send_event(Event::Filters(shield::build_in_child(&dir)));
+        });
+    }
+
+    fn data(&self, kind: &str, text: &str) -> Value {
+        let words = text.to_lowercase();
+        let fits = |url: &str, title: &str| {
+            words.is_empty() || url.to_lowercase().contains(&words) || title.to_lowercase().contains(&words)
+        };
+        match kind {
+            "history" => json!(
+                self.library.history.iter().rev()
+                    .filter(|v| fits(&v.url, &v.title)).take(300).collect::<Vec<_>>()
+            ),
+            "bookmarks" => json!(
+                self.library.bookmarks.iter()
+                    .filter(|b| fits(&b.url, &b.title)).collect::<Vec<_>>()
+            ),
+            _ => json!({
+                "top": self.library.top(8),
+                "bookmarks": self.library.bookmarks.iter().rev().take(12).collect::<Vec<_>>(),
+            }),
+        }
+    }
+
+    fn command(&mut self, command: Command) {
+        match command {
+            Command::Ready => {
+                let boot = json!({
+                    "combos": keys::combos(),
+                    "engines": ENGINES.map(|e| [e.0, e.1]),
+                    "services": SERVICES.map(|s| [s.0, s.1]),
+                    "version": env!("CARGO_PKG_VERSION"),
+                });
+                self.say(format!("crystal.boot({boot})"));
+                self.dirty = true;
+            }
+            Command::Layout { page, ai } => {
+                self.slot = page;
+                self.ai_slot = ai;
+                if let Some(view) = self.view() {
+                    let _ = view.set_bounds(page.rect());
+                }
+                if let (Some(slot), Some(view)) = (ai, self.views.get(&AI)) {
+                    let _ = view.set_bounds(slot.rect());
+                }
+                if !self.ready {
+                    self.ready = true;
+                    self.show();
+                    if self.tabs.current().url.is_empty() {
+                        self.focus_address();
+                    }
+                }
+            }
+            Command::Go { text } => {
+                let url = address::resolve(&text, &self.shared.settings.borrow());
+                if !url.is_empty() {
+                    self.load(self.tabs.active, &url);
+                    if let Some(view) = self.view() {
+                        let _ = view.focus();
+                    }
+                }
+            }
+            Command::Open { url, background } => self.open(&url, background),
+            Command::NewTab => self.open("", false),
+            Command::Close { id } => self.close(id),
+            Command::CloseOthers { id } => {
+                let others: Vec<u64> =
+                    self.tabs.list.iter().map(|t| t.id).filter(|t| *t != id).collect();
+                for other in others {
+                    self.drop_view(other);
+                    self.tabs.close(other);
+                }
+                self.show();
+            }
+            Command::Activate { id } => self.select(id),
+            Command::Duplicate { id } => {
+                if let Some(saved) = self.tabs.get(id).map(|t| t.saved()) {
+                    self.tabs.open(saved, Some(id), true);
+                    self.show();
+                }
+            }
+            Command::Move { id, to } => {
+                self.tabs.shift(id, to);
+                self.dirty = true;
+                self.unsaved = true;
+            }
+            Command::Awake { id } => {
+                if let Some(tab) = self.tabs.get(id) {
+                    tab.awake = !tab.awake;
+                }
+                self.dirty = true;
+                self.unsaved = true;
+            }
+            Command::Mute { id } => self.mute(id),
+            Command::Back => self.key(Action::Back),
+            Command::Forward => self.key(Action::Forward),
+            Command::Reload => self.key(Action::Reload),
+            Command::Stop => {
+                #[cfg(windows)]
+                if let Some(view) = self.view() {
+                    crate::win::stop(view);
+                }
+                let id = self.tabs.active;
+                if let Some(tab) = self.tabs.get(id) {
+                    tab.loading = false;
+                }
+                self.dirty = true;
+            }
+            Command::Key { code } => {
+                let action = keys::command(code / 8, code & 1 != 0, code & 2 != 0, code & 4 != 0);
+                if let Some(action) = action {
+                    self.key(action);
+                }
+            }
+            Command::Suggest { text } => {
+                let found = json!(self.library.suggest(&text, 6));
+                let target = address::resolve(&text, &self.shared.settings.borrow());
+                let search = target == address::search_url(&text, &self.shared.settings.borrow());
+                self.say(format!("crystal.suggest({},{found},{search})", json!(text)));
+            }
+            Command::Data { kind, text } => {
+                let data = self.data(&kind, &text);
+                self.say(format!("crystal.data({},{data})", json!(kind)));
+            }
+            Command::Bookmark { url, title } => {
+                self.library.toggle_bookmark(&url, &title);
+                self.unsaved_library = true;
+                self.dirty = true;
+            }
+            Command::Forget { url } => {
+                self.library.history.retain(|v| v.url != url);
+                self.unsaved_library = true;
+            }
+            Command::ForgetAll => {
+                self.library.history.clear();
+                self.unsaved_library = true;
+            }
+            Command::Ai => self.key(Action::Ai),
+            Command::Ask { text } => self.ask(&text),
+            Command::Shield => {
+                let host = address::host(&self.tabs.current().url);
+                if host.is_empty() {
+                    return;
+                }
+                let mut settings = self.shared.settings.borrow().clone();
+                if !settings.allowed.remove(&host) {
+                    settings.allowed.insert(host);
+                }
+                self.apply(settings);
+                self.key(Action::Reload);
+            }
+            Command::Filters => self.update_filters(),
+            Command::Settings { value } => self.apply(value),
+            Command::Cancel { id } => {
+                #[cfg(windows)]
+                crate::win::cancel_download(id);
+                #[cfg(not(windows))]
+                let _ = id;
+            }
+            Command::Reveal { id } => {
+                if let Some(download) = self.downloads.iter().find(|d| d.id == id) {
+                    system::reveal(download.path.as_ref());
+                }
+            }
+            Command::FocusPage => {
+                if let Some(view) = self.view() {
+                    let _ = view.focus();
+                }
+            }
+        }
+    }
+
+    fn note(&mut self, id: u64, note: Note) {
+        match note {
+            Note::Open { url, background } => return self.open(&url, background),
+            Note::Download(download) => {
+                let ended = download.state != "active";
+                let tab = download.tab;
+                match self.downloads.iter_mut().find(|d| d.id == download.id) {
+                    Some(known) => *known = download,
+                    None => self.downloads.push(download),
+                }
+                if ended && !self.downloading(tab) {
+                    self.lingering.retain(|l| l.0 != tab);
+                }
+                self.dirty = true;
+                return;
+            }
+            Note::Closed if id == AI => return self.set_ai(false),
+            Note::Closed => return self.close(id),
+            Note::Crashed => {
+                if id == AI {
+                    self.set_ai(false);
+                } else {
+                    self.drop_view(id);
+                    if let Some(tab) = self.tabs.get(id) {
+                        tab.title = "Вкладка упала, нажми обновить".into();
+                    }
+                }
+                return;
+            }
+            Note::Fullscreen(on) => {
+                if id == self.tabs.active {
+                    self.set_fullscreen(on, true);
+                }
+                return;
+            }
+            _ => {}
+        }
+        if !self.views.contains_key(&id) {
+            return;
+        }
+        let active = id == self.tabs.active;
+        let Some(tab) = self.tabs.get(id) else {
+            return;
+        };
+        self.dirty = true;
+        match note {
+            Note::Title(title) => {
+                tab.title = title.clone();
+                let url = tab.url.clone();
+                self.library.retitle(&url, &title);
+                if active {
+                    self.window.set_title(&format!("{title} - Crystal"));
+                }
+            }
+            Note::Address { url, back, forward } => {
+                tab.back = back;
+                tab.forward = forward;
+                if address::host(&tab.url) != address::host(&url) {
+                    tab.icon.clear();
+                }
+                if tab.url != url {
+                    tab.url = url;
+                    self.unsaved = true;
+                }
+            }
+            Note::Loading(true) => {
+                tab.loading = true;
+                tab.blocked = 0;
+                let url = tab.url.clone();
+                if let Some(view) = self.views.get(&id) {
+                    page::decorate(view, &self.shared, &url);
+                }
+            }
+            Note::Loading(false) => {
+                tab.loading = false;
+                #[cfg(not(windows))]
+                if let Some(url) = self.views.get(&id).and_then(|v| v.url().ok()) {
+                    tab.url = url;
+                }
+                let scroll = std::mem::take(&mut tab.scroll);
+                let (url, title) = (tab.url.clone(), tab.title.clone());
+                if scroll.1 > 0.0 {
+                    if let Some(view) = self.views.get(&id) {
+                        let _ = view.evaluate_script(&format!("scrollTo({},{})", scroll.0, scroll.1));
+                    }
+                }
+                self.library.visit(&url, &title, now());
+                self.unsaved_library = true;
+                self.unsaved = true;
+            }
+            Note::Icon(icon) => {
+                let safe = address::is_web(&icon) || icon.starts_with("data:image/");
+                tab.icon = if safe { icon } else { String::new() };
+            }
+            Note::Audio { playing, muted } => {
+                tab.playing = playing;
+                tab.muted = muted;
+                tab.seen = Instant::now();
+            }
+            Note::Blocked => tab.blocked += 1,
+            Note::Rest(answer) => {
+                let state: Vec<f64> = serde_json::from_str(&answer).unwrap_or_default();
+                let quiet = !active && !tab.playing && !tab.awake;
+                if let ([x, y, typed], true) = (state.as_slice(), quiet) {
+                    if *typed == 0.0 {
+                        tab.scroll = (*x, *y);
+                        self.unsaved = true;
+                        if !self.downloading(id) {
+                            self.drop_view(id);
+                        }
+                    } else {
+                        tab.seen = Instant::now();
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn tick(&mut self) {
+        let minutes = self.shared.settings.borrow().sleep;
+        let idle = if system::low_memory() {
+            Duration::from_secs(60)
+        } else {
+            Duration::from_secs(minutes * 60)
+        };
+        if minutes > 0 {
+            for id in self.tabs.sleepers(idle, Instant::now()) {
+                if self.downloading(id) {
+                    continue;
+                }
+                if let Some(view) = self.views.get(&id) {
+                    let proxy = self.proxy.clone();
+                    let _ = view.evaluate_script_with_callback(REST, move |answer| {
+                        let _ = proxy.send_event(Event::Page(id, Note::Rest(answer)));
+                    });
+                }
+            }
+        }
+        self.save();
+    }
+
+    fn save(&mut self) {
+        if std::mem::take(&mut self.unsaved) {
+            let tabs: Vec<Saved> =
+                self.tabs.list.iter().filter(|t| !t.url.is_empty()).map(|t| t.saved()).collect();
+            let active = self
+                .tabs
+                .list
+                .iter()
+                .filter(|t| !t.url.is_empty())
+                .position(|t| t.id == self.tabs.active)
+                .unwrap_or(0);
+            self.disk.save("session.json", &Session { tabs, active });
+        }
+        if std::mem::take(&mut self.unsaved_library) {
+            self.disk.save("history.json", &self.library.history);
+            self.disk.save("bookmarks.json", &self.library.bookmarks);
+        }
+    }
+
+    fn flush(&mut self) {
+        if !std::mem::take(&mut self.dirty) || self.ui.is_none() {
+            return;
+        }
+        let tab = self.tabs.current();
+        let host = address::host(&tab.url);
+        let settings = self.shared.settings.borrow();
+        let state = json!({
+            "tabs": self.tabs.list,
+            "active": self.tabs.active,
+            "host": host,
+            "guarded": Shield::guards(&settings, &tab.url),
+            "bookmarked": self.library.bookmarked(&tab.url),
+            "ai": self.ai,
+            "downloads": self.downloads,
+            "settings": *settings,
+            "fullscreen": self.fullscreen,
+            "filters": if self.building { "building" }
+                else if self.filters_failed { "failed" }
+                else if self.shared.shield.borrow().ready() { "ready" }
+                else { "none" },
+        });
+        self.say(format!("crystal.state({state})"));
+    }
+
+    fn resize(&self) {
+        if let Some(ui) = &self.ui {
+            let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
+            let _ = ui.set_bounds(Slot { x: 0.0, y: 0.0, w: size.width, h: size.height }.rect());
+        }
+    }
+
+    fn wake(&mut self) {
+        let path = self.disk.dir.join("open.txt");
+        if let Ok(url) = std::fs::read_to_string(&path) {
+            let _ = std::fs::remove_file(path);
+            self.open_outside(url.trim());
+        }
+        self.window.set_minimized(false);
+        self.window.set_focus();
+    }
+
+    fn open_outside(&mut self, text: &str) {
+        if address::is_web(text) || text.to_lowercase().starts_with("file:///") {
+            if self.tabs.current().url.is_empty() {
+                self.load(self.tabs.active, text);
+            } else {
+                self.open(text, false);
+            }
+        } else if std::path::Path::new(text).is_file() {
+            if let Some(url) = std::path::absolute(text).ok().and_then(|p| url::Url::from_file_path(p).ok()) {
+                self.open_outside(url.as_str());
+            }
+        }
+    }
+
+    fn handle(&mut self, event: Event) {
+        match event {
+            Event::Ui(text) => match serde_json::from_str(&text) {
+                Ok(command) => self.command(command),
+                Err(error) => eprintln!("{error}: {text}"),
+            },
+            Event::Page(id, note) => self.note(id, note),
+            Event::Key(action) => self.key(action),
+            Event::Filters(built) => {
+                self.building = false;
+                let loaded = built && self.shared.shield.borrow_mut().load(&self.disk.dir);
+                self.filters_failed = !loaded;
+                self.dirty = true;
+            }
+            Event::Wake => self.wake(),
+        }
+    }
+}
+
+fn theme(name: &str) -> Option<tao::window::Theme> {
+    match name {
+        "dark" => Some(tao::window::Theme::Dark),
+        "light" => Some(tao::window::Theme::Light),
+        _ => None,
+    }
+}
+
+#[cfg(windows)]
+fn lighten(view: &WebView, low: bool) {
+    use wry::WebViewExtWindows;
+    let level = if low { wry::MemoryUsageLevel::Low } else { wry::MemoryUsageLevel::Normal };
+    let _ = view.set_memory_usage_level(level);
+}
+
+#[cfg(not(windows))]
+fn lighten(_view: &WebView, _low: bool) {}
+
+pub fn run(url: Option<String>) {
+    let dir = system::data_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let event_loop = EventLoopBuilder::<Event>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+    let wake = proxy.clone();
+    if !system::single(&dir, url.as_deref(), move || {
+        let _ = wake.send_event(Event::Wake);
+    }) {
+        return;
+    }
+    let disk = Disk { dir: dir.clone() };
+    let settings: Settings = disk.load("settings.json");
+    let library = Library {
+        history: disk.load("history.json"),
+        bookmarks: disk.load("bookmarks.json"),
+    };
+    let mut tabs = Tabs::new();
+    if settings.restore {
+        let session: Session = disk.load("session.json");
+        let active = session.active;
+        for saved in session.tabs {
+            tabs.open(saved, None, false);
+        }
+        if let Some(tab) = tabs.list.get(active) {
+            let id = tab.id;
+            tabs.activate(id);
+        }
+    }
+    if tabs.list.is_empty() {
+        tabs.open(Saved::default(), None, true);
+    }
+    let window = match WindowBuilder::new()
+        .with_title("Crystal")
+        .with_inner_size(LogicalSize::new(1280.0, 820.0))
+        .with_min_inner_size(LogicalSize::new(720.0, 440.0))
+        .with_theme(theme(&settings.theme))
+        .with_maximized(cfg!(windows))
+        .with_window_icon(icon())
+        .build(&event_loop)
+    {
+        Ok(window) => window,
+        Err(error) => return eprintln!("{error}"),
+    };
+    #[cfg(target_os = "linux")]
+    let fixed = {
+        use gtk::prelude::*;
+        use tao::platform::unix::WindowExtUnix;
+        let fixed = gtk::Fixed::new();
+        fixed.show_all();
+        if let Some(root) = window.default_vbox() {
+            root.pack_start(&fixed, true, true, 0);
+        }
+        fixed
+    };
+    let mut shield = Shield::default();
+    shield.load(&dir);
+    let mut app = App {
+        window,
+        context: WebContext::new(Some(dir.join("profile"))),
+        proxy,
+        shared: Rc::new(Shared {
+            shield: RefCell::new(shield),
+            settings: RefCell::new(settings),
+            downloads: Cell::new(0),
+        }),
+        disk,
+        library,
+        tabs,
+        ui: None,
+        views: HashMap::new(),
+        lingering: Vec::new(),
+        downloads: Vec::new(),
+        slot: Slot { x: 0.0, y: 0.0, w: 1.0, h: 1.0 },
+        ai_slot: None,
+        ai: false,
+        ready: false,
+        fullscreen: false,
+        element_fullscreen: false,
+        building: false,
+        filters_failed: false,
+        dirty: false,
+        unsaved: false,
+        unsaved_library: false,
+        #[cfg(target_os = "linux")]
+        fixed,
+    };
+    if let Err(error) = app.create_ui() {
+        fail(&format!("Не удалось запустить WebView2: {error}"));
+        return;
+    }
+    if shield::stale(&dir) {
+        app.update_filters();
+    }
+    if let Some(url) = url {
+        app.open_outside(&url);
+    }
+    let mut next = Instant::now() + TICK;
+    event_loop.run(move |event, _, flow| {
+        match event {
+            TaoEvent::UserEvent(event) => app.handle(event),
+            TaoEvent::WindowEvent { event, .. } => match event {
+                WindowEvent::CloseRequested => {
+                    app.unsaved = true;
+                    app.save();
+                    app.views.clear();
+                    app.lingering.clear();
+                    app.ui = None;
+                    *flow = ControlFlow::Exit;
+                    return;
+                }
+                WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => app.resize(),
+                _ => {}
+            },
+            TaoEvent::MainEventsCleared => app.flush(),
+            _ => {}
+        }
+        if Instant::now() >= next {
+            next = Instant::now() + TICK;
+            app.tick();
+        }
+        *flow = ControlFlow::WaitUntil(next);
+    });
+}
+
+#[cfg(windows)]
+fn icon() -> Option<tao::window::Icon> {
+    use tao::platform::windows::IconExtWindows;
+    tao::window::Icon::from_resource(1, None).ok()
+}
+
+#[cfg(not(windows))]
+fn icon() -> Option<tao::window::Icon> {
+    None
+}
+
+#[cfg(windows)]
+fn fail(text: &str) {
+    use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MessageBoxW};
+    use windows::core::{HSTRING, w};
+    unsafe {
+        MessageBoxW(None, &HSTRING::from(text), w!("Crystal"), MB_ICONERROR);
+    }
+}
+
+#[cfg(not(windows))]
+fn fail(text: &str) {
+    eprintln!("{text}");
+}

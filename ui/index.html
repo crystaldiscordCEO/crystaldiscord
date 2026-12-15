@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: http: https:">
+<meta name="referrer" content="no-referrer">
+<title>Crystal</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav class="rail" aria-label="Вкладки">
+  <button class="new" data-cmd="newTab" title="Новая вкладка, Ctrl+T"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span>Новая вкладка</span></button>
+  <ul class="tabs" id="tabs"></ul>
+  <div class="shelf">
+    <button data-page="bookmarks" title="Закладки, Ctrl+Shift+O"><svg viewBox="0 0 16 16"><path d="M4 2.5h8v11L8 10.5l-4 3z"/></svg></button>
+    <button data-page="history" title="История, Ctrl+H"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2.2 1.5"/></svg></button>
+    <button data-page="downloads" id="downloads" title="Загрузки, Ctrl+J"><svg viewBox="0 0 16 16"><path d="M8 2.5v7.5M5 7.2l3 3 3-3M3 13.5h10"/></svg></button>
+    <button data-page="settings" title="Настройки, Ctrl+,"><svg viewBox="0 0 16 16"><path d="M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6"/><circle cx="10" cy="5" r="1.5"/><circle cx="6" cy="11" r="1.5"/></svg></button>
+  </div>
+</nav>
+<header class="bar">
+  <button id="back" data-cmd="back" title="Назад, Alt+Влево"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+  <button id="forward" data-cmd="forward" title="Вперёд, Alt+Вправо"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+  <button id="reload" title="Обновить, F5"><svg viewBox="0 0 16 16"><path class="go" d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3"/><path class="halt" d="m4 4 8 8M12 4l-8 8"/></svg></button>
+  <form id="form" class="field">
+    <input id="address" type="text" autocomplete="off" spellcheck="false" aria-label="Адрес или поиск" placeholder="Адрес или поиск">
+    <button type="button" id="star" title="В закладки, Ctrl+D"><svg viewBox="0 0 16 16"><path d="M4 2.5h8v11L8 10.5l-4 3z"/></svg></button>
+  </form>
+  <button id="shield" class="shield"><svg viewBox="0 0 16 16"><path d="M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z"/></svg><span id="blocked"></span></button>
+  <button id="ai" data-cmd="ai" title="ИИ-панель, Ctrl+K"><span>ИИ</span></button>
+</header>
+<div class="drawer" id="drawer" hidden><ul id="suggestions"></ul><p>Enter открывает, Ctrl+Enter спрашивает ИИ</p></div>
+<main class="stage">
+  <section class="slot" id="slot"><div class="inner" id="inner"></div></section>
+  <div class="grip" id="grip" hidden></div>
+  <aside class="slot side" id="side" hidden></aside>
+</main>
+<div class="menu" id="menu" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

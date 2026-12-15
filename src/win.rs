@@ -1,0 +1,490 @@
+use crate::address;
+use crate::app::{Event, Proxy};
+use crate::keys;
+use crate::page::{Download, Note, Shared};
+use crate::shield::Shield;
+use std::cell::RefCell;
+use std::path::Path;
+use std::rc::Rc;
+use webview2_com::Microsoft::Web::WebView2::Win32::*;
+use webview2_com::*;
+use windows::Win32::Foundation::*;
+use windows::Win32::System::Com::Urlmon::URLDownloadToFileW;
+use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+use windows::Win32::System::Threading::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::*;
+use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
+use windows::core::{BOOL, HSTRING, Interface, PWSTR, Result, w};
+use wry::{WebView, WebViewExtWindows};
+
+const CHECKED: [COREWEBVIEW2_WEB_RESOURCE_CONTEXT; 8] = [
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER,
+];
+
+const DANGEROUS: [&str; 6] = ["ms-msdt", "search-ms", "search", "ms-officecmd", "ms-cxh", "ms-appinstaller"];
+
+fn text(read: impl FnOnce(*mut PWSTR) -> Result<()>) -> Result<String> {
+    let mut value = PWSTR::null();
+    read(&mut value)?;
+    Ok(take_pwstr(value))
+}
+
+fn flag(read: impl FnOnce(*mut BOOL) -> Result<()>) -> bool {
+    let mut value = BOOL(0);
+    read(&mut value).is_ok() && value.as_bool()
+}
+
+fn held(key: VIRTUAL_KEY) -> bool {
+    unsafe { GetKeyState(key.0 as i32) < 0 }
+}
+
+pub fn background_click() -> bool {
+    unsafe {
+        let middle = GetAsyncKeyState(VK_MBUTTON.0 as i32);
+        let ctrl = GetAsyncKeyState(VK_CONTROL.0 as i32) < 0;
+        let shift = GetAsyncKeyState(VK_SHIFT.0 as i32) < 0;
+        (middle != 0 || ctrl) && !shift
+    }
+}
+
+fn kind(context: COREWEBVIEW2_WEB_RESOURCE_CONTEXT) -> &'static str {
+    match context {
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT => "subdocument",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT => "script",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE => "image",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA => "media",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST => "xmlhttprequest",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH => "xmlhttprequest",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING => "ping",
+        _ => "other",
+    }
+}
+
+fn bare(url: &str) -> &str {
+    url.split('#').next().unwrap_or(url)
+}
+
+pub fn attach(view: &WebView, id: u64, proxy: &Proxy, shared: &Rc<Shared>, first: &str) -> Result<()> {
+    let core = view.webview();
+    let controller = view.controller();
+    let mut token = 0i64;
+    let page = Rc::new(RefCell::new(first.to_string()));
+    let send = {
+        let proxy = proxy.clone();
+        move |note| {
+            let _ = proxy.send_event(Event::Page(id, note));
+        }
+    };
+
+    unsafe {
+        let target = page.clone();
+        core.add_NavigationStarting(
+            &NavigationStartingEventHandler::create(Box::new(move |_, args| {
+                if let Some(args) = args {
+                    *target.borrow_mut() = text(|p| args.Uri(p))?;
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+
+        let (say, target) = (send.clone(), page.clone());
+        core.add_SourceChanged(
+            &SourceChangedEventHandler::create(Box::new(move |core, _| {
+                let Some(core) = core else { return Ok(()) };
+                let url = text(|p| core.Source(p))?;
+                *target.borrow_mut() = url.clone();
+                say(Note::Address {
+                    url,
+                    back: flag(|p| core.CanGoBack(p)),
+                    forward: flag(|p| core.CanGoForward(p)),
+                });
+                Ok(())
+            })),
+            &mut token,
+        )?;
+
+        let say = send.clone();
+        core.add_HistoryChanged(
+            &HistoryChangedEventHandler::create(Box::new(move |core, _| {
+                let Some(core) = core else { return Ok(()) };
+                say(Note::Address {
+                    url: text(|p| core.Source(p))?,
+                    back: flag(|p| core.CanGoBack(p)),
+                    forward: flag(|p| core.CanGoForward(p)),
+                });
+                Ok(())
+            })),
+            &mut token,
+        )?;
+
+        let say = send.clone();
+        core.add_ContainsFullScreenElementChanged(
+            &ContainsFullScreenElementChangedEventHandler::create(Box::new(move |core, _| {
+                let Some(core) = core else { return Ok(()) };
+                say(Note::Fullscreen(flag(|p| core.ContainsFullScreenElement(p))));
+                Ok(())
+            })),
+            &mut token,
+        )?;
+
+        let say = send.clone();
+        core.add_WindowCloseRequested(
+            &WindowCloseRequestedEventHandler::create(Box::new(move |_, _| {
+                say(Note::Closed);
+                Ok(())
+            })),
+            &mut token,
+        )?;
+
+        let say = send.clone();
+        core.add_ProcessFailed(
+            &ProcessFailedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                args.ProcessFailedKind(&mut kind)?;
+                if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
+                    || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
+                {
+                    say(Note::Crashed);
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+
+        if let Ok(core) = core.cast::<ICoreWebView2_15>() {
+            let say = send.clone();
+            let source = core.clone();
+            core.add_FaviconChanged(
+                &FaviconChangedEventHandler::create(Box::new(move |_, _| {
+                    say(Note::Icon(text(|p| source.FaviconUri(p))?));
+                    Ok(())
+                })),
+                &mut token,
+            )?;
+        }
+
+        if let Ok(core) = core.cast::<ICoreWebView2_8>() {
+            let source = core.clone();
+            let say = send.clone();
+            let tell = Rc::new(move || {
+                say(Note::Audio {
+                    playing: flag(|p| source.IsDocumentPlayingAudio(p)),
+                    muted: flag(|p| source.IsMuted(p)),
+                })
+            });
+            let other = tell.clone();
+            core.add_IsDocumentPlayingAudioChanged(
+                &IsDocumentPlayingAudioChangedEventHandler::create(Box::new(move |_, _| {
+                    tell();
+                    Ok(())
+                })),
+                &mut token,
+            )?;
+            core.add_IsMutedChanged(
+                &IsMutedChangedEventHandler::create(Box::new(move |_, _| {
+                    other();
+                    Ok(())
+                })),
+                &mut token,
+            )?;
+        }
+
+        if let Ok(core) = core.cast::<ICoreWebView2_18>() {
+            core.add_LaunchingExternalUriScheme(
+                &LaunchingExternalUriSchemeEventHandler::create(Box::new(move |_, args| {
+                    let Some(args) = args else { return Ok(()) };
+                    let uri = text(|p| args.Uri(p))?.to_lowercase();
+                    let scheme = uri.split(':').next().unwrap_or("");
+                    if DANGEROUS.contains(&scheme) {
+                        args.SetCancel(true)?;
+                    }
+                    Ok(())
+                })),
+                &mut token,
+            )?;
+        }
+
+        let keys_proxy = proxy.clone();
+        controller.add_AcceleratorKeyPressed(
+            &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut event = COREWEBVIEW2_KEY_EVENT_KIND::default();
+                args.KeyEventKind(&mut event)?;
+                if event != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                    && event != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+                {
+                    return Ok(());
+                }
+                let mut key = 0u32;
+                args.VirtualKey(&mut key)?;
+                let action = keys::command(key, held(VK_CONTROL), held(VK_SHIFT), held(VK_MENU));
+                if let Some(action) = action.filter(|a| !a.native()) {
+                    args.SetHandled(true)?;
+                    let _ = keys_proxy.send_event(Event::Key(action));
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
+    }
+    guard(view, &send, shared, page)?;
+    downloads(&core, id, &send, shared)
+}
+
+fn guard(
+    view: &WebView,
+    send: &(impl Fn(Note) + Clone + 'static),
+    shared: &Rc<Shared>,
+    page: Rc<RefCell<String>>,
+) -> Result<()> {
+    let core = view.webview();
+    let environment = view.environment();
+    let all = w!("*");
+    let mut token = 0i64;
+    unsafe {
+        let wide = core.cast::<ICoreWebView2_22>();
+        for context in CHECKED {
+            match &wide {
+                Ok(core) => core.AddWebResourceRequestedFilterWithRequestSourceKinds(
+                    all,
+                    context,
+                    COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
+                )?,
+                Err(_) => core.AddWebResourceRequestedFilter(all, context)?,
+            }
+        }
+        let (say, shared) = (send.clone(), shared.clone());
+        core.add_WebResourceRequested(
+            &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let page = page.borrow();
+                if !Shield::guards(&shared.settings.borrow(), &page) {
+                    return Ok(());
+                }
+                let request = args.Request()?;
+                let uri = text(|p| request.Uri(p))?;
+                let mut context = COREWEBVIEW2_WEB_RESOURCE_CONTEXT::default();
+                args.ResourceContext(&mut context)?;
+                let main = context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT
+                    && bare(&uri) == bare(&page);
+                if main || !address::is_web(&uri) {
+                    return Ok(());
+                }
+                if shared.shield.borrow().blocks(&uri, &page, kind(context)) {
+                    let response = environment.CreateWebResourceResponse(
+                        None,
+                        403,
+                        w!("Blocked"),
+                        w!("Access-Control-Allow-Origin: *"),
+                    )?;
+                    args.SetResponse(&response)?;
+                    say(Note::Blocked);
+                }
+                Ok(())
+            })),
+            &mut token,
+        )
+    }
+}
+
+fn describe(operation: &ICoreWebView2DownloadOperation, id: u64, tab: u64) -> Result<Download> {
+    unsafe {
+        let path = text(|p| operation.ResultFilePath(p))?;
+        let (mut received, mut total) = (0i64, 0i64);
+        operation.BytesReceived(&mut received)?;
+        let _ = operation.TotalBytesToReceive(&mut total);
+        let mut state = COREWEBVIEW2_DOWNLOAD_STATE::default();
+        operation.State(&mut state)?;
+        Ok(Download {
+            id,
+            tab,
+            name: Path::new(&path)
+                .file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
+            path,
+            received,
+            total,
+            state: match state {
+                COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED => "done",
+                COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED => "failed",
+                _ => "active",
+            },
+        })
+    }
+}
+
+thread_local! {
+    static OPERATIONS: RefCell<Vec<(u64, ICoreWebView2DownloadOperation)>> = const { RefCell::new(Vec::new()) };
+}
+
+pub fn cancel_download(id: u64) {
+    let found = OPERATIONS.with_borrow(|all| all.iter().find(|o| o.0 == id).map(|o| o.1.clone()));
+    if let Some(operation) = found {
+        unsafe {
+            let _ = operation.Cancel();
+        }
+    }
+}
+
+fn downloads(
+    core: &ICoreWebView2,
+    tab: u64,
+    send: &(impl Fn(Note) + Clone + 'static),
+    shared: &Rc<Shared>,
+) -> Result<()> {
+    let core: ICoreWebView2_4 = core.cast()?;
+    let (say, shared) = (send.clone(), shared.clone());
+    let mut token = 0i64;
+    unsafe {
+        core.add_DownloadStarting(
+            &DownloadStartingEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let operation = args.DownloadOperation()?;
+                args.SetHandled(true)?;
+                let id = shared.downloads.get() + 1;
+                shared.downloads.set(id);
+                OPERATIONS.with_borrow_mut(|all| all.push((id, operation.clone())));
+                say(Note::Download(describe(&operation, id, tab)?));
+                let mut token = 0i64;
+                let progress = say.clone();
+                let last = std::cell::Cell::new(std::time::Instant::now());
+                operation.add_BytesReceivedChanged(
+                    &BytesReceivedChangedEventHandler::create(Box::new(move |operation, _| {
+                        let Some(operation) = operation else { return Ok(()) };
+                        if last.get().elapsed().as_millis() > 250 {
+                            last.set(std::time::Instant::now());
+                            progress(Note::Download(describe(&operation, id, tab)?));
+                        }
+                        Ok(())
+                    })),
+                    &mut token,
+                )?;
+                let finish = say.clone();
+                operation.add_StateChanged(
+                    &StateChangedEventHandler::create(Box::new(move |operation, _| {
+                        let Some(operation) = operation else { return Ok(()) };
+                        let download = describe(&operation, id, tab)?;
+                        if download.state != "active" {
+                            OPERATIONS.with_borrow_mut(|all| all.retain(|o| o.0 != id));
+                        }
+                        finish(Note::Download(download));
+                        Ok(())
+                    })),
+                    &mut token,
+                )?;
+                Ok(())
+            })),
+            &mut token,
+        )
+    }
+}
+
+pub fn mute(view: &WebView, muted: bool) {
+    if let Ok(core) = view.webview().cast::<ICoreWebView2_8>() {
+        unsafe {
+            let _ = core.SetIsMuted(muted);
+        }
+    }
+}
+
+pub fn stop(view: &WebView) {
+    unsafe {
+        let _ = view.webview().Stop();
+    }
+}
+
+pub fn hard_reload(view: &WebView) {
+    unsafe {
+        let _ = view.webview().CallDevToolsProtocolMethod(
+            w!("Page.reload"),
+            w!("{\"ignoreCache\":true}"),
+            &CallDevToolsProtocolMethodCompletedHandler::create(Box::new(|_, _| Ok(()))),
+        );
+    }
+}
+
+pub fn zoom(view: &WebView, by: f64) {
+    unsafe {
+        let controller = view.controller();
+        let mut now = 1.0;
+        let _ = controller.ZoomFactor(&mut now);
+        let next = if by == 0.0 { 1.0 } else { (now * by).clamp(0.25, 5.0) };
+        let _ = controller.SetZoomFactor(next);
+    }
+}
+
+pub fn devtools(view: &WebView) {
+    unsafe {
+        let _ = view.webview().OpenDevToolsWindow();
+    }
+}
+
+pub fn find(view: &WebView) {
+    let _ = view.focus();
+    let press = |key: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT { wVk: key, dwFlags: flags, ..Default::default() },
+        },
+    };
+    let keys = [
+        press(VK_CONTROL, KEYBD_EVENT_FLAGS(0)),
+        press(VK_F, KEYBD_EVENT_FLAGS(0)),
+        press(VK_F, KEYEVENTF_KEYUP),
+        press(VK_CONTROL, KEYEVENTF_KEYUP),
+    ];
+    unsafe {
+        SendInput(&keys, std::mem::size_of::<INPUT>() as i32);
+    }
+}
+
+pub fn fetch(url: &str, to: &Path) -> bool {
+    unsafe { URLDownloadToFileW(None, &HSTRING::from(url), &HSTRING::from(to), 0, None).is_ok() }
+}
+
+pub fn low_memory() -> bool {
+    let mut status = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    unsafe { GlobalMemoryStatusEx(&mut status).is_ok() && status.dwMemoryLoad >= 88 }
+}
+
+pub fn reveal(path: &Path) {
+    use std::os::windows::process::CommandExt;
+    let _ = std::process::Command::new("explorer.exe")
+        .raw_arg(format!("/select,\"{}\"", path.display()))
+        .spawn();
+}
+
+pub fn single(dir: &Path, url: Option<&str>, wake: impl Fn() + Send + 'static) -> bool {
+    unsafe {
+        let Ok(event) = CreateEventW(None, false, false, w!("Local\\CrystalBrowserWake")) else {
+            return true;
+        };
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            if let Some(url) = url {
+                let _ = std::fs::write(dir.join("open.txt"), url);
+            }
+            let _ = AllowSetForegroundWindow(ASFW_ANY);
+            let _ = SetEvent(event);
+            return false;
+        }
+        let event = event.0 as isize;
+        std::thread::spawn(move || {
+            while WaitForSingleObject(HANDLE(event as *mut _), INFINITE) == WAIT_OBJECT_0 {
+                wake();
+            }
+        });
+        true
+    }
+}
