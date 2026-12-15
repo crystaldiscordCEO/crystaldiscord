@@ -2,7 +2,7 @@
  * @name MessageLogger
  * @author CrystalDiscord
  * @description Удалённые сообщения не пропадают: остаются в чате с пометкой, кто и во сколько. У изменённых виден прежний текст и время правки. Работает локально.
- * @version 1.1.0
+ * @version 1.1.1
  */
 
 const W = BdApi.Webpack;
@@ -124,17 +124,21 @@ module.exports = class MessageLogger {
                 if (!node) continue;
                 let box = node.parentElement && node.parentElement.querySelector(".cd-ml-edit");
                 if (!box) { box = document.createElement("div"); box.className = "cd-ml-edit"; node.after(box); }
+                const state = hist.length + ":" + hist[hist.length - 1].time;
+                if (box.dataset.state === state) continue;
+                box.dataset.state = state;
                 box.textContent = "";
                 const head = document.createElement("b");
                 head.textContent = this.t("изменено", "edited") + " " + this.hhmm(hist[hist.length - 1].time) + ": ";
                 box.appendChild(head);
                 box.appendChild(document.createTextNode(hist.map((x) => x.content).join(this.t(" ← было: ", " ← was: "))));
             }
-            document.documentElement.dataset.cdml = this.del.size + "/" + n + "/" + this.edits.size;
+            const total = this.del.size + "/" + n + "/" + this.edits.size;
+            if (document.documentElement.dataset.cdml !== total) document.documentElement.dataset.cdml = total;
         } catch { }
     }
 
-    scheduleSweep() { if (this.tick) return; this.tick = setTimeout(() => { this.tick = 0; this.sweep(); }, 100); }
+    scheduleSweep(delay = 50) { if (this.tick) return; this.tick = setTimeout(() => { this.tick = 0; if (!document.hidden) this.sweep(); }, delay); }
 
     start() {
         this.load();
@@ -146,9 +150,8 @@ module.exports = class MessageLogger {
         this.boundIntercept = (a) => this.intercept(a);
         if (typeof m.Dispatcher.addInterceptor === "function") { m.Dispatcher.addInterceptor(this.boundIntercept); }
         else { this.api.Patcher.instead(m.Dispatcher, "dispatch", (self, args, orig) => { if (this.active && this.intercept(args[0]) === true) return; return orig(...args); }); }
-        this.observer = new MutationObserver(() => this.scheduleSweep());
+        this.observer = new MutationObserver(() => { if (this.del.size || this.edits.size) this.scheduleSweep(400); });
         this.observer.observe(document.body, { childList: true, subtree: true });
-        this.poll = setInterval(() => this.scheduleSweep(), 1500);
         console.log("[MessageLogger] запущен, диспетчер:", !!m.Dispatcher, "addInterceptor:", typeof m.Dispatcher.addInterceptor === "function");
     }
 
@@ -156,7 +159,6 @@ module.exports = class MessageLogger {
         this.active = false;
         try { this.api.Patcher.unpatchAll(); } catch { }
         try { this.observer?.disconnect(); } catch { }
-        clearInterval(this.poll);
         clearTimeout(this.tick);
         document.querySelectorAll("li.cd-ml-del").forEach((li) => li.classList.remove("cd-ml-del"));
         document.querySelectorAll(".cd-ml-tag,.cd-ml-edit").forEach((x) => x.remove());

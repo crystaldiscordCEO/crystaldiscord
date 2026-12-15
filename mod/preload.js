@@ -1274,7 +1274,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
   };
   function applyMemSaver() {
     const on = !!cfg.memSaver && !cfg.safeMode;
-    if (on && !msTimer) msTimer = setInterval(() => memSweep(''), 180000);
+    if (on && !msTimer) msTimer = setInterval(() => { if (document.hidden) memSweep(''); }, 180000);
     if (!on && msTimer) { clearInterval(msTimer); msTimer = null; }
   }
   document.addEventListener('visibilitychange', () => {
@@ -1374,7 +1374,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     const col = /^#[0-9a-f]{6}$/i.test(T.caretColor || '') ? T.caretColor : '#ffffff';
     setStyle('typing-caret', !off && T.caret
       ? `#ec-caret{position:fixed;left:0;top:0;width:2px;border-radius:2px;background:${col};pointer-events:none;z-index:99999;display:none;will-change:transform;transition:transform ${ms}ms ease,height ${ms}ms ease}` +
-        `#ec-caret.blink{animation:ec-caret-blink 1s ease-in-out infinite}@keyframes ec-caret-blink{0%,100%{opacity:1}50%{opacity:0}}` +
+        `#ec-caret.blink{animation:ec-caret-blink 1.1s steps(1) infinite}@keyframes ec-caret-blink{0%,100%{opacity:1}50%{opacity:0}}` +
         `[data-slate-editor]{caret-color:transparent!important}`
       : '');
     if (off || !T.caret) { const c = document.getElementById('ec-caret'); if (c) c.style.display = 'none'; }
@@ -3965,7 +3965,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
         }
         injectSettings();
       } catch (e) { console.error('[CrystalDiscord] settings', e); } };
-    new MutationObserver(() => { if (!pending) { pending = true; setTimeout(run, 250); } }) // не чаще 4 раз в секунду
+    new MutationObserver(() => { if (!pending && !document.hidden) { pending = true; setTimeout(run, 400); } })
       .observe(document.body, { childList: true, subtree: true });
     run();
   }
@@ -4079,6 +4079,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
   function realCosMain() {
     'use strict';
     if (window.__crystalRC) return;
+    window.__crystalRealCos = true;
     const CD = window.CrystalDiscord || {};
     const NAME = 'RealCosmetics';
     const CDN = 'https://cdn.discordapp.com';
@@ -5380,26 +5381,55 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
       if (old) old.remove();
       if (sig && Object.keys(stat).length) { const e = platEl(stat, small); if (mode === 'prepend') node.prepend(e); else node.after(e); }
     }
-    let platPending = false;
+    const SCAN_GAP = 400, FULL_GAP = 4000, MAX_ROOTS = 80;
+    const SCAN_OWN = /^cd-(pi|rank|np)\b/;
+    const scanRoots = new Set();
+    let scanTimer = 0, scanFull = false, lastFull = 0;
+    const within = (root, sel) => {
+      const list = [...root.querySelectorAll(sel)];
+      if (root.nodeType === 1 && root.matches(sel)) list.unshift(root);
+      return list;
+    };
+    function runScan() {
+      scanTimer = 0;
+      if (document.hidden) { scanRoots.clear(); scanFull = true; return; }
+      const full = scanFull && Date.now() - lastFull >= FULL_GAP;
+      const roots = full ? [document] : [...scanRoots].filter((n) => n.isConnected);
+      scanRoots.clear();
+      if (full) { scanFull = false; lastFull = Date.now(); }
+      const seen = new Set();
+      for (const root of roots) {
+        for (const [sel, small, mode] of PLAT_TARGETS) for (const n of within(root, sel)) if (!seen.has(n)) { seen.add(n); platOne(n, small, mode); }
+      }
+      try { vipScan(false, roots); } catch (e) { log('VIP-значки', e); }
+      if (scanFull) planScan(Math.max(SCAN_GAP, FULL_GAP - (Date.now() - lastFull)));
+    }
+    function planScan(delay) {
+      if (!scanTimer) scanTimer = setTimeout(() => requestIdleCallback(runScan, { timeout: 500 }), delay);
+    }
+    function scanAdded(muts) {
+      if (document.hidden) { scanFull = true; return; }
+      for (const m of muts) for (const n of m.addedNodes) {
+        if (n.nodeType !== 1 || SCAN_OWN.test(n.className)) continue;
+        if (scanRoots.size < MAX_ROOTS) scanRoots.add(n); else scanFull = true;
+      }
+      if (scanRoots.size) planScan(SCAN_GAP);
+    }
     function platScan(all) {
-      if (platPending && !all) return;
-      platPending = true;
-      setTimeout(() => {
-        platPending = false;
-        if (document.hidden) return;
-        const done = new Set();
-        for (const [sel, small, mode] of PLAT_TARGETS) document.querySelectorAll(sel).forEach((n) => { if (!done.has(n)) { done.add(n); platOne(n, small, mode); } });
-        try { vipScan(); } catch (e) { log('VIP-значки', e); }
-      }, all ? 0 : 400);
+      scanFull = true;
+      if (all) { lastFull = 0; clearTimeout(scanTimer); scanTimer = 0; }
+      planScan(all ? 0 : SCAN_GAP);
     }
     function platStart() {
       PresenceStore = findStore('PresenceStore');
       SessionsStore = findStore('SessionsStore');
       try { PresenceStore && PresenceStore.addChangeListener && PresenceStore.addChangeListener(() => platScan(false)); } catch {}
       try {
-        new MutationObserver((muts) => { for (const m of muts) if (m.addedNodes.length) { platScan(false); return; } })
+        new MutationObserver(scanAdded)
           .observe(document.body || document.documentElement, { childList: true, subtree: true });
       } catch {}
+      setInterval(() => { if (!document.hidden) platScan(false); }, 8000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) platScan(false); });
       platScan(true);
       log('значки устройств: присутствие', !!PresenceStore, 'сессии', !!SessionsStore);
     }
@@ -5415,10 +5445,11 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
     if (CD.addStyle) CD.addStyle('crystal-vip', '.cd-rank{display:inline-flex;align-items:center;gap:3px;margin:0 2px 0 5px;vertical-align:middle;position:relative;top:-1px;flex:0 0 auto;user-select:none;cursor:default}'
       + '.cd-vip,.cd-owner,.cd-admin{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:20px;border:2px solid transparent;color:#fff;font:800 6.5px/1 system-ui,sans-serif;letter-spacing:.2px;white-space:nowrap}'
       + '.cd-vip{width:20px;border-radius:50%;background:linear-gradient(#130b20,#130b20) padding-box,conic-gradient(from 200deg,#9b7bf0,#c4b2ff,#efe9ff,#c4b2ff,#9b7bf0) border-box;box-shadow:0 0 6px #9b7bf080;text-shadow:0 0 3px #c4b2ff}'
-      + '.cd-owner{padding:0 6px 0 5px;gap:3px;border-radius:10px;font-size:7.5px;letter-spacing:.6px;color:#ffe9a8;background:linear-gradient(#161004,#161004) padding-box,linear-gradient(110deg,#a8741a,#ffd76a 35%,#fff6d0 50%,#ffd76a 65%,#a8741a) border-box;background-size:100% 100%,250% 100%;box-shadow:0 0 7px #ffc83d70;text-shadow:0 0 4px #ffc83d;animation:cd-owner-shine 3.2s linear infinite}'
-      + '.cd-admin{padding:0 6px 0 5px;gap:3px;border-radius:10px;font-size:7.5px;letter-spacing:.6px;color:#c9ffd9;background:linear-gradient(#04140a,#04140a) padding-box,linear-gradient(110deg,#127a3a,#3ddc78 35%,#d6ffe3 50%,#3ddc78 65%,#127a3a) border-box;background-size:100% 100%,250% 100%;box-shadow:0 0 7px #2ee06a70;text-shadow:0 0 4px #2ee06a;animation:cd-owner-shine 3.2s linear infinite}'
+      + '.cd-owner{padding:0 6px 0 5px;gap:3px;border-radius:10px;font-size:7.5px;letter-spacing:.6px;color:#ffe9a8;background:linear-gradient(#161004,#161004) padding-box,linear-gradient(110deg,#a8741a,#ffd76a 35%,#fff6d0 50%,#ffd76a 65%,#a8741a) border-box;background-size:100% 100%,250% 100%;box-shadow:0 0 7px #ffc83d70;text-shadow:0 0 4px #ffc83d;background-position:0 0,42% 0}'
+      + '.cd-admin{padding:0 6px 0 5px;gap:3px;border-radius:10px;font-size:7.5px;letter-spacing:.6px;color:#c9ffd9;background:linear-gradient(#04140a,#04140a) padding-box,linear-gradient(110deg,#127a3a,#3ddc78 35%,#d6ffe3 50%,#3ddc78 65%,#127a3a) border-box;background-size:100% 100%,250% 100%;box-shadow:0 0 7px #2ee06a70;text-shadow:0 0 4px #2ee06a;background-position:0 0,42% 0}'
       + '.cd-admin svg{width:9px;height:9px;fill:#3ddc78;filter:drop-shadow(0 0 2px #2ee06a)}'
       + '.cd-owner svg{width:9px;height:9px;fill:#ffd76a;filter:drop-shadow(0 0 2px #ffc83d)}'
+      + '.cd-owner:hover,.cd-admin:hover{animation:cd-owner-shine 3.2s linear infinite}'
       + '@keyframes cd-owner-shine{from{background-position:0 0,100% 0}to{background-position:0 0,-150% 0}}'
       + '.cd-rank.big .cd-vip{width:26px;height:26px;font-size:8.5px;border-width:2.5px}.cd-rank.big .cd-owner{height:24px;font-size:9px;padding:0 8px 0 7px;border-radius:12px}.cd-rank.big .cd-owner svg{width:11px;height:11px}.cd-rank.big .cd-admin{height:24px;font-size:9px;padding:0 8px 0 7px;border-radius:12px}.cd-rank.big .cd-admin svg{width:11px;height:11px}');
     // [где искать, большой значок, чей id: '' — из React, 'me' — свой]
@@ -5464,11 +5495,11 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
       if (old) old.remove();
       if (want) node.after(rankEl(id, rank, big));
     }
-    function vipScan(all) {
+    function vipScan(all, roots = [document]) {
       if (document.hidden && !all) return;
       const done = new Set();
       VIP_TARGETS.forEach(([sel, big, who], ti) => {
-        let list; try { list = document.querySelectorAll(sel); } catch { return; }
+        const list = roots.flatMap((root) => within(root, sel));
         list.forEach((n) => { if (!done.has(n)) { done.add(n); vipOne(n, big, who); if (ti === 1 || ti === 2) { try { plateOne(n); } catch {} } } });
       });
     }
