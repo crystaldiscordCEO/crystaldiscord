@@ -127,6 +127,17 @@ const KNOWN: Array<[(details: any) => boolean, () => any]> = [
     }]
 ];
 
+function richestMap(query: Query, match: (module: any, filter: Filter, options: any) => any) {
+    let best: any, size = 0;
+    for (const id in webpackRequire.c) {
+        const mapped = match(webpackRequire.c[id], query.filter, query.options);
+        const count = mapped ? Object.keys(mapped).length : 0;
+        if (count > size) [best, size] = [mapped, count];
+        if (size === Object.keys(query.options.map).length) break;
+    }
+    return best;
+}
+
 const attempted = new Set<string>();
 function loadBySource(filter: Filter) {
     const {searches} = detailsOf(filter);
@@ -151,6 +162,8 @@ function loadBySource(filter: Filter) {
 }
 
 let spent = 0;
+export const isIncomplete = (options: any, value: any) => Boolean(options.map) && Object.keys(options.map).some((key) => value?.[key] === undefined);
+
 export function legacyBulk(queries: Query[], match: (module: any, filter: Filter, options: any) => any) {
     const results = new Map<Query, any>();
     if (!queries.length || spent > TIME_BUDGET) return results;
@@ -159,7 +172,7 @@ export function legacyBulk(queries: Query[], match: (module: any, filter: Filter
     for (const query of queries) {
         const details = detailsOf(query.filter);
         const known = KNOWN.find(([test]) => test(details))?.[1]();
-        const value = known ?? (() => {
+        const value = known ?? (query.options.map ? richestMap(query, match) : undefined) ?? (() => {
             const module = loadBySource(query.filter);
             return module && match(module, query.filter, query.options);
         })();

@@ -996,7 +996,47 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
 
   const start = () => { try { attach(); } catch (e) { log('ERROR attach:', e && e.stack || e); } };
   if (app.isReady()) start(); else app.whenReady().then(start);
+  const GUARD = path.join(DIR, 'plugin-guard.json');
+  const HANG_WAIT = 8000;
+  const starting = new Set();
+  const writeHeld = (held) => { try { fs.writeFileSync(GUARD, JSON.stringify(held)); } catch (e) { log('защита от зависаний: ' + (e && e.message)); } };
+  const ownPlugins = () => { const on = readCfg().plugins || {}; return Object.keys(on).filter((f) => on[f] && !BUILTIN_PLUGINS.has(f)); };
+  ipcMain.on('crystaldiscord:guard-begin', (e, file) => { if (trusted(e)) starting.add(String(file)); });
+  ipcMain.on('crystaldiscord:guard-end', (e, file) => { if (trusted(e)) starting.delete(String(file)); });
+  ipcMain.handle('crystaldiscord:guard-state', guard(() => {
+    let held = { all: false, files: [] };
+    try { const saved = JSON.parse(fs.readFileSync(GUARD, 'utf8')); held = { all: !!saved.all, files: Array.isArray(saved.files) ? saved.files.map(String) : [] }; } catch {}
+    try { fs.unlinkSync(GUARD); } catch {}
+    starting.clear();
+    return held;
+  }));
+  function watchHangs(wc) {
+    let timer = null, asking = false, hung = false;
+    const forget = () => { try { fs.unlinkSync(GUARD); } catch {} };
+    wc.on('unresponsive', () => {
+      hung = true;
+      if (timer || asking || !/^https:\/\/([a-z]+\.)?discord\.com\//.test(wc.getURL()) || !ownPlugins().length) return;
+      timer = setTimeout(async () => {
+        timer = null; asking = true;
+        const files = [...starting];
+        log('Discord завис' + (files.length ? ' при запуске: ' + files.join(', ') : ''));
+        writeHeld({ all: !files.length, files });
+        const en = readCfg().lang === 'en';
+        const { response } = await dialog.showMessageBox({
+          type: 'warning', title: 'CrystalDiscord', noLink: true, defaultId: 0, cancelId: 1,
+          message: en ? 'Discord is not responding' : 'Discord не отвечает',
+          detail: en ? 'One of the added plugins may be the cause. You can restart Discord without them and turn them back on in the Plugins tab.' : 'Причиной может быть один из добавленных плагинов. Можно перезапустить Discord без них, а потом включить их во вкладке «Плагины».',
+          buttons: en ? ['Restart without plugins', 'Wait'] : ['Перезапустить без плагинов', 'Подождать'],
+        }).catch(() => ({ response: 1 }));
+        asking = false;
+        if (response === 0) { app.relaunch(); app.exit(0); }
+        else if (!hung) forget();
+      }, HANG_WAIT);
+    });
+    wc.on('responsive', () => { hung = false; clearTimeout(timer); timer = null; if (!asking) forget(); });
+  }
   app.on('web-contents-created', (_e, wc) => {
+    watchHangs(wc);
     wc.on('preload-error', (_ev, p, err) => log('preload-error', p, err && err.message));
   });
 }
