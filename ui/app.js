@@ -5,7 +5,7 @@ const address = $("address"), inner = $("inner");
 
 let state = null, boot = { combos: [], engines: [], services: [], version: "" };
 let editing = null, picked = -1, options = [], shownPage = null, dragged = 0, lastLayout = "";
-let sources = null, popup = null, closed = { kind: "", at: 0 }, wantFocus = false, clock = 0;
+let sources = null, settingsTab = "look", marksKey = "", popup = null, closed = { kind: "", at: 0 }, wantFocus = false, clock = 0;
 
 function make(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -99,6 +99,23 @@ function tabRow(tab) {
 }
 
 let tabsKey = "", extensionsKey = "";
+function renderMarks() {
+  const bar = $("marks");
+  if (!bar) return;
+  const show = state.settings.marksBar && state.bar.length > 0;
+  bar.hidden = !show;
+  const key = JSON.stringify([show, state.bar]);
+  if (key === marksKey) return;
+  marksKey = key;
+  if (!show) return bar.replaceChildren();
+  bar.replaceChildren(...state.bar.slice(0, 40).map(b => {
+    const letter = make("b", { textContent: (b.title || b.url).slice(0, 1).toUpperCase() });
+    const link = make("a", { href: b.url, title: b.title || b.url }, letter, make("span", { textContent: b.title || b.url }));
+    link.onclick = e => { e.preventDefault(); e.ctrlKey ? send("open", { url: b.url, background: true }) : send("go", { text: b.url }); };
+    link.onauxclick = e => { if (e.button === 1) { e.preventDefault(); send("open", { url: b.url, background: true }); } };
+    return link;
+  }));
+}
 function renderTabs() {
   $("tabs").replaceChildren(...state.tabs.map(tabRow));
 }
@@ -204,6 +221,10 @@ for (const edge of document.querySelectorAll("[data-edge]")) {
 }
 addEventListener("contextmenu", e => { if (e.target.tagName !== "INPUT") e.preventDefault(); });
 addEventListener("keydown", e => {
+  if (e.key === "Escape" && state && document.body.classList.contains("settings")) {
+    send("close", { id: state.active });
+    return;
+  }
   const code = e.keyCode * 8 + (e.ctrlKey ? 1 : 0) + (e.shiftKey ? 2 : 0) + (e.altKey ? 4 : 0);
   if (boot.combos.includes(code)) {
     e.preventDefault();
@@ -423,36 +444,271 @@ const FILTERS = {
   none: "Списков пока нет.",
 };
 
-function settingsPage() {
-  const s = state.settings;
-  const custom = make("input", { className: "text", type: "text", value: s.customEngine, placeholder: "https://site.com/?q=%s" });
-  custom.onchange = () => change("customEngine", custom.value.trim());
-  const refresh = make("button", { className: "plain", textContent: "Обновить списки", type: "button" });
-  refresh.onclick = e => { e.preventDefault(); send("filters"); };
-  const allowed = s.allowed.map(host => {
-    const button = make("button", { className: "plain", textContent: "Снова блокировать" });
-    button.onclick = () => change("allowed", state.settings.allowed.filter(h => h !== host));
-    return make("li", {}, make("span", { className: "link", textContent: host }), button);
-  });
-  const parts = [
-    sections("settings"),
-    make("h1", { textContent: "Настройки" }),
-    make("h2", { textContent: "Поиск и ИИ" }),
-    setting("Поисковик", choice("engine", [...boot.engines, ["custom", "Свой"]])),
-    s.engine === "custom" ? setting("Адрес поиска", custom, "На место %s встанет запрос.") : null,
-    setting("ИИ-панель", choice("ai", boot.services), "Открывается по Ctrl+K или кнопкой рядом с расширениями."),
-    make("h2", { textContent: "Блокировка рекламы" }),
-    setting("Блокировать рекламу и трекеры", toggle("shield")),
-    setting("Списки фильтров", refresh, FILTERS[state.filters]),
-    allowed.length ? make("h2", { textContent: "Сайты, где реклама разрешена" }) : null,
-    allowed.length ? make("ul", { className: "rows" }, ...allowed) : null,
-    make("h2", { textContent: "Вкладки и вид" }),
-    setting("Усыплять вкладки", choice("sleep", [[1, "через 1 минуту"], [5, "через 5 минут"], [15, "через 15 минут"], [60, "через час"], [0, "никогда"]], Number), "Вкладки со звуком, загрузкой или начатым текстом не засыпают."),
-    setting("Возвращать вкладки после запуска", toggle("restore")),
-    setting("Тема", choice("theme", [["system", "Как в Windows"], ["light", "Светлая"], ["dark", "Тёмная"]])),
-    make("p", { className: "hint", textContent: "Crystal " + boot.version }),
+const ACCENTS = ["#7c7cf0", "#2f74d0", "#30b06a", "#c56a3a", "#e0ad2e", "#e06aa0", "#e9edf1"];
+const PRESETS = [
+  { id: "grafit", name: "Графит", mode: "dark", accent: "#2f74d0", oled: false, bg: "#191c21", fg: "#3b424b" },
+  { id: "bumaga", name: "Бумага", mode: "light", accent: "#2f74d0", oled: false, bg: "#f4f6f8", fg: "#c8ced4" },
+  { id: "moh", name: "Мох", mode: "dark", accent: "#30b06a", oled: false, bg: "#111f19", fg: "#2b3c33" },
+  { id: "pesok", name: "Песок", mode: "light", accent: "#c56a3a", oled: false, bg: "#f3ece1", fg: "#d9cab4" },
+  { id: "pustota", name: "Пустота", mode: "dark", accent: "#e9edf1", oled: true, bg: "#000000", fg: "#232830" },
+  { id: "sumerki", name: "Сумерки", mode: "dark", accent: "#9a7cf0", oled: false, bg: "#16131f", fg: "#2e2740" },
+];
+const ENGINE_NOTE = "Без слежки и персональной выдачи";
+const ICONS = {
+  look: "M5 2.5h3.2a1.8 1.8 0 1 1 3.6 0H13.5v3.2a1.7 1.7 0 1 0 0 3.3V13.5H3z",
+  layout: "M2.5 3.5h11v9h-11zM2.5 7h11M6 7v5.5",
+  search: "M6.5 3 7.8 6.7 11.5 8 7.8 9.3 6.5 13 5.2 9.3 1.5 8l3.7-1.3zM12.5 2v3.4M10.8 3.7h3.4",
+  memory: "M4 5.5h8v5H4zM6 3.5v2M10 3.5v2M6 10.5v2M10 10.5v2M2 7h2M2 9h2M12 7h2M12 9h2",
+  data: "M3 4.5c0-1 2.2-1.8 5-1.8s5 .8 5 1.8-2.2 1.8-5 1.8-5-.8-5-1.8zM3 4.5v7c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-7",
+  ext: "M3 5h3.2a1.8 1.8 0 1 1 3.6 0H12.5v3.2a1.7 1.7 0 1 1 0 3.3V13.5H3z",
+  security: "M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z",
+  system: "M2.5 3.5h11v7h-11zM6 13.5h4M8 10.5v3",
+  keys: "M2.5 4.5h11v7h-11zM4.5 7h.01M7 7h.01M9.5 7h.01M5 9.5h6",
+};
+const SECTIONS = [
+  ["look", "Внешний вид"], ["layout", "Раскладка"], ["search", "Поиск и ИИ"],
+  ["memory", "Память"], ["data", "Данные"], ["ext", "Расширения"],
+  ["security", "Безопасность"], ["system", "Система"], ["keys", "Клавиши"],
+];
+
+function swt(on, run) {
+  const sw = make("div", { className: "switch" + (on ? " on" : ""), role: "switch", tabIndex: 0 });
+  sw.setAttribute("aria-checked", String(on));
+  const act = () => run(!on);
+  sw.onclick = act;
+  sw.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); act(); } };
+  return sw;
+}
+function seg(options, value, run) {
+  return make("div", { className: "seg" }, ...options.map(([v, t]) =>
+    Object.assign(make("button", { className: v === value ? "picked" : "", textContent: t }), { onclick: () => run(v) })));
+}
+function slider(key, min, max, step, unit) {
+  const input = make("input", { className: "slider", type: "range", min, max, step, value: state.settings[key] });
+  const val = make("span", { className: "val", textContent: state.settings[key] + (unit || "") });
+  input.oninput = () => (val.textContent = input.value + (unit || ""));
+  input.onchange = () => change(key, Number(input.value));
+  return make("div", { className: "control" }, input, val);
+}
+function srow(label, hint, control) {
+  return make("div", { className: "row" },
+    make("div", { className: "label" }, make("b", { textContent: label }), hint ? make("small", { textContent: hint }) : null),
+    make("div", { className: "control" }, control));
+}
+function toggleRow(label, hint, key) {
+  return srow(label, hint, swt(state.settings[key], v => change(key, v)));
+}
+function set(patch) {
+  send("settings", { value: { ...state.settings, ...patch } });
+}
+
+function sectionLook() {
+  const presets = make("div", { className: "cards" }, ...PRESETS.map(p => {
+    const picked = state.settings.theme === p.mode && state.settings.accent === p.accent && state.settings.oled === p.oled;
+    const demo = make("div", { className: "demo", style: `background:${p.bg}` },
+      make("i", { style: `width:36%;background:${p.accent}` }),
+      make("i", { style: `width:78%;background:${p.fg}` }),
+      make("i", { style: `width:58%;background:${p.fg}` }),
+      make("span", { className: "dot", style: `background:${p.accent}` }));
+    const card = make("button", { className: "theme" + (picked ? " picked" : "") }, demo, make("b", { textContent: p.name }));
+    card.onclick = () => set({ theme: p.mode, accent: p.accent, oled: p.oled });
+    return card;
+  }));
+  const swatches = make("div", { className: "swatches" }, ...ACCENTS.map(hex => {
+    const dot = make("button", { className: "swatch" + (state.settings.accent === hex ? " picked" : ""), style: `background:${hex}` });
+    dot.title = "Акцент";
+    dot.onclick = () => change("accent", hex);
+    return dot;
+  }));
+  return [
+    make("h1", { textContent: "Внешний вид" }),
+    make("p", { className: "lede", textContent: "Тема, акцент и форма. Всё меняется сразу." }),
+    make("div", { className: "group", textContent: "ТЕМЫ" }), presets,
+    make("div", { className: "group", textContent: "ЦВЕТ" }),
+    make("div", { className: "card" },
+      srow("Режим", "Как в Windows при «Авто»", seg([["dark", "Тёмный"], ["light", "Светлый"], ["system", "Авто"]], state.settings.theme, v => change("theme", v))),
+      srow("Акцент", "Кнопки, ссылки, выделение", swatches),
+      toggleRow("Чистый чёрный", "Для OLED-экранов", "oled")),
   ];
-  inner.replaceChildren(...parts.filter(Boolean));
+}
+
+function sectionLayout() {
+  return [
+    make("h1", { textContent: "Раскладка" }),
+    make("p", { className: "lede", textContent: "Где живут вкладки и сколько воздуха вокруг." }),
+    make("div", { className: "group", textContent: "ПАНЕЛЬ" }),
+    make("div", { className: "card" },
+      srow("Где панель", "Вкладки и адрес у верхнего или нижнего края", seg([["top", "Сверху"], ["bottom", "Снизу"]], state.settings.panel, v => change("panel", v)))),
+    make("div", { className: "group", textContent: "ФОРМА" }),
+    make("div", { className: "card" },
+      srow("Скругления", null, slider("radius", 0, 18, 1, "")),
+      srow("Отступы", "0: страница во всё окно", slider("spacing", 0, 16, 1, ""))),
+    make("div", { className: "group", textContent: "ЭЛЕМЕНТЫ" }),
+    make("div", { className: "card" },
+      toggleRow("Кнопки навигации", "Назад, вперёд, обновить", "nav"),
+      toggleRow("Кнопка ИИ", "Панель моделей, Ctrl+K", "aiButton"),
+      toggleRow("Панель закладок", "Под адресной строкой, когда есть закладки", "marksBar")),
+  ];
+}
+
+function sectionSearch() {
+  const pills = make("div", { className: "pills" }, ...[...boot.engines, ["custom", "Свой адрес"]].map(([id, name]) => {
+    const pill = make("button", { className: "pill" + (state.settings.engine === id ? " picked" : "") }, state.settings.engine === id ? glyph("M3.5 8.5 6.5 11.5 12.5 4.5") : null, name);
+    pill.onclick = () => change("engine", id);
+    return pill;
+  }));
+  const parts = [
+    make("h1", { textContent: "Поиск и ИИ" }),
+    make("p", { className: "lede", textContent: "Поисковая система и ИИ-модель сбоку." }),
+    make("div", { className: "group", textContent: "ПОИСКОВАЯ СИСТЕМА" }),
+    make("div", { className: "card" }, srow("Поисковик", ENGINE_NOTE, pills)),
+  ];
+  if (state.settings.engine === "custom") {
+    const custom = make("input", { className: "text", type: "text", value: state.settings.customEngine, placeholder: "https://site.com/?q=%s", style: "width:320px" });
+    custom.onchange = () => change("customEngine", custom.value.trim());
+    parts.push(make("div", { className: "card" }, srow("Адрес поиска", "На место %s встанет запрос", custom)));
+  }
+  const service = make("select", {}, ...boot.services.map(([id, name]) => make("option", { value: id, textContent: name })));
+  service.value = state.settings.ai;
+  service.onchange = () => change("ai", service.value);
+  parts.push(
+    make("div", { className: "group", textContent: "ПАНЕЛЬ ИИ" }),
+    make("div", { className: "card" },
+      srow("Модель", "Открывается по Ctrl+K или кнопкой с искрой", service),
+      srow("Ширина панели", "Или потяни за край панели", slider("aiWidth", 300, 720, 10, ""))));
+  return parts;
+}
+
+function sectionMemory() {
+  return [
+    make("h1", { textContent: "Память" }),
+    make("p", { className: "lede", textContent: "Вкладки засыпают, чтобы не занимать оперативку." }),
+    make("div", { className: "card" },
+      srow("Усыплять вкладки", "Вкладки со звуком, загрузкой или начатым текстом не засыпают",
+        seg([[1, "1 мин"], [5, "5 мин"], [15, "15 мин"], [60, "час"], [0, "никогда"]].map(([v, t]) => [String(v), t]), String(state.settings.sleep), v => change("sleep", Number(v)))),
+      toggleRow("Возвращать вкладки после запуска", null, "restore")),
+    make("p", { className: "hint", style: "margin-top:16px", textContent: "Под нагрузкой (мало свободной памяти) фоновые вкладки засыпают через минуту." }),
+  ];
+}
+
+function sectionData() {
+  const clearBtn = (text, cmd, extra) => {
+    const b = make("button", { className: "plain", textContent: text });
+    b.onclick = () => { if (b.dataset.sure) { send(cmd, extra || {}); b.textContent = "Готово"; } else { b.dataset.sure = 1; b.textContent = "Точно?"; } };
+    return b;
+  };
+  return [
+    make("h1", { textContent: "Данные" }),
+    make("p", { className: "lede", textContent: "История, закладки и данные сайтов хранятся на этом компьютере." }),
+    make("div", { className: "card" },
+      srow("История", "Открыть раздел истории", Object.assign(make("button", { className: "plain", textContent: "Открыть" }), { onclick: () => send("go", { text: "crystal:history" }) })),
+      srow("Очистить историю", null, clearBtn("Очистить", "forgetAll")),
+      srow("Очистить закладки", null, clearBtn("Очистить", "forgetBookmarks")),
+      srow("Данные сайтов", "Cookie, кэш и вход на сайты", clearBtn("Очистить", "clearSiteData"))),
+  ];
+}
+
+function sectionExt() {
+  const openStore = make("button", { className: "plain", textContent: "Открыть Chrome Web Store" });
+  openStore.onclick = () => send("open", { url: "https://chromewebstore.google.com/", background: false });
+  const folder = make("button", { className: "plain", textContent: "Загрузить из папки" });
+  folder.onclick = () => send("extensionFolder");
+  const list = state.extensions.length
+    ? make("div", { className: "card" }, ...state.extensions.map(e => {
+        const check = swt(e.enabled, v => send("extensionSwitch", { id: e.id, on: v }));
+        const remove = make("button", { className: "plain", textContent: "Удалить" });
+        remove.onclick = () => { if (remove.dataset.sure) send("extensionRemove", { id: e.id }); else { remove.dataset.sure = 1; remove.textContent = "Точно?"; } };
+        return srow(e.name, e.page && e.enabled ? "Есть окно, откроется кнопкой расширений" : null, make("div", { className: "control" }, check, remove));
+      }))
+    : make("p", { className: "hint", textContent: state.windows ? "Расширений пока нет. Вставь ссылку из магазина в окне кнопки расширений или загрузи из папки." : "Расширения работают только в Windows." });
+  return [
+    make("h1", { textContent: "Расширения" }),
+    make("p", { className: "lede", textContent: "Расширения и менеджеры паролей из магазина Chrome." }),
+    make("div", { className: "filter" }, openStore, folder),
+    list,
+    state.extensionNote ? make("p", { className: "hint", textContent: state.extensionNote }) : null,
+  ];
+}
+
+function sectionSecurity() {
+  const allowed = state.settings.allowed.map(host => {
+    const btn = make("button", { className: "plain", textContent: "Снова блокировать" });
+    btn.onclick = () => change("allowed", state.settings.allowed.filter(h => h !== host));
+    return srow(host, null, btn);
+  });
+  const refresh = make("button", { className: "plain", textContent: "Обновить списки" });
+  refresh.onclick = () => send("filters");
+  return [
+    make("h1", { textContent: "Безопасность" }),
+    make("p", { className: "lede", textContent: "Блокировка рекламы и трекеров по EasyList, EasyPrivacy и RuAdList." }),
+    make("div", { className: "card" },
+      toggleRow("Блокировать рекламу и трекеры", null, "shield"),
+      srow("Списки фильтров", FILTERS[state.filters], refresh)),
+    allowed.length ? make("div", { className: "group", textContent: "РЕКЛАМА РАЗРЕШЕНА НА САЙТАХ" }) : null,
+    allowed.length ? make("div", { className: "card" }, ...allowed) : null,
+  ];
+}
+
+function sectionSystem() {
+  return [
+    make("h1", { textContent: "Система" }),
+    make("p", { className: "lede", textContent: "О браузере и файлах." }),
+    make("div", { className: "card" },
+      srow("Версия", null, make("span", { className: "val", textContent: "Crystal " + boot.version })),
+      srow("Движок", "Страницы рисует системный WebView2", make("span", { className: "val", textContent: "WebView2" })),
+      srow("Данные", "Папка профиля", make("span", { className: "val", textContent: "%LOCALAPPDATA%\\Crystal" }))),
+    make("p", { className: "hint", style: "margin-top:16px", textContent: "Браузером по умолчанию Crystal пока не становится автоматически, выбери его в параметрах Windows." }),
+  ];
+}
+
+function sectionKeys() {
+  const rows = [
+    ["Открыть, закрыть, вернуть вкладку", ["Ctrl+T", "Ctrl+W", "Ctrl+Shift+T"]],
+    ["Переключить вкладку", ["Ctrl+Tab", "Ctrl+1..9"]],
+    ["Адресная строка", ["Ctrl+L"]],
+    ["Спросить ИИ из адреса", ["Ctrl+Enter"]],
+    ["Панель ИИ-модели", ["Ctrl+K"]],
+    ["Закладка, все закладки", ["Ctrl+D", "Ctrl+Shift+O"]],
+    ["История, загрузки", ["Ctrl+H", "Ctrl+J"]],
+    ["Звук вкладки", ["Ctrl+M"]],
+    ["Поиск, печать", ["Ctrl+F", "Ctrl+P"]],
+    ["Обновить, весь экран, инструменты", ["F5", "F11", "F12"]],
+  ];
+  const table = make("table", { className: "kbd-table" }, ...rows.map(([text, keys]) =>
+    make("tr", {}, make("td", { textContent: text }), make("td", {}, ...keys.map(k => make("kbd", { textContent: k }))))));
+  return [make("h1", { textContent: "Клавиши" }), make("p", { className: "lede", textContent: "Горячие клавиши Crystal." }), make("div", { className: "card", style: "padding:6px 18px" }, table)];
+}
+
+const RENDERERS = { look: sectionLook, layout: sectionLayout, search: sectionSearch, memory: sectionMemory, data: sectionData, ext: sectionExt, security: sectionSecurity, system: sectionSystem, keys: sectionKeys };
+
+function fillSection() {
+  const body = $("cfgbody");
+  if (!body) return;
+  const top = body.scrollTop;
+  body.replaceChildren(make("button", { className: "close", title: "Закрыть, Esc" }, glyph(CROSS)), ...RENDERERS[settingsTab]().filter(Boolean));
+  body.querySelector(".close").onclick = () => send("close", { id: state.active });
+  body.scrollTop = top;
+  for (const b of document.querySelectorAll(".config .nav > button[data-sec]")) b.classList.toggle("picked", b.dataset.sec === settingsTab);
+}
+
+function settingsPage() {
+  const nav = make("aside", { className: "nav" });
+  const search = make("input", { className: "navsearch text", type: "text", placeholder: "Найти настройку", "aria-label": "Найти настройку" });
+  const buttons = SECTIONS.map(([id, name]) => {
+    const b = make("button", { "data-sec": id, className: id === settingsTab ? "picked" : "" }, glyph(ICONS[id]), make("span", { textContent: name }));
+    b.onclick = () => { settingsTab = id; fillSection(); };
+    return b;
+  });
+  search.oninput = () => {
+    const q = search.value.toLowerCase();
+    buttons.forEach(b => (b.hidden = q && !b.textContent.toLowerCase().includes(q)));
+  };
+  nav.append(
+    make("div", { className: "brand" }, make("img", { src: "/icon.svg", alt: "" }), make("div", {}, make("b", { textContent: "Настройки" }), make("small", { textContent: "Crystal" }))),
+    search, ...buttons,
+    make("div", { className: "foot" }, make("kbd", { textContent: "Esc" }), "закрыть"));
+  inner.replaceChildren(make("div", { className: "config" }, nav, make("section", { className: "body", id: "cfgbody" })));
+  fillSection();
 }
 
 function renderPage() {
@@ -467,10 +723,9 @@ function renderPage() {
     const note = $("welcomeNote");
     if (note) note.textContent = state.welcomeNote || "";
   } else if (url === "crystal:settings") {
-    const { engine, allowed, customEngine } = state.settings;
-    const mark = JSON.stringify([engine, allowed, customEngine, state.filters]);
-    if (!same || inner.dataset.mark !== mark) settingsPage();
-    inner.dataset.mark = mark;
+    const mark = JSON.stringify([state.settings, state.filters, state.extensions, state.extensionNote]);
+    if (!same) { settingsPage(); inner.dataset.mark = mark; }
+    else if (inner.dataset.mark !== mark) { fillSection(); inner.dataset.mark = mark; }
   } else if (url === "crystal:downloads") {
     const list = state.downloads.slice().reverse();
     inner.replaceChildren(sections("downloads"), make("h1", { textContent: "Загрузки" }), list.length
@@ -502,8 +757,19 @@ function isDark() {
   const theme = state ? state.settings.theme : "dark";
   return theme === "dark" || (theme === "system" && system.matches);
 }
+function applyVars() {
+  const root = document.documentElement.style;
+  const s = state ? state.settings : null;
+  if (!s) return;
+  if (s.accent) root.setProperty("--flash", s.accent); else root.removeProperty("--flash");
+  root.setProperty("--radius", (s.radius ?? 10) + "px");
+  root.setProperty("--pad", (s.spacing ?? 6) + "px");
+  document.documentElement.classList.toggle("oled", !!s.oled);
+  document.body.classList.toggle("bottom", s.panel === "bottom");
+}
 function paint() {
   document.documentElement.classList.toggle("dark", isDark());
+  applyVars();
 }
 function focusField() {
   wantFocus = false;
@@ -558,6 +824,10 @@ window.crystal = {
       extensionsKey = extensions;
       if (popup && popup.kind === "extensions") openPopup(popup.kind, popup.anchor, popup.width, popup.data, false);
     }
+    document.body.classList.toggle("settings", current().url === "crystal:settings");
+    $("back").hidden = $("forward").hidden = $("reload").hidden = !state.settings.nav;
+    $("models").hidden = !state.settings.aiButton;
+    renderMarks();
     document.body.classList.toggle("maximized", state.maximized);
     $("maximize").title = state.maximized ? "Свернуть в окно" : "Развернуть";
     $("downloads").hidden = !state.downloads.length;

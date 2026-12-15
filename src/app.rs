@@ -113,6 +113,8 @@ enum Command {
     Sources,
     Import { id: String, name: String, bookmarks: bool, history: bool },
     FinishWelcome,
+    ForgetBookmarks,
+    ClearSiteData,
 }
 
 struct Popup {
@@ -949,6 +951,17 @@ impl App {
                     let _ = proxy.send_event(Event::Imported { name, data });
                 });
             }
+            Command::ForgetBookmarks => {
+                self.library.bookmarks.clear();
+                self.unsaved_library = true;
+                self.save();
+                self.dirty = true;
+            }
+            Command::ClearSiteData => {
+                if let Some(ui) = &self.ui {
+                    let _ = ui.clear_all_browsing_data();
+                }
+            }
             Command::FinishWelcome => {
                 let mut settings = self.shared.settings.borrow().clone();
                 settings.onboarded = true;
@@ -1143,6 +1156,7 @@ impl App {
             "host": host,
             "guarded": Shield::guards(&settings, &tab.url),
             "bookmarked": self.library.bookmarked(&tab.url),
+            "bar": self.library.bookmarks.iter().rev().take(60).collect::<Vec<_>>(),
             "ai": self.ai,
             "downloads": self.downloads,
             "settings": *settings,

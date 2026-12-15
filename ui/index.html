@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="shell">
+<div class="chrome" id="chrome">
 <header class="bar" id="bar">
   <button id="back" class="key" data-cmd="back" title="Назад, Alt+Влево"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
   <button id="forward" class="key" data-cmd="forward" title="Вперёд, Alt+Вправо"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
@@ -32,6 +33,8 @@
     <button data-cmd="quit" class="quit" title="Закрыть"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
   </div>
 </header>
+<nav class="marks" id="marks" aria-label="Закладки" hidden></nav>
+</div>
 <main class="stage" id="stage">
   <section class="slot" id="slot"><div class="inner" id="inner"></div></section>
   <div class="grip" id="grip" hidden></div>

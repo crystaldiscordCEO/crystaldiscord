@@ -1,7 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<path fill="#2b5f8f" d="M22 4 6 24l14 36 12-34z"/>
-<path fill="#4b8fc4" d="M22 4 32 26 46 8z"/>
-<path fill="#f0c95a" d="M46 8 32 26l26 2z"/>
-<path fill="#3c79ad" d="M32 26 20 60l24-6z"/>
-<path fill="#1f4a73" d="m32 26 12 28 14-26z"/>
+<defs>
+<linearGradient id="fL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a7b6c3"/></linearGradient>
+<linearGradient id="fR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdd8e0"/><stop offset="1" stop-color="#5f6e7a"/></linearGradient>
+<linearGradient id="fLB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dfe6"/><stop offset="1" stop-color="#8795a2"/></linearGradient>
+<linearGradient id="fRB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa8b5"/><stop offset="1" stop-color="#55636f"/></linearGradient>
+<clipPath id="front"><rect x="0" y="34" width="64" height="30"/></clipPath>
+</defs>
+<ellipse cx="32" cy="34" rx="30" ry="9" transform="rotate(-18 32 34)" fill="none" stroke="#dfe8ef" stroke-width="2" opacity=".45"/>
+<g stroke="#eef3f7" stroke-width="1" stroke-linejoin="round">
+<path d="M32 4 22 28 32 36z" fill="url(#fL)"/>
+<path d="M32 4 42 28 32 36z" fill="url(#fR)"/>
+<path d="M22 28 32 36 32 58z" fill="url(#fLB)"/>
+<path d="M42 28 32 36 32 58z" fill="url(#fRB)"/>
+</g>
+<ellipse cx="32" cy="34" rx="30" ry="9" transform="rotate(-18 32 34)" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" clip-path="url(#front)"/>
 </svg>
