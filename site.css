@@ -50,8 +50,8 @@ nav.over{position:fixed;left:0;right:0}
 nav.over:not(.solid){background:none;border-color:transparent;backdrop-filter:none}
 nav.hide{transform:translateY(-101%)}
 nav .wrap{max-width:none;display:flex;align-items:center;gap:12px;padding:14px max(3vw,20px)}
-.logo{display:flex;align-items:center;gap:11px;font:400 20px/1 var(--serif);text-decoration:none;white-space:nowrap}
-.logo img{width:28px;height:28px;object-fit:contain}
+.logo{flex:none;display:flex;align-items:center;gap:11px;font:400 20px/1 var(--serif);text-decoration:none;white-space:nowrap}
+.logo img{flex:none;width:28px;height:28px;object-fit:contain}
 nav .links{display:flex;gap:4px;margin:0 auto 0 20px}
 nav .links a{padding:9px 13px;color:var(--mute);font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
 nav .links a:hover{color:var(--ivory)}
@@ -104,3 +104,4 @@ footer .fr a,footer .fr button{padding:6px 0;border:0;background:none;color:var(
 footer .fr a:hover,footer .fr button:hover{color:var(--gold)}
 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(min-width:961px) and (max-width:1120px){nav .links{margin-left:8px}nav .links a{padding:9px 8px}nav .wrap{gap:6px}}
