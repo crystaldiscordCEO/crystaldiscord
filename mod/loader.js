@@ -1005,6 +1005,8 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const UPD_FILES = ['loader.js', 'preload.js'];
   let updState = { checked: 0, current: '', latest: '', installed: '', error: '' };
   const localVersion = () => { try { return (/const VERSION = '([\d.]+)'/.exec(fs.readFileSync(PRELOAD, 'utf8')) || [])[1] || '0'; } catch { return '0'; } };
+  const startedVersion = localVersion();
+  ipcMain.handle('crystaldiscord:loader-version', guard(() => startedVersion));
   const vcmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
   const sha256 = (buf) => require('crypto').createHash('sha256').update(buf).digest('hex');
   async function autoUpdate(force) {

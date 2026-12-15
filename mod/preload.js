@@ -2002,6 +2002,8 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
   };
 
   async function startPlugin(p) {
+    await loaderReady;
+    if (loaderStale() && !isBuiltinPlugin(p.file)) return { ok: true, waiting: true };
     if (/\.tsx?$/.test(p.file) || (/^\s*import\s.+from\s|definePlugin\s*\(/m.test(p.source) && /@vencord|definePlugin/.test(p.source) && !/module\.exports/.test(p.source))) return { ok: false, error: TS_ERROR };
     if (isBuiltinPlugin(p.file)) return pluginHostCall('run', p, p.source, { name: p.name, description: p.desc, version: p.version, author: p.author });
     for (const name of needsLibrary(p)) {
@@ -2081,10 +2083,21 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     for (const p of plugins) if (cfg.plugins[p.file] && p.status && p.status.lib === name) await runPlugin(p);
     toast(tx('Библиотека установлена: ', 'Library installed: ') + name);
   }
+  let loaderVersion = VERSION;
+  const loaderStale = () => loaderVersion !== VERSION;
+  const loaderReady = ipcRenderer.invoke('crystaldiscord:loader-version').then((v) => { loaderVersion = String(v || ''); }, () => { loaderVersion = ''; })
+    .then(() => { if (loaderStale()) L('фоновая часть мода старее меню: ' + (loaderVersion || 'без номера') + ' и ' + VERSION); });
   async function restartDiscord() {
     clearTimeout(saveTimer);
     try { await ipcRenderer.invoke('crystaldiscord:set-config', JSON.parse(JSON.stringify(cfg))); } catch {}
-    location.reload();
+    if (!loaderStale()) { location.reload(); return; }
+    ipcRenderer.invoke('crystaldiscord:relaunch').catch(() => toast(tx('Закрой Discord через трей: правый клик по значку у часов, «Выйти из Discord». Потом открой снова.', 'Quit Discord from the tray: right-click its icon near the clock and choose "Quit Discord". Then open it again.'), true));
+  }
+  function staleNotice() {
+    if (!loaderStale()) return null;
+    return h('div', { class: 'ec-state warn ec-stale' }, h('div', {}, h('b', {}, tx('Мод обновился не до конца', 'The mod update is not finished')),
+      h('div', {}, tx('Нужен полный перезапуск Discord, обычной перезагрузки окна мало. До него часть функций не работает.', 'Discord needs a full restart, reloading the window is not enough. Some features do not work until then.')),
+      h('div', { class: 'ec-acts' }, h('button', { class: 'ec-btn sm', onclick: restartDiscord }, tx('Перезапустить Discord', 'Restart Discord')))));
   }
   function explainPluginError(st) {
     const text = String(st.error || '');
@@ -2104,6 +2117,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
       const acts = st.lib && LIBS[st.lib] ? [{ text: tx('Скачать библиотеку', 'Download the library'), run: () => installLibrary(st.lib) }] : [{ text: tx('Запустить снова', 'Try again'), run: () => runPlugin(p).then(() => render()) }];
       return { kind: 'bad', text: explainPluginError(st), details: st.error, acts };
     }
+    if (st.waiting && loaderStale()) return { kind: 'warn', text: tx('Включится после полного перезапуска Discord.', 'Will turn on after a full Discord restart.'), acts: [] };
     if (st.waiting) return { kind: 'warn', text: tx('Включится после перезапуска Discord.', 'Will turn on after restarting Discord.'), acts: [restart] };
     if (st.stopped) return st.restart ? { kind: 'warn', text: tx('Полностью выключится после перезапуска Discord.', 'Will fully turn off after restarting Discord.'), acts: [restart] } : null;
     if (st.restart) return { kind: 'warn', text: tx('Работает. Для полной совместимости перезапусти Discord один раз.', 'Running. Restart Discord once for full compatibility.'), acts: [restart] };
@@ -2478,6 +2492,8 @@ select.ec-sel,.ec-filters select{background:var(--ec-lift);border:1px solid #fff
 .ec-by{color:var(--ec-mute);font-weight:500;font-size:12.5px}
 .ec-card-top .ec-btn{white-space:nowrap;flex:none}
 .ec-btn[disabled]{opacity:.6;cursor:default}
+.ec-stale{margin:0 0 16px;padding:14px 16px;border:1px solid #ffb84d59}
+.ec-stale b{color:#fff}
 .ec-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 8px}
 .ec-mode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px 18px;border-radius:16px;border:1px solid var(--ec-line);background:var(--ec-card);color:var(--ec-ink);text-align:left;cursor:pointer}
 .ec-mode:hover{border-color:#cbb9ff33}
@@ -3130,8 +3146,9 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
       state && state.kind === 'bad' ? h('div', { class: 'ec-state bad' }, h('div', {}, state.text)) : null);
   }
   function tabShop() {
+    if (loaderStale()) return [h('div', { class: 'ec-note' }, tx('Каталог откроется после полного перезапуска Discord.', 'The catalog will open after a full Discord restart.'))];
     if (shop.state === 'idle') loadShop();
-    if (shop.state === 'failed') return [h('div', { class: 'ec-state bad' }, h('div', {}, tx('Каталог не загрузился. Проверь интернет и попробуй ещё раз.', 'The catalog did not load. Check your connection and try again.'), h('div', { class: 'ec-acts' }, h('button', { class: 'ec-btn sm', onclick: () => { loadShop(true); render(); } }, tx('Загрузить снова', 'Load again')))))];
+    if (shop.state === 'failed') return [h('div', { class: 'ec-state bad' }, h('div', {}, tx('Каталог не загрузился. Проверь интернет и попробуй ещё раз.', 'The catalog did not load. Check your connection and try again.'), shop.error ? h('code', {}, shop.error) : null, h('div', { class: 'ec-acts' }, h('button', { class: 'ec-btn sm', onclick: () => { loadShop(true); render(); } }, tx('Загрузить снова', 'Load again')))))];
     if (!shop.items.length) return [h('div', { class: 'ec-note' }, tx('Загружаю каталог…', 'Loading the catalog…'))];
     const grid = h('div', { class: 'ec-grid' });
     const search = h('input', { class: 'ec-in', type: 'search', placeholder: tx('Поиск по каталогу', 'Search the catalog') });
@@ -3999,7 +4016,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
     nodes.push(h('div', { class: 'ec-grow' }), h('div', { class: 'ec-sep' }), h('div', { class: 'ec-tab', role: 'button', tabindex: '0', ...press(() => rootEl.classList.remove('open')) }, iconFor('close'), 'Закрыть'));
     sideEl.replaceChildren(...nodes);
     const content = PAGES()[tab]();
-    mainEl.replaceChildren(h('div', { class: 'ec-main-top' }, searchBox(), xmasSwitch(), langSwitch()), ...content.flat().filter(Boolean)); // язык — только вверху страницы
+    mainEl.replaceChildren(h('div', { class: 'ec-main-top' }, searchBox(), xmasSwitch(), langSwitch()), ...[staleNotice()].filter(Boolean), ...content.flat().filter(Boolean)); // язык — только вверху страницы
     mainEl.scrollTop = shownTab === tab ? keep : 0;
     shownTab = tab;
     applyLang(rootEl);
@@ -4061,7 +4078,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
     document.querySelectorAll('.ec-set-item').forEach((el) => el.classList.toggle('on', open && el.dataset.page === tab));
     if (!open) return;
     const content = PAGES()[tab]();
-    setPanel.querySelector('.ec-in-set').replaceChildren(...content.flat().filter(Boolean));
+    setPanel.querySelector('.ec-in-set').replaceChildren(...[staleNotice(), ...content.flat()].filter(Boolean));
     watchLang(setPanel);
     applyLang(setPanel);
   }
@@ -5891,7 +5908,9 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
       try { plugins = (await withTimeout(ipcRenderer.invoke('crystaldiscord:get-plugins'), 3000)).map(parsePlugin); } catch (e) { L('plugins failed: ' + (e && e.message)); }
       for (const p of plugins) if (BUILTIN_PLUGINS_ON.includes(p.file) && cfg.plugins[p.file] === undefined) { cfg.plugins[p.file] = true; save(); }
       heldPlugins = await ipcRenderer.invoke('crystaldiscord:guard-state').catch(() => heldPlugins);
+      await loaderReady;
       for (const p of plugins) startEnabledPlugin(p);
+      if (loaderStale()) toast(tx('Мод обновился. Открой меню мода и нажми «Перезапустить Discord».', 'The mod was updated. Open the mod menu and press "Restart Discord".'));
       if (plugins.some((p) => p.status && p.status.held)) toast(tx('После зависания Discord запущен без части плагинов. Подробности во вкладке «Плагины».', 'After the freeze Discord started without some plugins. See the Plugins tab.'));
       // Встроенные плагины мода (например, NitroBypass) ставятся один раз и включаются по умолчанию
       ipcRenderer.invoke('crystaldiscord:install-builtin-plugins').then(async () => {

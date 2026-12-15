@@ -3,10 +3,10 @@
   "notes": "Новое меню с поиском и каталог плагинов. Плагины BetterDiscord снова работают после обновления Discord, а если плагин вешает Discord, мод предложит запуск без него. Стили ника с настоящими шрифтами и эффектами Discord. Меньше нагрузки.",
   "files": {
     "loader.js": {
-      "sha256": "2a9e72ab43340a4b4f7ebc55b271e40db48ed1188078a5701cd7331321dcf1d5"
+      "sha256": "53fc6a57f44603b053dd972e5edeabe5f54ba0647f8b343d794f328bbd84b271"
     },
     "preload.js": {
-      "sha256": "d223908089841b0abf4e359600b63dfe4dbea5d9aee4057cd651f72c3816c99c"
+      "sha256": "00da84e68ac43b62ce1aecddb4d749615aa1f0e01e806b8ef8ad395267c764a1"
     }
   }
 }
