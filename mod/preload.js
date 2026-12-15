@@ -1281,6 +1281,237 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     clearTimeout(msHide);
     if (document.hidden && cfg.memSaver && !cfg.safeMode) msHide = setTimeout(() => memSweep('Discord свёрнут'), 30000);
   });
+  const HASHED_CLASS = /\.([A-Za-z][\w-]*?)([_-])([\w-]{6})(?![\w-])/g;
+  const ATTR_CLASS = /(\[class(?:Name)?\s*[*^$~|]?=\s*)(["']?)([^\]"']+)\2(\s*[is]?\])/g;
+  const looksHashed = (hash) => /[A-Z0-9_-]/.test(hash);
+  const ROOTS = ':root,html,html[class],.theme-dark,.theme-light,.theme-darker,.theme-midnight';
+  const RENAMED_VARS = {
+    'background-base-lower': ['background-primary', 'bg-base-primary', 'bg-overlay-chat'],
+    'background-base-low': ['background-secondary', 'bg-base-secondary'],
+    'background-base-lowest': ['background-tertiary', 'bg-base-tertiary', 'bg-overlay-app-frame'],
+    'background-surface-high': ['background-secondary-alt', 'background-secondary'],
+    'background-surface-higher': ['background-floating', 'bg-surface-overlay', 'background-secondary-alt'],
+    'background-surface-highest': ['background-floating', 'bg-surface-overlay'],
+    'modal-background': ['background-floating', 'background-primary'],
+    'card-background-default': ['deprecated-card-bg', 'background-secondary-alt', 'background-secondary'],
+    'background-mod-subtle': ['background-modifier-hover'],
+    'background-mod-normal': ['background-modifier-active'],
+    'background-mod-strong': ['background-modifier-selected'],
+    'interactive-background-hover': ['background-modifier-hover'],
+    'interactive-background-selected': ['background-modifier-selected'],
+    'border-subtle': ['background-modifier-accent'],
+    'input-background-default': ['channeltextarea-background', 'input-background'],
+    'text-default': ['text-normal'],
+    'text-strong': ['header-primary', 'text-normal'],
+    'text-subtle': ['header-secondary', 'text-muted'],
+    'interactive-text-default': ['interactive-normal'],
+    'interactive-text-hover': ['interactive-hover'],
+    'interactive-text-active': ['interactive-active'],
+    'icon-default': ['interactive-normal'],
+    'icon-strong': ['interactive-active', 'header-primary'],
+    'brand-500': ['brand-experiment'],
+    'background-brand': ['brand-experiment', 'brand-500'],
+  };
+  function renamedVars(css) {
+    const defined = new Set([...css.matchAll(/(?:^|[{;\s])--([\w-]+)\s*:/g)].map((m) => m[1]));
+    const used = new Set([...css.matchAll(/var\(\s*--([\w-]+)/g)].map((m) => m[1]));
+    const lines = [];
+    for (const [now, before] of Object.entries(RENAMED_VARS)) {
+      const source = before.find((name) => defined.has(name));
+      if (source && !defined.has(now) && !used.has(now)) lines.push('--' + now + ':var(--' + source + ')!important');
+      if (!source) for (const name of before) if (used.has(name) && !defined.has(name) && !defined.has(now) && name !== now) lines.push('--' + name + ':var(--' + now + ')');
+    }
+    return lines.length ? '\n' + ROOTS + '{' + [...new Set(lines)].join(';') + '}' : '';
+  }
+  function classGroups(css) {
+    const groups = {};
+    for (const [, name, mark, hash] of css.matchAll(HASHED_CLASS)) {
+      if (!looksHashed(hash)) continue;
+      const key = mark === '_' ? hash : name + '-' + hash;
+      (groups[key] || (groups[key] = new Set())).add(name);
+    }
+    return Object.fromEntries(Object.entries(groups).map(([key, names]) => [key, [...names]]));
+  }
+  function classMapMain(groups) {
+    const runtimes = (window.__crystalWreqs || []).filter((r) => r && r.m);
+    let count = 0;
+    for (const r of runtimes) count += Object.keys(r.m).length;
+    const cache = window.__crystalClasses && window.__crystalClasses.count === count ? window.__crystalClasses : null;
+    const sheets = cache ? cache.sheets : new Map();
+    if (!cache) {
+      for (const r of runtimes) {
+        for (const id in r.m) {
+          const source = String(r.m[id]);
+          if (source.length > 20000 || !source.includes('exports={')) continue;
+          for (const [, name, hash] of source.matchAll(/"([A-Za-z][\w-]*?)_([\w-]{6})(?=[" ])/g)) {
+            if (!sheets.has(hash)) sheets.set(hash, new Set());
+            sheets.get(hash).add(name);
+          }
+        }
+      }
+      window.__crystalClasses = { count, sheets };
+    }
+    if (sheets.size < 500) return null;
+    const result = {};
+    for (const [key, names] of Object.entries(groups)) {
+      if (sheets.has(key)) continue;
+      let best = 0, found = [];
+      for (const [hash, known] of sheets) {
+        const score = names.reduce((sum, name) => sum + known.has(name), 0);
+        if (!score || score < best) continue;
+        if (score > best) { best = score; found = []; }
+        found.push(hash);
+      }
+      const unsure = names.length >= 3 && best / names.length < 0.5;
+      if (!found.length || unsure || found.length > (names.length === 1 ? 2 : 3)) continue;
+      result[key] = names.reduce((map, name) => { const now = found.filter((hash) => sheets.get(hash).has(name)).map((hash) => name + '_' + hash); if (now.length) map[name] = now; return map; }, {});
+    }
+    return result;
+  }
+  function renameClasses(css, map) {
+    const nowOf = (name, mark, hash) => (map[mark === '_' ? hash : name + '-' + hash] || {})[name];
+    return css
+      .replace(HASHED_CLASS, (all, name, mark, hash) => {
+        const now = looksHashed(hash) ? nowOf(name, mark, hash) : null;
+        if (!now) return all;
+        return now.length === 1 ? '.' + now[0] : ':is(' + now.map((x) => '.' + x).join(',') + ')';
+      })
+      .replace(ATTR_CLASS, (all, head, quote, value, tail) => {
+        const full = /^([A-Za-z][\w-]*?)([_-])([\w-]{6})$/.exec(value.trim());
+        const now = full && looksHashed(full[3]) ? nowOf(full[1], full[2], full[3]) : null;
+        const text = now ? now[0] : /[a-zA-Z](?:-|__)$/.test(value) ? value.replace(/(?:-|__)$/, '_') : value;
+        return head + '"' + text + '"' + tail;
+      });
+  }
+
+  const CLASS_RETRY = [2500, 6000, 12000, 25000];
+  async function mapClasses(t, attempt = 0) {
+    const groups = classGroups(t.built);
+    if (!Object.keys(groups).length) return;
+    const build = t.built;
+    const map = await webFrame.executeJavaScript('(' + classMapMain.toString() + ')(' + JSON.stringify(groups) + ')').catch(() => null);
+    if (t.built !== build) return;
+    const before = JSON.stringify(t.classes || {});
+    if (map) t.classes = map;
+    if (map && JSON.stringify(map) !== before) { L('тема ' + t.file + ': обновлено групп классов ' + Object.keys(map).length + ' из ' + Object.keys(groups).length); t.veil = null; setStyle('theme-back-' + t.file, ''); applyStyles(); }
+    if (attempt < CLASS_RETRY.length) setTimeout(() => { if (cfg.themes[t.file] && t.built === build) mapClasses(t, attempt + 1); }, CLASS_RETRY[attempt]);
+  }
+  function releaseTheme(t) {
+    for (const url of t.urls || []) URL.revokeObjectURL(url);
+    for (const face of t.faces || []) document.fonts.delete(face);
+    t.urls = null; t.faces = null; t.classes = null; t.shown = ''; t.veil = null;
+  }
+  function openTheme(t) {
+    t.urls = (t.assets || []).map(({ mime, data }) => URL.createObjectURL(new Blob([data], { type: mime })));
+    t.faces = [];
+    for (const font of t.fonts || []) {
+      const asset = t.assets[font.asset];
+      if (!asset || !font.family) continue;
+      const bytes = asset.data;
+      try {
+        const face = new FontFace(font.family, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), { weight: font.weight || 'normal', style: font.style || 'normal', ...(font.unicodeRange ? { unicodeRange: font.unicodeRange } : {}) });
+        t.faces.push(face);
+        face.load().then(() => { if (t.faces && t.faces.includes(face)) document.fonts.add(face); }).catch((e) => L('тема ' + t.file + ': шрифт ' + font.family + ': ' + (e && e.message)));
+      } catch (e) { L('тема ' + t.file + ': шрифт ' + font.family + ': ' + (e && e.message)); }
+    }
+    t.assets = null;
+    mapClasses(t);
+  }
+  function showTheme(t, on) {
+    if (!on) {
+      if (t.urls) { releaseTheme(t); t.built = null; }
+      setStyle('theme-file-' + t.file, ''); setStyle('theme-back-' + t.file, '');
+      return;
+    }
+    if (t.built == null) { if (!t.building && !t.error) buildTheme(t); return; }
+    if (!t.urls) openTheme(t);
+    const key = JSON.stringify([t.classes, (cfg.boost || {}).calmThemes]);
+    if (t.shown === key && document.getElementById('crystaldiscord-style-theme-file-' + t.file)) return;
+    t.shown = key;
+    const css = calmCss(renameClasses(t.built, t.classes || {}) + renamedVars(t.built)).replace(/crystal-asset:(\d+)/g, (_, i) => t.urls[i] || '');
+    setStyle('theme-file-' + t.file, css);
+    watchBackground();
+  }
+
+  const BACK_POINTS = [[0.3, 0.3], [0.5, 0.3], [0.7, 0.3], [0.3, 0.55], [0.5, 0.55], [0.7, 0.55], [0.5, 0.75], [0.08, 0.5], [0.9, 0.5]];
+  const VEIL = 0.62;
+  const alphaOf = (color) => {
+    if (!color || color === 'transparent') return 0;
+    const slash = /\/\s*([\d.]+)(%?)\s*\)$/.exec(color);
+    if (slash) return slash[2] ? slash[1] / 100 : Number(slash[1]);
+    const rgba = /^rgba\(.*,\s*([\d.]+)\s*\)$/.exec(color);
+    return rgba ? Number(rgba[1]) : 1;
+  };
+  const carries = (el, url) => ['', '::before', '::after'].some((part) => getComputedStyle(el, part || null).backgroundImage.includes(url));
+  function backgroundState(url) {
+    const own = '#ec-root,#ec-set-panel,#ec-gem,#ec-toast,#ec-lightbox';
+    const wide = (el) => { if (el === document.body || el === document.documentElement) return true; const box = el.getBoundingClientRect(); return box.width * box.height > innerWidth * innerHeight * 0.5; };
+    const layers = [document.documentElement, ...[...document.querySelectorAll('body, #app-mount, #app-mount *')].slice(0, 400)].filter((el) => wide(el) && carries(el, url));
+    const carrier = layers.length > 0;
+    const inline = layers.map((el) => el.style.pointerEvents);
+    layers.forEach((el) => { el.style.pointerEvents = 'auto'; });
+    let seen = 0;
+    const tops = new Set(), under = new Set();
+    for (const [x, y] of BACK_POINTS) {
+      const stack = document.elementsFromPoint(innerWidth * x, innerHeight * y).filter((el) => !el.closest(own));
+      const blockers = [];
+      let open = false;
+      for (const el of stack) {
+        if (layers.includes(el)) { open = !blockers.length; break; }
+        if (alphaOf(getComputedStyle(el).backgroundColor) >= 0.9) blockers.push(el);
+      }
+      if (open) seen++;
+      blockers.forEach((el, i) => { const box = el.getBoundingClientRect(); if (box.width * box.height > innerWidth * innerHeight * 0.04) (i ? under : tops).add(el); });
+    }
+    layers.forEach((el, i) => { el.style.pointerEvents = inline[i]; });
+    return { carrier, seen, tops, under };
+  }
+  const selectorOf = (el) => {
+    if (el === document.documentElement) return 'html';
+    if (el === document.body) return 'body';
+    if (el.id === 'app-mount') return '#app-mount';
+    const hashed = [...el.classList].find((name) => /_[\w-]{6}$/.test(name));
+    return hashed ? '.' + CSS.escape(hashed) : '';
+  };
+  function ensureBackground() {
+    if (document.hidden || cfg.safeMode || document.querySelector('[class*="backdrop_"], #ec-root.open')) return;
+    for (const t of themes) {
+      if (!cfg.themes[t.file] || !t.urls || !(t.background >= 0)) continue;
+      const url = t.urls[t.background];
+      const state = backgroundState(url);
+      if (state.carrier && state.seen >= 3) continue;
+      const veil = t.veil || (t.veil = { carrier: false, rules: new Map() });
+      const missing = !state.carrier && !veil.carrier;
+      if (missing) veil.carrier = true;
+      const paint = (el, value) => {
+        const selector = selectorOf(el);
+        if (!selector || veil.rules.get(selector) === value) return false;
+        if (veil.rules.has(selector) && value === 'transparent') return false;
+        veil.rules.set(selector, value);
+        return true;
+      };
+      let changed = missing;
+      for (const el of state.under) if (!state.tops.has(el)) changed = paint(el, 'transparent') || changed;
+      for (const el of state.tops) {
+        const selector = selectorOf(el);
+        if (!selector || veil.rules.has(selector)) continue;
+        const base = ['html', 'body', '#app-mount'].includes(selector);
+        changed = paint(el, base ? 'transparent' : 'color-mix(in srgb,' + getComputedStyle(el).backgroundColor + ' ' + VEIL * 100 + '%,transparent)') || changed;
+      }
+      if (!changed) continue;
+      const rules = [...veil.rules].map(([selector, value]) => (['html', 'body', '#app-mount'].includes(selector) ? selector : 'html ' + selector) + '{background-color:' + value + '!important}');
+      const carrier = veil.carrier ? 'html body{background:url("' + url + '") center/cover no-repeat fixed!important}' : '';
+      setStyle('theme-back-' + t.file, carrier + rules.join(''));
+      L('тема ' + t.file + ': фон ' + (veil.carrier ? 'поставлен модом' : 'открыт') + ', слоёв ' + veil.rules.size);
+      watchBackground();
+    }
+  }
+  let backTimer = 0;
+  function watchBackground() { clearTimeout(backTimer); backTimer = setTimeout(ensureBackground, 1500); }
+  if (window.navigation) window.navigation.addEventListener('navigatesuccess', watchBackground);
+  addEventListener('resize', watchBackground);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) watchBackground(); });
+
   const calmCss = (css) => ((cfg.boost || {}).calmThemes === false ? css : css.replace(/(animation(?:-iteration-count)?\s*:[^;}]*?)\binfinite\b/gi, (_, head) => head + '1'));
   function applyStyles() {
     const off = !!cfg.safeMode;
@@ -1293,7 +1524,7 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
     setStyle('boost-noanim', !off && B.noAnimations ? '*,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important}' : '');
     setStyle('profile', ''); // старое оформление панели профиля убрано
     for (const t of THEMES_BUILTIN) setStyle('theme-' + t.id, !off && cfg.themes[t.id] ? t.css : '');
-    for (const t of themes) setStyle('theme-file-' + t.file, !off && cfg.themes[t.file] ? calmCss(t.built != null ? t.built : t.source) : '');
+    for (const t of themes) showTheme(t, !off && !!cfg.themes[t.file]);
     setStyle('custom', !off && cfg.customCss ? cfg.customCss : '');
     applyLook();
     applyFeatures();
@@ -2552,7 +2783,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
   const labelOf = (id) => (LBL[cfg.lang] || LBL.ru)[id] || id;
   const headTitle = () => (cfg.lang === 'en' ? 'CrystalDiscord Settings' : 'Настройки CrystalDiscord');
 
-  const EN = {"100% (обычный)": "100% (normal)", "Language / Язык": "Language / Язык", "Аркадный (8-бит)": "Arcade (8-bit)", "Быстро": "Fast", "Обычно": "Normal", "Плавно": "Smooth", "Очень плавно": "Very smooth", "Геймерский (в стиле CS)": "Gamer (CS style)", "Пиксельный (как в Minecraft)": "Pixel (Minecraft-like)", "Эпичный (в стиле Dota 2)": "Epic (Dota 2 style)", "Мягкий и круглый": "Soft and round", "Обычный Discord": "Default Discord", "Глитч": "Glitch", "Громкость звука набора": "Typing sound volume", "Добавить звук": "Add sound", "Загрузить тему": "Upload theme", "Звук набора": "Typing sound", "Картинка": "Picture", "Каталог тем": "Theme catalog", "Мои темы": "My themes", "Набор текста и шрифт": "Typing & font", "Звук на каждую букву в поле сообщения. «Добавить звук»: выбери MP3, WAV, OGG и др. (до 3 МБ), название файла станет названием звука.": "A sound for every letter in the message box. “Add sound”: pick an MP3, WAV, OGG etc. (up to 3 MB); the file name becomes the sound name.", "Курсор в поле сообщения плавно «доезжает» до каждой новой буквы, как SmoothType в Endcord.": "The cursor in the message box glides to each new letter, like SmoothType in Endcord.", "Меняется сразу во всём Discord (меню мода остаётся со своим шрифтом). Свои шрифты (TTF, OTF, WOFF, WOFF2) кидай в папку шрифтов и жми «Обновить».": "Changes all of Discord instantly (the mod menu keeps its own font). Drop your own fonts (TTF, OTF, WOFF, WOFF2) into the fonts folder and press “Refresh”.", "Готовые темы с GitHub: один клик, и тема скачана в папку тем и включена. Пока включена CSS-тема, свои цвета из вкладки «Цвета» не применяются, чтобы не перекрывать её.": "Ready-made themes from GitHub: one click and the theme is downloaded and enabled. While a CSS theme is on, your own colors from the Colors tab are paused so they don’t cover it.", "Если тема сломала внешний вид, выключи её здесь или включи «Безопасный режим» на главной странице.": "If a theme broke the look, turn it off here or enable Safe mode on the home page.", "Загрузи свою тему (.css, в том числе темы BetterDiscord). Мод сам скачает и вшьёт всё, что тема подгружает по ссылкам (@import, картинки), иначе Discord их блокирует и тема не работает. Картинку для превью можно выбрать кнопкой «Картинка» или положить рядом с темой файл с тем же именем (.png/.jpg).": "Upload your own theme (.css, including BetterDiscord themes). The mod downloads and embeds everything the theme loads by link (@import, images); otherwise Discord blocks them and the theme doesn’t work. Pick a preview with the “Picture” button or put a file with the same name (.png/.jpg) next to the theme.", "Если выключить, мод не будет ничего скачивать сам. Проверить можно кнопкой ниже.": "If turned off, the mod won’t download anything by itself. You can check with the button below.", "Мод обновляется сам: при запуске Discord и раз в 6 часов он проверяет новую версию в репозитории CrystalDiscord на GitHub, скачивает её и включает при следующем запуске Discord. Настройки, темы и плагины не трогаются.": "The mod updates itself: when Discord starts and every 6 hours it checks the CrystalDiscord repository on GitHub for a new version, downloads it and turns it on at the next Discord launch. Settings, themes and plugins are kept.", "Новогодний режим: гирлянда, снег и шапка на кристалле": "New Year mode: garland, snow and a hat on the crystal", "Обновить": "Refresh", "Обновлять автоматически": "Update automatically", "Оптимизация": "Optimization", "Отпусти ползунок, чтобы услышать.": "Release the slider to hear it.", "Папка звуков": "Sounds folder", "Папка шрифтов": "Fonts folder", "Пересобрать": "Rebuild", "Плавный курсор": "Smooth cursor", "Пример плагина CrystalDiscord": "CrystalDiscord example plugin", "Проверить": "Test", "Проверить сейчас": "Check now", "Размер текста": "Text size", "Случайный из моих": "Random from mine", "Стандартный щелчок": "Standard click", "Удалить": "Delete", "Установить": "Install", "Шрифт и размер текста": "Font and text size", "Шрифт, плавный курсор и звук при наборе сообщений.": "Font, smooth cursor and sound while typing.", "Вкладка «Косметика» теперь показывает настоящие украшения аватара, таблички имени и эффекты профиля из магазина Discord, а также значки и стиль ника. Видно друзьям с CrystalDiscord через сервер синхронизации.": "The Cosmetics tab now shows real avatar decorations, nameplates and profile effects from the Discord shop, plus badges and name style. Friends with CrystalDiscord see them via the sync server.", "Настоящая косметика из магазина Discord: украшения аватара, таблички имени, эффекты профиля, значки и стиль ника. Видна тебе и друзьям с CrystalDiscord.": "Real cosmetics from the Discord shop: avatar decorations, nameplates, profile effects, badges and name style. Visible to you and friends with CrystalDiscord.", "Так твой профиль выглядит с косметикой из мода. Ниже можно поменять имя, юзернейм и «Обо мне».": "This is how your profile looks with the mod’s cosmetics. Below you can change your name, username and About me.", "Это визуальная подмена: на аккаунте ничего не покупается и не меняется. Каталог загружается обычным запросом твоего Discord к магазину, только на чтение.": "It’s a visual swap: nothing is bought or changed on your account. The catalog is loaded with a normal read-only request from your Discord to the shop.", "Косметика из магазина Discord": "Cosmetics from the Discord shop", "Красивый фон и полупрозрачные панели.": "A beautiful background and translucent panels.", "ClearVision в красных тонах.": "ClearVision in red.", "ClearVision в синих тонах.": "ClearVision in blue.", "ClearVision в зелёных тонах.": "ClearVision in green.", "Прозрачный Discord поверх картинки.": "Transparent Discord over a picture.", "Discord в стиле Android (Material You).": "Discord in Android style (Material You).", "Discord в стиле Spotify.": "Discord in Spotify style.", "Мягкие цвета и фоновая картинка.": "Soft colors and a background picture.", "Панели «матовое стекло» поверх картинки.": "Frosted-glass panels over a picture.", "Полностью чёрная тема для AMOLED-экранов.": "A fully black theme for AMOLED screens.", "Приглушённые розово-сосновые тона.": "Muted rose-pine tones.", "Rosé Pine потемнее.": "A darker Rosé Pine.", "Светлая версия Rosé Pine.": "The light version of Rosé Pine.", "Тема загружена и включена": "Theme uploaded and enabled", "Темы загружены и включены": "Themes uploaded and enabled", "Тема удалена": "Theme deleted", "Звук добавлен": "Sound added", "Звуки добавлены": "Sounds added", "Звук удалён": "Sound deleted", "Шрифт и размер применены": "Font and size applied", "Скачиваю…": "Downloading…", "Собираю тему…": "Building theme…", 
+  const EN = {"100% (обычный)": "100% (normal)", "Language / Язык": "Language / Язык", "Аркадный (8-бит)": "Arcade (8-bit)", "Быстро": "Fast", "Обычно": "Normal", "Плавно": "Smooth", "Очень плавно": "Very smooth", "Геймерский (в стиле CS)": "Gamer (CS style)", "Пиксельный (как в Minecraft)": "Pixel (Minecraft-like)", "Эпичный (в стиле Dota 2)": "Epic (Dota 2 style)", "Мягкий и круглый": "Soft and round", "Обычный Discord": "Default Discord", "Глитч": "Glitch", "Громкость звука набора": "Typing sound volume", "Добавить звук": "Add sound", "Загрузить тему": "Upload theme", "Звук набора": "Typing sound", "Картинка": "Picture", "Каталог тем": "Theme catalog", "Мои темы": "My themes", "Набор текста и шрифт": "Typing & font", "Звук на каждую букву в поле сообщения. «Добавить звук»: выбери MP3, WAV, OGG и др. (до 3 МБ), название файла станет названием звука.": "A sound for every letter in the message box. “Add sound”: pick an MP3, WAV, OGG etc. (up to 3 MB); the file name becomes the sound name.", "Курсор в поле сообщения плавно «доезжает» до каждой новой буквы, как SmoothType в Endcord.": "The cursor in the message box glides to each new letter, like SmoothType in Endcord.", "Меняется сразу во всём Discord (меню мода остаётся со своим шрифтом). Свои шрифты (TTF, OTF, WOFF, WOFF2) кидай в папку шрифтов и жми «Обновить».": "Changes all of Discord instantly (the mod menu keeps its own font). Drop your own fonts (TTF, OTF, WOFF, WOFF2) into the fonts folder and press “Refresh”.", "Готовые темы с GitHub: один клик, и тема скачана в папку тем и включена. Пока включена CSS-тема, свои цвета из вкладки «Цвета» не применяются, чтобы не перекрывать её.": "Ready-made themes from GitHub: one click and the theme is downloaded and enabled. While a CSS theme is on, your own colors from the Colors tab are paused so they don’t cover it.", "Если тема сломала внешний вид, выключи её здесь или включи «Безопасный режим» на главной странице.": "If a theme broke the look, turn it off here or enable Safe mode on the home page.", "Загрузи свою тему (.css, в том числе темы BetterDiscord). Мод сам скачает и вшьёт всё, что тема подгружает по ссылкам (@import, картинки, шрифты), иначе Discord их блокирует и тема не работает. Картинку для превью можно выбрать кнопкой «Картинка» или положить рядом с темой файл с тем же именем (.png/.jpg).": "Upload your own theme (.css, including BetterDiscord themes). The mod downloads and embeds everything the theme loads by link (@import, images); otherwise Discord blocks them and the theme doesn’t work. Pick a preview with the “Picture” button or put a file with the same name (.png/.jpg) next to the theme.", "Если выключить, мод не будет ничего скачивать сам. Проверить можно кнопкой ниже.": "If turned off, the mod won’t download anything by itself. You can check with the button below.", "Мод обновляется сам: при запуске Discord и раз в 6 часов он проверяет новую версию в репозитории CrystalDiscord на GitHub, скачивает её и включает при следующем запуске Discord. Настройки, темы и плагины не трогаются.": "The mod updates itself: when Discord starts and every 6 hours it checks the CrystalDiscord repository on GitHub for a new version, downloads it and turns it on at the next Discord launch. Settings, themes and plugins are kept.", "Новогодний режим: гирлянда, снег и шапка на кристалле": "New Year mode: garland, snow and a hat on the crystal", "Обновить": "Refresh", "Обновлять автоматически": "Update automatically", "Оптимизация": "Optimization", "Отпусти ползунок, чтобы услышать.": "Release the slider to hear it.", "Папка звуков": "Sounds folder", "Папка шрифтов": "Fonts folder", "Пересобрать": "Rebuild", "Плавный курсор": "Smooth cursor", "Пример плагина CrystalDiscord": "CrystalDiscord example plugin", "Проверить": "Test", "Проверить сейчас": "Check now", "Размер текста": "Text size", "Случайный из моих": "Random from mine", "Стандартный щелчок": "Standard click", "Удалить": "Delete", "Установить": "Install", "Шрифт и размер текста": "Font and text size", "Шрифт, плавный курсор и звук при наборе сообщений.": "Font, smooth cursor and sound while typing.", "Вкладка «Косметика» теперь показывает настоящие украшения аватара, таблички имени и эффекты профиля из магазина Discord, а также значки и стиль ника. Видно друзьям с CrystalDiscord через сервер синхронизации.": "The Cosmetics tab now shows real avatar decorations, nameplates and profile effects from the Discord shop, plus badges and name style. Friends with CrystalDiscord see them via the sync server.", "Настоящая косметика из магазина Discord: украшения аватара, таблички имени, эффекты профиля, значки и стиль ника. Видна тебе и друзьям с CrystalDiscord.": "Real cosmetics from the Discord shop: avatar decorations, nameplates, profile effects, badges and name style. Visible to you and friends with CrystalDiscord.", "Так твой профиль выглядит с косметикой из мода. Ниже можно поменять имя, юзернейм и «Обо мне».": "This is how your profile looks with the mod’s cosmetics. Below you can change your name, username and About me.", "Это визуальная подмена: на аккаунте ничего не покупается и не меняется. Каталог загружается обычным запросом твоего Discord к магазину, только на чтение.": "It’s a visual swap: nothing is bought or changed on your account. The catalog is loaded with a normal read-only request from your Discord to the shop.", "Косметика из магазина Discord": "Cosmetics from the Discord shop", "Красивый фон и полупрозрачные панели.": "A beautiful background and translucent panels.", "ClearVision в красных тонах.": "ClearVision in red.", "ClearVision в синих тонах.": "ClearVision in blue.", "ClearVision в зелёных тонах.": "ClearVision in green.", "Прозрачный Discord поверх картинки.": "Transparent Discord over a picture.", "Discord в стиле Android (Material You).": "Discord in Android style (Material You).", "Discord в стиле Spotify.": "Discord in Spotify style.", "Мягкие цвета и фоновая картинка.": "Soft colors and a background picture.", "Панели «матовое стекло» поверх картинки.": "Frosted-glass panels over a picture.", "Полностью чёрная тема для AMOLED-экранов.": "A fully black theme for AMOLED screens.", "Приглушённые розово-сосновые тона.": "Muted rose-pine tones.", "Rosé Pine потемнее.": "A darker Rosé Pine.", "Светлая версия Rosé Pine.": "The light version of Rosé Pine.", "Тема загружена и включена": "Theme uploaded and enabled", "Темы загружены и включены": "Themes uploaded and enabled", "Тема удалена": "Theme deleted", "Звук добавлен": "Sound added", "Звуки добавлены": "Sounds added", "Звук удалён": "Sound deleted", "Шрифт и размер применены": "Font and size applied", "Скачиваю…": "Downloading…", "Собираю тему…": "Building theme…", 
     'Компактный чат': 'Compact chat', 'Меньше отступов между сообщениями': 'Less spacing between messages',
     'Скрыть Nitro / Магазин': 'Hide Nitro / Shop', 'Убирает вкладки Nitro и Магазин из списка ЛС': 'Removes the Nitro and Shop tabs from the DM list',
     'Тонкие скроллбары': 'Thin scrollbars', 'Узкие полосы прокрутки': 'Narrow scrollbars',
@@ -3510,22 +3741,25 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
     const prev = new Map(themes.map((t) => [t.file, t]));
     try { themes = (await withTimeout(inv('get-themes'), 3000)).map((t) => {
       const o = prev.get(t.file);
-      const keep = o && o.source === t.source ? { built: o.built, preview: o.preview, info: o.info, error: o.error } : {};
-      return { ...t, ...metaOf(t.source, t.file), ...keep };
+      const keep = o && o.source === t.source ? o : {};
+      return Object.assign(keep, t, metaOf(t.source, t.file));
     }); } catch { themes = []; }
     // свои темы собираем: вшиваем @import и картинки, иначе Discord их не загрузит
-    for (const t of themes) if (t.built == null && !t.building) buildTheme(t);
+    for (const [file, old] of prev) if (old.urls && !themes.includes(old)) { releaseTheme(old); setStyle('theme-file-' + file, ''); setStyle('theme-back-' + file, ''); }
+    for (const t of themes) if (!t.building && t.built == null && (cfg.themes[t.file] || !t.info)) buildTheme(t, false, !cfg.themes[t.file]);
   }
-  async function buildTheme(t, force) {
-    t.building = true;
+  async function buildTheme(t, force, light) {
+    if (force) { releaseTheme(t); t.built = null; }
+    t.building = true; t.error = '';
     try {
-      const r = await inv('theme-build', t.file, !!force);
-      if (r && r.ok) { t.built = r.css; t.preview = r.preview || ''; t.info = r.info || null; t.error = ''; }
-      else t.error = (r && r.error) || 'ошибка';
+      const r = await inv('theme-build', t.file, !!force, !!light);
+      if (!r || !r.ok) t.error = (r && r.error) || 'ошибка';
+      else if (light) { t.preview = r.preview || t.preview || ''; t.info = r.info || t.info || null; }
+      else { releaseTheme(t); Object.assign(t, { built: r.css, assets: r.assets, fonts: r.fonts, background: r.background, preview: r.preview || '', info: r.info || null }); }
     } catch (e) { t.error = String((e && e.message) || e); }
     t.building = false;
     if (cfg.themes[t.file]) applyStyles();
-    try { if (themeSub === 'mine') render(); } catch {}
+    try { if (tab === 'themes') render(); } catch {}
   }
   async function checkUpdate() {
     if (!cfg.updateUrl) return { ok: false, error: 'Сначала укажи ссылку на файл обновлений' };
@@ -3606,7 +3840,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
     return [
       h('h2', {}, labelOf('news')),
       h('p', { class: 'ec-sub' }, 'История версий CrystalDiscord.'),
-      e('1.44.0', tx('Новое меню, плагины BetterDiscord и стили ника', 'New menu, BetterDiscord plugins and name styles'), tx('Меню в новом оформлении. Плагины BetterDiscord снова работают после обновления Discord, появился каталог плагинов и поиск по меню. Если плагин вешает Discord, мод предложит запуск без него. Стили ника используют шрифты и эффекты самого Discord и видны во всём Discord.', 'The menu has a new look. BetterDiscord plugins work again after the Discord update, with a plugin catalog and menu search. If a plugin freezes Discord, the mod offers to start without it. Name styles use Discord fonts and effects and show up across Discord.')),
+      e('1.44.0', tx('Новое меню, плагины BetterDiscord и стили ника', 'New menu, BetterDiscord plugins and name styles'), tx('Темы снова показывают фон, работают и со старыми классами Discord, а своя тема ставится вместе с картинками и шрифтами из её папки. Меню в новом оформлении. Плагины BetterDiscord снова работают после обновления Discord, появился каталог плагинов и поиск по меню. Если плагин вешает Discord, мод предложит запуск без него. Стили ника используют шрифты и эффекты самого Discord и видны во всём Discord.', 'Themes show their background again and work even with old Discord classes; your own theme is added together with the images and fonts from its folder. The menu has a new look. BetterDiscord plugins work again after the Discord update, with a plugin catalog and menu search. If a plugin freezes Discord, the mod offers to start without it. Name styles use Discord fonts and effects and show up across Discord.')),
       e('1.12.0', 'Косметика из магазина Discord', 'Вкладка «Косметика» теперь показывает настоящие украшения аватара, таблички имени и эффекты профиля из магазина Discord, а также значки и стиль ника. Видно друзьям с CrystalDiscord через сервер синхронизации.'),
       e('1.11.0', 'Наборы и свои файлы', 'Наборы Снежный барс, Тёмные розы, Тёмное сердце и свои файлы косметики.'),
       e('1.10.0', 'Косметика профиля', '16 украшений аватара, 8 табличек имени, 6 рамок и 10 эффектов профиля. Видны только тебе.'),
@@ -3877,18 +4111,17 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
           toggle(() => !!cfg.themes[t.file], (v) => { cfg.themes[t.file] = v; applyStyles(); save(); render(); })),
         h('div', { class: 'ec-tacts' },
           btn('Картинка', async () => { const r = await inv('theme-set-preview', t.file).catch(() => null); if (r && r.ok) { t.preview = r.preview; render(); } }, true),
-          btn('Пересобрать', () => { t.built = null; buildTheme(t, true); render(); }, true),
+          btn('Пересобрать', () => { buildTheme(t, true); render(); }, true),
           btn('Удалить', async () => { if (await inv('theme-delete', t.file).catch(() => false)) { delete cfg.themes[t.file]; setStyle('theme-file-' + t.file, ''); save(); toast('Тема удалена'); await reload(); } }, true)),
         t.error ? h('div', { class: 'ec-terr' }, 'Не собралась: ' + t.error)
-          : t.info && t.info.outdated ? h('div', { class: 'ec-terr' }, 'Тема сделана под старый Discord (до 2023 года): Discord с тех пор переименовал элементы, поэтому большая часть её стилей уже не действует. Это не исправить со стороны мода: возьми свежую тему из «Каталога тем».')
-          : t.info && t.info.errors && t.info.errors.length && !t.info.ok ? h('div', { class: 'ec-terr' }, 'Ничего не скачалось: ' + t.info.errors[0]) : null);
+          : t.info && t.info.errors && t.info.errors.length ? h('div', { class: 'ec-terr', title: t.info.errors.join('\n') }, (t.info.errors.length > 1 ? tx('Не скачалось файлов: ', 'Files not downloaded: ') + t.info.errors.length + '. ' : '') + tx('Автор темы ссылается на то, чего уже нет: ', 'The theme links to something that no longer exists: ') + t.info.errors[0]) : null);
     });
     return [
-      h('p', { class: 'ec-sub' }, 'Загрузи свою тему (.css, в том числе темы BetterDiscord). Мод сам скачает и вшьёт всё, что тема подгружает по ссылкам (@import, картинки), иначе Discord их блокирует и тема не работает. Картинку для превью можно выбрать кнопкой «Картинка» или положить рядом с темой файл с тем же именем (.png/.jpg).'),
+      h('p', { class: 'ec-sub' }, 'Загрузи свою тему (.css, в том числе темы BetterDiscord). Мод сам скачает и вшьёт всё, что тема подгружает по ссылкам (@import, картинки, шрифты), иначе Discord их блокирует и тема не работает. Картинку для превью можно выбрать кнопкой «Картинка» или положить рядом с темой файл с тем же именем (.png/.jpg).'),
       h('div', {},
         btn('Загрузить тему', async () => {
           const r = await inv('theme-import').catch(() => null);
-          if (r && r.ok) { await loadThemes(); for (const f of r.files) cfg.themes[f] = true; applyStyles(); save(); toast(r.files.length > 1 ? 'Темы загружены и включены' : 'Тема загружена и включена'); render(); }
+          if (r && r.ok) { await loadThemes(); for (const x of themes) cfg.themes[x.file] = r.files.includes(x.file); applyStyles(); save(); toast(r.files.length > 1 ? 'Темы загружены и включены' : 'Тема загружена и включена'); render(); }
         }),
         btn('Открыть папку тем', () => inv('open-themes'), true), btn('Обновить список', reload, true)),
       own.length ? h('div', { class: 'ec-tgrid' }, cards) : h('div', { class: 'ec-note' }, 'Своих тем пока нет. Нажми «Загрузить тему».'),
