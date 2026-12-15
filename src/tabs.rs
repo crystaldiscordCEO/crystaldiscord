@@ -10,6 +10,8 @@ pub struct Saved {
     #[serde(default)]
     pub awake: bool,
     #[serde(default)]
+    pub pinned: bool,
+    #[serde(default)]
     pub scroll: (f64, f64),
 }
 
@@ -25,6 +27,7 @@ pub struct Tab {
     pub playing: bool,
     pub muted: bool,
     pub awake: bool,
+    pub pinned: bool,
     pub live: bool,
     pub blocked: u32,
     #[serde(skip)]
@@ -40,6 +43,7 @@ impl Tab {
             title: self.title.clone(),
             icon: if self.icon.len() < 2048 { self.icon.clone() } else { String::new() },
             awake: self.awake,
+            pinned: self.pinned,
             scroll: self.scroll,
         }
     }
@@ -88,6 +92,8 @@ impl Tabs {
         let at = after
             .and_then(|a| self.index(a))
             .map_or(self.list.len(), |i| i + 1);
+        let edge = self.pinned();
+        let at = if saved.pinned { at.min(edge) } else { at.max(edge) };
         self.list.insert(
             at,
             Tab {
@@ -101,6 +107,7 @@ impl Tabs {
                 playing: false,
                 muted: false,
                 awake: saved.awake,
+                pinned: saved.pinned,
                 live: false,
                 blocked: 0,
                 scroll: saved.scroll,
@@ -160,10 +167,25 @@ impl Tabs {
         self.list[(at + by).rem_euclid(len) as usize].id
     }
 
+    fn pinned(&self) -> usize {
+        self.list.iter().filter(|t| t.pinned).count()
+    }
+
     pub fn shift(&mut self, id: u64, to: usize) {
         if let Some(at) = self.index(id) {
             let tab = self.list.remove(at);
+            let edge = self.pinned();
+            let to = if tab.pinned { to.min(edge) } else { to.max(edge) };
             self.list.insert(to.min(self.list.len()), tab);
+        }
+    }
+
+    pub fn pin(&mut self, id: u64) {
+        if let Some(at) = self.index(id) {
+            let mut tab = self.list.remove(at);
+            let edge = self.pinned();
+            tab.pinned = !tab.pinned;
+            self.list.insert(edge, tab);
         }
     }
 
@@ -226,6 +248,23 @@ mod tests {
         tabs.shift(1, 99);
         assert_eq!(tabs.list[2].id, 1);
         tabs.shift(77, 0);
+    }
+
+    #[test]
+    fn pinned_tabs_stay_first() {
+        let mut tabs = three();
+        tabs.pin(3);
+        assert_eq!(tabs.list[0].id, 3);
+        tabs.shift(1, 0);
+        assert_eq!(tabs.list[0].id, 3);
+        tabs.shift(3, 9);
+        assert_eq!(tabs.list[0].id, 3);
+        tabs.pin(2);
+        assert_eq!((tabs.list[0].id, tabs.list[1].id), (3, 2));
+        tabs.open(site("d"), Some(3), true);
+        assert_eq!(tabs.list[2].url, "d");
+        tabs.pin(3);
+        assert_eq!((tabs.list[0].id, tabs.list[1].id), (2, 3));
     }
 
     #[test]

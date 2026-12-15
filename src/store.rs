@@ -18,7 +18,10 @@ pub struct Settings {
     pub sleep: u64,
     pub shield: bool,
     pub restore: bool,
+    pub onboarded: bool,
     pub allowed: BTreeSet<String>,
+    pub tiles: Vec<Bookmark>,
+    pub hidden: BTreeSet<String>,
 }
 
 impl Default for Settings {
@@ -27,11 +30,14 @@ impl Default for Settings {
             engine: "duckduckgo".into(),
             custom_engine: String::new(),
             ai: "google".into(),
-            theme: "system".into(),
+            theme: "dark".into(),
             sleep: 5,
             shield: true,
             restore: true,
+            onboarded: false,
             allowed: BTreeSet::new(),
+            tiles: Vec::new(),
+            hidden: BTreeSet::new(),
         }
     }
 }
@@ -50,7 +56,7 @@ pub struct Visit {
     pub count: u32,
 }
 
-#[derive(Clone, Serialize, Deserialize, Debug)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
 pub struct Bookmark {
     pub url: String,
     pub title: String,
@@ -98,8 +104,16 @@ pub fn replace(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     fs::rename(&part, path)
 }
 
+#[derive(Serialize, PartialEq, Debug)]
+pub struct Tile {
+    pub url: String,
+    pub title: String,
+    pub icon: String,
+}
+
 #[derive(Default)]
 pub struct Library {
+    pub icons: std::collections::BTreeMap<String, String>,
     pub history: Vec<Visit>,
     pub bookmarks: Vec<Bookmark>,
 }
@@ -186,6 +200,59 @@ impl Library {
         found.into_iter().take(limit).map(|f| f.1).collect()
     }
 
+    pub fn remember_icon(&mut self, url: &str, icon: &str) {
+        let host = address::host(url);
+        if host.is_empty() || icon.is_empty() || icon.len() > 4096 {
+            return;
+        }
+        self.icons.insert(host, icon.into());
+        if self.icons.len() > 600 {
+            self.icons.pop_first();
+        }
+    }
+
+    pub fn tiles(&self, settings: &Settings, limit: usize) -> Vec<Tile> {
+        let mut seen = BTreeSet::new();
+        let own = settings.tiles.iter().map(|t| (t.url.clone(), t.title.clone()));
+        let auto = self
+            .top(limit + settings.hidden.len() + settings.tiles.len())
+            .into_iter()
+            .filter(|v| !settings.hidden.contains(&v.title))
+            .map(|v| (v.url, v.title));
+        own.chain(auto)
+            .filter(|(url, _)| seen.insert(address::host(url)))
+            .take(limit)
+            .map(|(url, title)| Tile {
+                icon: self.icons.get(&address::host(&url)).cloned().unwrap_or_default(),
+                url,
+                title,
+            })
+            .collect()
+    }
+
+    pub fn merge(&mut self, bookmarks: Vec<Bookmark>, history: Vec<Visit>) -> (usize, usize) {
+        let mut added = (0, 0);
+        for mark in bookmarks {
+            if address::is_web(&mark.url) && !self.bookmarked(&mark.url) {
+                self.bookmarks.push(mark);
+                added.0 += 1;
+            }
+        }
+        let mut known: std::collections::HashSet<String> =
+            self.history.iter().map(|v| v.url.clone()).collect();
+        for visit in history.into_iter().rev() {
+            if address::is_web(&visit.url) && known.insert(visit.url.clone()) {
+                self.history.push(visit);
+                added.1 += 1;
+            }
+        }
+        if self.history.len() > HISTORY_LIMIT {
+            let extra = self.history.len() - HISTORY_LIMIT;
+            self.history.drain(..extra);
+        }
+        added
+    }
+
     pub fn top(&self, limit: usize) -> Vec<Visit> {
         let mut sites: std::collections::HashMap<String, (u32, &Visit)> = Default::default();
         for visit in &self.history {
@@ -245,6 +312,22 @@ mod tests {
         assert_eq!(found[0].url, "https://github.com/");
         assert!(found[0].bookmark);
         assert!(lib.suggest("  ", 5).is_empty());
+    }
+
+    #[test]
+    fn own_tiles_first_hidden_skipped() {
+        let mut lib = Library::default();
+        for url in ["https://a.com/", "https://b.com/", "https://c.com/"] {
+            lib.visit(url, "", 1);
+        }
+        lib.remember_icon("https://c.com/x", "https://c.com/i.png");
+        let mut settings = Settings::default();
+        settings.tiles.push(Bookmark { url: "https://c.com/".into(), title: "c.com".into() });
+        settings.hidden.insert("a.com".into());
+        let tiles = lib.tiles(&settings, 7);
+        let names: Vec<_> = tiles.iter().map(|t| t.title.as_str()).collect();
+        assert_eq!(names, ["c.com", "b.com"]);
+        assert_eq!(tiles[0].icon, "https://c.com/i.png");
     }
 
     #[test]

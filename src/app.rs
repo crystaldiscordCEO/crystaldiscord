@@ -1,8 +1,10 @@
 use crate::address::{self, ENGINES, SERVICES};
+use crate::extensions::{self, Extension, Known, Registry};
+use crate::import;
 use crate::keys::{self, Action};
 use crate::page::{self, Download, Host, Note, Shared};
 use crate::shield::{self, Shield};
-use crate::store::{Disk, Library, Session, Settings, now};
+use crate::store::{Bookmark, Disk, Library, Session, Settings, now};
 use crate::system;
 use crate::tabs::{Saved, Tabs};
 use serde::Deserialize;
@@ -10,12 +12,13 @@ use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use tao::dpi::{LogicalPosition, LogicalSize};
 use tao::event::{Event as TaoEvent, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
-use tao::window::{Fullscreen, Window, WindowBuilder};
+use tao::window::{Fullscreen, ResizeDirection, Window, WindowBuilder};
 use wry::{Rect, WebContext, WebView, WebViewBuilder};
 
 pub type Proxy = EventLoopProxy<Event>;
@@ -31,6 +34,12 @@ pub enum Event {
     Key(Action),
     Filters(bool),
     Wake,
+    Extension(Result<PathBuf, String>),
+    Installed(Result<(String, Known), String>),
+    Extensions(Vec<(String, String, bool)>),
+    ExtensionsChanged,
+    Sources(Vec<import::Source>),
+    Imported { name: String, data: import::Imported },
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -83,9 +92,45 @@ enum Command {
     Cancel { id: u64 },
     Reveal { id: u64 },
     FocusPage,
+    Popup { kind: String, rect: Slot, data: Value, focus: bool },
+    PopupReady,
+    PopupSize { h: f64 },
+    PopupClose,
+    Minimize,
+    Maximize,
+    Quit,
+    Drag,
+    Resize { edge: String },
+    Pin { id: u64 },
+    Tile { text: String },
+    Untile { url: String },
+    Model { id: String },
+    ExtensionAdd { link: String },
+    ExtensionFolder,
+    ExtensionSwitch { id: String, on: bool },
+    ExtensionRemove { id: String },
+    ExtensionOpen { id: String },
+    Sources,
+    Import { id: String, name: String, bookmarks: bool, history: bool },
+    FinishWelcome,
+}
+
+struct Popup {
+    view: WebView,
+    ready: bool,
+    open: bool,
+    rect: Slot,
+    focus: bool,
+    script: String,
 }
 
 struct App {
+    popup: Option<Popup>,
+    quit: bool,
+    registry: Registry,
+    extensions: Vec<Extension>,
+    extension_note: String,
+    welcome_note: String,
     window: Window,
     context: WebContext,
     proxy: Proxy,
@@ -115,6 +160,8 @@ struct App {
 fn asset(path: &str) -> (&'static str, &'static [u8]) {
     match path {
         "/style.css" => ("text/css; charset=utf-8", include_bytes!("../ui/style.css")),
+        "/popup.html" => ("text/html; charset=utf-8", include_bytes!("../ui/popup.html")),
+        "/popup.js" => ("text/javascript; charset=utf-8", include_bytes!("../ui/popup.js")),
         "/app.js" => ("text/javascript; charset=utf-8", include_bytes!("../ui/app.js")),
         "/icon.svg" => ("image/svg+xml", include_bytes!("../assets/icon.svg")),
         _ => ("text/html; charset=utf-8", include_bytes!("../ui/index.html")),
@@ -126,13 +173,24 @@ fn own(url: &str) -> bool {
 }
 
 impl App {
-    fn create_ui(&mut self) -> wry::Result<()> {
-        let proxy = self.proxy.clone();
+    fn whole(&self) -> Slot {
         let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
-        let bounds = Slot { x: 0.0, y: 0.0, w: size.width, h: size.height }.rect();
+        Slot { x: 0.0, y: 0.0, w: size.width, h: size.height }
+    }
+
+    fn create_ui(&mut self) -> wry::Result<()> {
+        let whole = self.whole();
+        self.ui = Some(self.panel("crystal://localhost/", whole, true)?);
+        Ok(())
+    }
+
+    fn panel(&mut self, url: &str, slot: Slot, main: bool) -> wry::Result<WebView> {
+        let proxy = self.proxy.clone();
         let builder = WebViewBuilder::new_with_web_context(&mut self.context)
-            .with_bounds(bounds)
-            .with_background_color((34, 44, 54, 255))
+            .with_bounds(slot.rect())
+            .with_visible(main)
+            .with_focused(main)
+            .with_background_color((10, 11, 13, 255))
             .with_devtools(cfg!(debug_assertions))
             .with_custom_protocol("crystal".into(), |_, request| {
                 let (kind, body) = asset(request.uri().path());
@@ -148,23 +206,128 @@ impl App {
                     let _ = proxy.send_event(Event::Ui(message.into_body()));
                 }
             })
-            .with_url("crystal://localhost/");
+            .with_url(url);
         #[cfg(windows)]
         let builder = {
             use wry::WebViewBuilderExtWindows;
             builder
                 .with_additional_browser_args(page::ARGS)
+                .with_browser_extensions_enabled(true)
                 .with_browser_accelerator_keys(false)
                 .with_default_context_menus(false)
                 .with_theme(page::theme(&self.shared.settings.borrow().theme))
         };
-        self.ui = Some(page::place(
+        #[cfg(windows)]
+        let builder = match &self.ui {
+            Some(ui) => {
+                use wry::{WebViewBuilderExtWindows, WebViewExtWindows};
+                builder.with_environment(ui.environment())
+            }
+            None => builder,
+        };
+        page::place(
             builder,
             &self.window,
             #[cfg(target_os = "linux")]
             &self.fixed,
-        )?);
-        Ok(())
+        )
+    }
+
+    fn open_popup(&mut self, kind: &str, rect: Slot, data: Value, focus: bool) {
+        let script = format!("popup.show({})", json!({ "kind": kind, "data": data }));
+        if self.popup.is_none() {
+            match self.panel("crystal://localhost/popup.html", rect, false) {
+                Ok(view) => {
+                    self.popup = Some(Popup {
+                        view,
+                        ready: false,
+                        open: true,
+                        rect,
+                        focus,
+                        script: String::new(),
+                    })
+                }
+                Err(error) => return eprintln!("{error}"),
+            }
+        }
+        if let Some(popup) = &mut self.popup {
+            popup.rect = rect;
+            popup.focus = focus;
+            popup.open = true;
+            if popup.ready {
+                let _ = popup.view.evaluate_script(&script);
+            }
+            popup.script = script;
+        }
+    }
+
+    fn close_popup(&mut self) {
+        let Some(popup) = &mut self.popup else { return };
+        if !popup.open {
+            return;
+        }
+        popup.open = false;
+        let _ = popup.view.set_visible(false);
+        #[cfg(not(windows))]
+        {
+            self.popup = None;
+        }
+        self.say("crystal.popupClosed()".into());
+    }
+
+    fn refresh_extensions(&self) {
+        #[cfg(windows)]
+        if let Some(ui) = &self.ui {
+            let proxy = self.proxy.clone();
+            let _ = crate::win::list_extensions(ui, move |list| {
+                let _ = proxy.send_event(Event::Extensions(list));
+            });
+        }
+    }
+
+    fn extension(&mut self, found: Result<PathBuf, String>) {
+        let folder = match found {
+            Ok(folder) => folder,
+            Err(text) => {
+                self.extension_note = text;
+                self.dirty = true;
+                return;
+            }
+        };
+        let Some(page) = extensions::page(&folder) else {
+            self.extension_note = "В этой папке нет файла manifest.json".into();
+            self.dirty = true;
+            return;
+        };
+        #[cfg(windows)]
+        if let Some(ui) = &self.ui {
+            let proxy = self.proxy.clone();
+            let known = Known { folder: folder.clone(), page };
+            let started = crate::win::add_extension(ui, &folder, move |result| {
+                let result = result.map(|id| (id, known.clone()));
+                let _ = proxy.send_event(Event::Installed(result));
+            });
+            if let Err(error) = started {
+                self.extension_note = error.message();
+                self.dirty = true;
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = self.proxy.send_event(Event::Installed(Ok((page.clone(), Known { folder, page }))));
+        }
+    }
+
+    fn switch_extension(&self, id: &str, on: Option<bool>) {
+        #[cfg(windows)]
+        if let Some(ui) = &self.ui {
+            let proxy = self.proxy.clone();
+            let _ = crate::win::switch_extension(ui, id, on, move || {
+                let _ = proxy.send_event(Event::ExtensionsChanged);
+            });
+        }
+        #[cfg(not(windows))]
+        let _ = (id, on);
     }
 
     fn say(&self, script: String) {
@@ -259,6 +422,7 @@ impl App {
                 lighten(view, true);
             }
         }
+        self.close_popup();
         let url = self.tabs.current().url.clone();
         if !address::is_internal(&url) {
             let slot = self.slot;
@@ -480,7 +644,7 @@ impl App {
         #[cfg(windows)]
         if old.theme != value.theme {
             use wry::WebViewExtWindows;
-            for view in self.views.values().chain(&self.ui) {
+            for view in self.views.values().chain(&self.ui).chain(self.popup.as_ref().map(|p| &p.view)) {
                 let _ = view.set_theme(page::theme(&value.theme));
             }
         }
@@ -518,8 +682,7 @@ impl App {
                     .filter(|b| fits(&b.url, &b.title)).collect::<Vec<_>>()
             ),
             _ => json!({
-                "top": self.library.top(8),
-                "bookmarks": self.library.bookmarks.iter().rev().take(12).collect::<Vec<_>>(),
+                "tiles": self.library.tiles(&self.shared.settings.borrow(), 7),
             }),
         }
     }
@@ -664,6 +827,135 @@ impl App {
                     system::reveal(download.path.as_ref());
                 }
             }
+            Command::Popup { kind, rect, data, focus } => self.open_popup(&kind, rect, data, focus),
+            Command::PopupReady => {
+                if let Some(popup) = &mut self.popup {
+                    popup.ready = true;
+                    let _ = popup.view.evaluate_script(&popup.script);
+                }
+            }
+            Command::PopupSize { h } => {
+                let room = self.whole().h;
+                if let Some(popup) = self.popup.as_mut().filter(|p| p.open) {
+                    popup.rect.h = h.min(room - popup.rect.y - 8.0).max(1.0);
+                    let _ = popup.view.set_bounds(popup.rect.rect());
+                    let _ = popup.view.set_visible(true);
+                    #[cfg(windows)]
+                    crate::win::raise(&popup.view);
+                    if std::mem::take(&mut popup.focus) {
+                        let _ = popup.view.focus();
+                    }
+                }
+            }
+            Command::PopupClose => self.close_popup(),
+            Command::Minimize => self.window.set_minimized(true),
+            Command::Maximize => self.window.set_maximized(!self.window.is_maximized()),
+            Command::Quit => self.quit = true,
+            Command::Drag => {
+                let _ = self.window.drag_window();
+            }
+            Command::Resize { edge } => {
+                let direction = match edge.as_str() {
+                    "n" => ResizeDirection::North,
+                    "s" => ResizeDirection::South,
+                    "w" => ResizeDirection::West,
+                    "e" => ResizeDirection::East,
+                    "nw" => ResizeDirection::NorthWest,
+                    "ne" => ResizeDirection::NorthEast,
+                    "sw" => ResizeDirection::SouthWest,
+                    _ => ResizeDirection::SouthEast,
+                };
+                let _ = self.window.drag_resize_window(direction);
+            }
+            Command::Pin { id } => {
+                self.tabs.pin(id);
+                self.dirty = true;
+                self.unsaved = true;
+            }
+            Command::Tile { text } => {
+                let url = address::resolve(&text, &self.shared.settings.borrow());
+                let host = address::host(&url);
+                if host.is_empty() {
+                    return;
+                }
+                let mut settings = self.shared.settings.borrow().clone();
+                settings.hidden.remove(&host);
+                settings.tiles.retain(|t| address::host(&t.url) != host);
+                settings.tiles.push(Bookmark { url, title: host });
+                self.apply(settings);
+            }
+            Command::Untile { url } => {
+                let host = address::host(&url);
+                let mut settings = self.shared.settings.borrow().clone();
+                settings.tiles.retain(|t| address::host(&t.url) != host);
+                settings.hidden.insert(host);
+                self.apply(settings);
+            }
+            Command::Model { id } => {
+                let mut settings = self.shared.settings.borrow().clone();
+                settings.ai = id;
+                self.apply(settings);
+                self.ask("");
+            }
+            Command::ExtensionAdd { link } => {
+                self.extension_note = "Скачивается".into();
+                self.dirty = true;
+                let (dir, proxy) = (self.disk.dir.clone(), self.proxy.clone());
+                let version = wry::webview_version().unwrap_or_else(|_| "140.0.0.0".into());
+                std::thread::spawn(move || {
+                    let found = extensions::download(&link, &dir, &version);
+                    let _ = proxy.send_event(Event::Extension(found));
+                });
+            }
+            Command::ExtensionFolder => {
+                #[cfg(windows)]
+                {
+                    let proxy = self.proxy.clone();
+                    std::thread::spawn(move || {
+                        if let Some(folder) = crate::win::pick_folder() {
+                            let _ = proxy.send_event(Event::Extension(Ok(folder)));
+                        }
+                    });
+                }
+            }
+            Command::ExtensionSwitch { id, on } => self.switch_extension(&id, Some(on)),
+            Command::ExtensionRemove { id } => {
+                self.switch_extension(&id, None);
+                if let Some(known) = self.registry.remove(&id) {
+                    if known.folder.starts_with(self.disk.dir.join("extensions")) {
+                        let _ = std::fs::remove_dir_all(known.folder);
+                    }
+                    self.disk.save("extensions.json", &self.registry);
+                }
+            }
+            Command::ExtensionOpen { id } => {
+                let page = self.registry.get(&id).map(|k| k.page.clone()).unwrap_or_default();
+                if !page.is_empty() {
+                    self.open(&format!("chrome-extension://{id}/{page}"), false);
+                }
+            }
+            Command::Sources => {
+                let proxy = self.proxy.clone();
+                std::thread::spawn(move || {
+                    let _ = proxy.send_event(Event::Sources(import::detect()));
+                });
+            }
+            Command::Import { id, name, bookmarks, history } => {
+                self.welcome_note = format!("Переношу из {name}");
+                self.dirty = true;
+                let proxy = self.proxy.clone();
+                std::thread::spawn(move || {
+                    let data = import::run(&id, bookmarks, history);
+                    let _ = proxy.send_event(Event::Imported { name, data });
+                });
+            }
+            Command::FinishWelcome => {
+                let mut settings = self.shared.settings.borrow().clone();
+                settings.onboarded = true;
+                self.apply(settings);
+                self.load(self.tabs.active, "");
+                self.focus_address();
+            }
             Command::FocusPage => {
                 if let Some(view) = self.view() {
                     let _ = view.focus();
@@ -764,7 +1056,11 @@ impl App {
             }
             Note::Icon(icon) => {
                 let safe = address::is_web(&icon) || icon.starts_with("data:image/");
+                let url = tab.url.clone();
                 tab.icon = if safe { icon } else { String::new() };
+                let icon = tab.icon.clone();
+                self.library.remember_icon(&url, &icon);
+                self.unsaved_library = true;
             }
             Note::Audio { playing, muted } => {
                 tab.playing = playing;
@@ -830,6 +1126,7 @@ impl App {
         if std::mem::take(&mut self.unsaved_library) {
             self.disk.save("history.json", &self.library.history);
             self.disk.save("bookmarks.json", &self.library.bookmarks);
+            self.disk.save("icons.json", &self.library.icons);
         }
     }
 
@@ -850,6 +1147,12 @@ impl App {
             "downloads": self.downloads,
             "settings": *settings,
             "fullscreen": self.fullscreen,
+            "maximized": self.window.is_maximized(),
+            "extensions": self.extensions,
+            "extensionNote": self.extension_note,
+            "windows": cfg!(windows),
+            "welcome": !settings.onboarded,
+            "welcomeNote": self.welcome_note,
             "filters": if self.building { "building" }
                 else if self.filters_failed { "failed" }
                 else if self.shared.shield.borrow().ready() { "ready" }
@@ -858,10 +1161,11 @@ impl App {
         self.say(format!("crystal.state({state})"));
     }
 
-    fn resize(&self) {
+    fn resize(&mut self) {
+        self.close_popup();
+        self.dirty = true;
         if let Some(ui) = &self.ui {
-            let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
-            let _ = ui.set_bounds(Slot { x: 0.0, y: 0.0, w: size.width, h: size.height }.rect());
+            let _ = ui.set_bounds(self.whole().rect());
         }
     }
 
@@ -904,6 +1208,40 @@ impl App {
                 self.dirty = true;
             }
             Event::Wake => self.wake(),
+            Event::Extension(found) => self.extension(found),
+            Event::Installed(Ok((id, known))) => {
+                self.registry.insert(id, known);
+                self.disk.save("extensions.json", &self.registry);
+                self.extension_note.clear();
+                self.dirty = true;
+                self.refresh_extensions();
+            }
+            Event::Installed(Err(text)) => {
+                self.extension_note = format!("Расширение не установилось: {text}");
+                self.dirty = true;
+            }
+            Event::ExtensionsChanged => self.refresh_extensions(),
+            Event::Sources(list) => self.say(format!("crystal.sources({})", json!(list))),
+            Event::Imported { name, data } => {
+                let (marks, visits) = self.library.merge(data.bookmarks, data.history);
+                self.unsaved_library = true;
+                self.save();
+                self.welcome_note = format!("Из {name}: закладок {marks}, истории {visits}");
+                self.dirty = true;
+            }
+            Event::Extensions(list) => {
+                self.extensions = list
+                    .into_iter()
+                    .filter(|e| !e.1.starts_with("Microsoft "))
+                    .map(|(id, name, enabled)| Extension {
+                        page: self.registry.get(&id).map(|k| k.page.clone()).unwrap_or_default(),
+                        id,
+                        name,
+                        enabled,
+                    })
+                    .collect();
+                self.dirty = true;
+            }
         }
     }
 }
@@ -942,6 +1280,7 @@ pub fn run(url: Option<String>) {
     let library = Library {
         history: disk.load("history.json"),
         bookmarks: disk.load("bookmarks.json"),
+        icons: disk.load("icons.json"),
     };
     let mut tabs = Tabs::new();
     if settings.restore {
@@ -956,9 +1295,17 @@ pub fn run(url: Option<String>) {
         }
     }
     if tabs.list.is_empty() {
-        tabs.open(Saved::default(), None, true);
+        let url = if settings.onboarded { "" } else { "crystal:welcome" };
+        tabs.open(Saved { url: url.into(), ..Default::default() }, None, true);
     }
-    let window = match WindowBuilder::new()
+    let builder = WindowBuilder::new();
+    #[cfg(windows)]
+    let builder = {
+        use tao::platform::windows::WindowBuilderExtWindows;
+        builder.with_undecorated_shadow(true)
+    };
+    let window = match builder
+        .with_decorations(false)
         .with_title("Crystal")
         .with_inner_size(LogicalSize::new(1280.0, 820.0))
         .with_min_inner_size(LogicalSize::new(720.0, 440.0))
@@ -983,7 +1330,14 @@ pub fn run(url: Option<String>) {
     };
     let mut shield = Shield::default();
     shield.load(&dir);
+    let registry: Registry = disk.load("extensions.json");
     let mut app = App {
+        popup: None,
+        quit: false,
+        registry,
+        extensions: Vec::new(),
+        extension_note: String::new(),
+        welcome_note: String::new(),
         window,
         context: WebContext::new(Some(dir.join("profile"))),
         proxy,
@@ -1017,6 +1371,7 @@ pub fn run(url: Option<String>) {
         fail(&format!("Не удалось запустить WebView2: {error}"));
         return;
     }
+    app.refresh_extensions();
     if shield::stale(&dir) {
         app.update_filters();
     }
@@ -1028,20 +1383,22 @@ pub fn run(url: Option<String>) {
         match event {
             TaoEvent::UserEvent(event) => app.handle(event),
             TaoEvent::WindowEvent { event, .. } => match event {
-                WindowEvent::CloseRequested => {
-                    app.unsaved = true;
-                    app.save();
-                    app.views.clear();
-                    app.lingering.clear();
-                    app.ui = None;
-                    *flow = ControlFlow::Exit;
-                    return;
-                }
+                WindowEvent::CloseRequested => app.quit = true,
                 WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => app.resize(),
                 _ => {}
             },
             TaoEvent::MainEventsCleared => app.flush(),
             _ => {}
+        }
+        if app.quit {
+            app.unsaved = true;
+            app.save();
+            app.popup = None;
+            app.views.clear();
+            app.lingering.clear();
+            app.ui = None;
+            *flow = ControlFlow::Exit;
+            return;
         }
         if Instant::now() >= next {
             next = Instant::now() + TICK;

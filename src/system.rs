@@ -32,6 +32,24 @@ pub fn single(_dir: &Path, _url: Option<&str>, _wake: impl Fn() + Send + 'static
     true
 }
 
+pub fn unzip(file: &std::path::Path, to: &std::path::Path) -> bool {
+    #[cfg(windows)]
+    let mut command = {
+        use std::os::windows::process::CommandExt;
+        let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
+        let mut command = std::process::Command::new(format!("{root}\\System32\\tar.exe"));
+        command.creation_flags(0x0800_0000).arg("-xf").arg(file).arg("-C").arg(to);
+        command
+    };
+    #[cfg(not(windows))]
+    let mut command = {
+        let mut command = std::process::Command::new("unzip");
+        command.arg("-q").arg(file).arg("-d").arg(to);
+        command
+    };
+    command.status().is_ok_and(|s| s.success())
+}
+
 pub fn data_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("CRYSTAL_DATA") {
         return dir.into();

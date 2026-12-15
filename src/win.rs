@@ -13,7 +13,13 @@ use windows::Win32::System::Com::Urlmon::URLDownloadToFileW;
 use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::Threading::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
-use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
+use windows::Win32::System::Com::{
+    CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
+};
+use windows::Win32::UI::Shell::{FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, SIGDN_FILESYSPATH};
+use windows::Win32::UI::WindowsAndMessaging::{
+    ASFW_ANY, AllowSetForegroundWindow, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
+};
 use windows::core::{BOOL, HSTRING, Interface, PWSTR, Result, w};
 use wry::{WebView, WebViewExtWindows};
 
@@ -84,6 +90,9 @@ pub fn attach(view: &WebView, id: u64, proxy: &Proxy, shared: &Rc<Shared>, first
     };
 
     unsafe {
+        if let Ok(settings) = core.Settings().and_then(|s| s.cast::<ICoreWebView2Settings9>()) {
+            settings.SetIsNonClientRegionSupportEnabled(false)?;
+        }
         let target = page.clone();
         core.add_NavigationStarting(
             &NavigationStartingEventHandler::create(Box::new(move |_, args| {
@@ -445,6 +454,104 @@ pub fn find(view: &WebView) {
     unsafe {
         SendInput(&keys, std::mem::size_of::<INPUT>() as i32);
     }
+}
+
+pub fn raise(view: &WebView) {
+    unsafe {
+        let flags = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE;
+        let _ = SetWindowPos(view.hwnd(), Some(HWND_TOP), 0, 0, 0, 0, flags);
+    }
+}
+
+pub fn pick_folder() -> Option<std::path::PathBuf> {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+        dialog.SetOptions(dialog.GetOptions().ok()? | FOS_PICKFOLDERS).ok()?;
+        dialog.SetTitle(w!("Папка с распакованным расширением")).ok()?;
+        dialog.Show(None).ok()?;
+        let name = dialog.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
+        let path = name.to_string().ok();
+        CoTaskMemFree(Some(name.0 as *const _));
+        path.map(Into::into)
+    }
+}
+
+fn profile(view: &WebView) -> Result<ICoreWebView2Profile7> {
+    unsafe { view.webview().cast::<ICoreWebView2_13>()?.Profile()?.cast() }
+}
+
+pub fn list_extensions(view: &WebView, done: impl Fn(Vec<(String, String, bool)>) + 'static) -> Result<()> {
+    with_extensions(view, move |all| {
+        done(
+            all.iter()
+                .filter_map(|e| unsafe {
+                    Some((text(|p| e.Id(p)).ok()?, text(|p| e.Name(p)).ok()?, flag(|p| e.IsEnabled(p))))
+                })
+                .collect(),
+        )
+    })
+}
+
+fn with_extensions(view: &WebView, done: impl Fn(Vec<ICoreWebView2BrowserExtension>) + 'static) -> Result<()> {
+    unsafe {
+        profile(view)?.GetBrowserExtensions(&ProfileGetBrowserExtensionsCompletedHandler::create(Box::new(
+            move |result, list| {
+                result?;
+                let Some(list) = list else { return Ok(()) };
+                let mut count = 0u32;
+                list.Count(&mut count)?;
+                done((0..count).filter_map(|i| list.GetValueAtIndex(i).ok()).collect());
+                Ok(())
+            },
+        )))
+    }
+}
+
+pub fn add_extension(
+    view: &WebView,
+    folder: &Path,
+    done: impl Fn(std::result::Result<String, String>) + 'static,
+) -> Result<()> {
+    unsafe {
+        profile(view)?.AddBrowserExtension(
+            &HSTRING::from(folder),
+            &ProfileAddBrowserExtensionCompletedHandler::create(Box::new(move |result, extension| {
+                done(match (result, extension) {
+                    (Ok(()), Some(extension)) => text(|p| extension.Id(p)).map_err(|e| e.message()),
+                    (Err(error), _) => Err(error.message()),
+                    _ => Err("WebView2 не ответил".into()),
+                });
+                Ok(())
+            })),
+        )
+    }
+}
+
+pub fn switch_extension(view: &WebView, id: &str, on: Option<bool>, done: impl Fn() + Clone + 'static) -> Result<()> {
+    let id = id.to_string();
+    with_extensions(view, move |all| {
+        let found = all.into_iter().find(|e| unsafe { text(|p| e.Id(p)) }.is_ok_and(|i| i == id));
+        let Some(extension) = found else { return };
+        let done = done.clone();
+        unsafe {
+            let _ = match on {
+                Some(on) => extension.Enable(
+                    on,
+                    &BrowserExtensionEnableCompletedHandler::create(Box::new(move |_| {
+                        done();
+                        Ok(())
+                    })),
+                ),
+                None => extension.Remove(&BrowserExtensionRemoveCompletedHandler::create(Box::new(
+                    move |_| {
+                        done();
+                        Ok(())
+                    },
+                ))),
+            };
+        }
+    })
 }
 
 pub fn fetch(url: &str, to: &Path) -> bool {

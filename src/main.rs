@@ -2,6 +2,8 @@
 
 mod address;
 mod app;
+mod extensions;
+mod import;
 mod keys;
 mod page;
 mod shield;

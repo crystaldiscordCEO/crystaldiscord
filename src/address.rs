@@ -110,7 +110,7 @@ pub fn resolve(text: &str, settings: &Settings) -> String {
     if text.is_empty() || lower.starts_with("crystal:") {
         return lower;
     }
-    let known = ["http://", "https://", "file:///", "about:blank"];
+    let known = ["http://", "https://", "file:///", "about:blank", "chrome-extension://"];
     if known.iter().any(|p| lower.starts_with(p)) && Url::parse(text).is_ok() {
         return text.to_string();
     }
