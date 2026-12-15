@@ -15,6 +15,7 @@ import Styles from "@styles/index.css";
 import Remote from "@polyfill/remote";
 import path from "path";
 import {createRequire, processShim} from "./polyfill";
+import {fixSource} from "./fixes";
 
 declare const __CRYSTAL__: any;
 const bridge = __CRYSTAL__.bridge;
@@ -105,7 +106,7 @@ async function start(file: string, source: string) {
     const module: any = {exports: {}, filename};
     attempt("migrate", () => migrate(meta.name));
     try {
-        const factory = new Function("BdApi", "process", "Buffer", "global", "fetch", "return (function(require,module,exports,__filename,__dirname){" + source + "\n})\n//# sourceURL=CrystalDiscord/plugins/" + encodeURIComponent(file));
+        const factory = new Function("BdApi", "process", "Buffer", "global", "fetch", "return (function(require,module,exports,__filename,__dirname){" + fixSource(meta, source) + "\n})\n//# sourceURL=CrystalDiscord/plugins/" + encodeURIComponent(file));
         factory(BdApi, processShim, Buffer, window, pluginFetch).call(window, createRequire(folder), module, module.exports, filename, folder);
     }
     catch (error) {
