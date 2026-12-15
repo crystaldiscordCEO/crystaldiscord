@@ -10,8 +10,8 @@
 <link rel="icon" type="image/png" sizes="64x64" href="crystal-64.png">
 <link rel="apple-touch-icon" href="crystal-180.png">
 <link rel="preload" href="fonts/prata-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="site.css?v=3">
+<link rel="stylesheet" href="home.css?v=3">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true">
@@ -72,7 +72,7 @@
           <div><dt>Discord ID</dt><dd id="cabDiscord">Не привязан</dd></div>
           <div><dt>Аккаунт создан</dt><dd id="cabSince">-</dd></div>
         </dl>
-        <div class="cabvip"><b>VIP за 83&nbsp;₽ в месяц</b><p>Выключение активности, эксклюзивный значок VIP, бета-версии раньше всех и роль на Discord-сервере. VIP привязывается к твоему Discord ID.</p><a class="btn main" href="#vip">Подробнее и купить</a></div>
+        <div class="cabvip"><b>VIP за 99&nbsp;₽ в месяц</b><p>Выключение активности, эксклюзивный значок VIP, бета-версии раньше всех и роль на Discord-сервере. VIP привязывается к твоему Discord ID.</p><a class="btn main" href="#vip">Подробнее и купить</a></div>
         <div class="acts"><button class="btn alt" type="button" id="cabLink" hidden>Привязать Discord</button><button class="btn alt" type="button" id="cabOut">Выйти</button></div>
         <div class="msg" id="cabMsg" role="status"></div>
       </div>
@@ -176,13 +176,13 @@
       </ul>
     </div>
     <aside class="buy" aria-label="Купить VIP">
-      <div class="price">83&#8239;<span class="rub">₽</span></div>
+      <div class="price">99&#8239;<span class="rub">₽</span></div>
       <div class="term">за 30 дней VIP</div>
       <div class="idrow" id="vipIdRow" hidden><span>Твой Discord ID: <code id="vipId"></code></span><button type="button" id="vipCopy">Копировать</button></div>
       <label for="vipEmail">Почта для чека (обязательно)</label>
       <input id="vipEmail" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
       <p class="fine">На почту придёт чек об оплате. Автосписаний нет, доступ продлевается вручную.</p>
-      <a class="btn main big" id="vipBuy" href="#vip" target="_blank" rel="noopener">Купить VIP за 83&nbsp;₽</a>
+      <a class="btn main big" id="vipBuy" href="#vip" target="_blank" rel="noopener">Купить VIP за 99&nbsp;₽</a>
       <p class="fine" id="vipFine">Способы оплаты скоро появятся здесь.</p>
       <ol>
         <li>Узнай свой Discord ID: войди на сайт через Discord или в Discord включи «Режим разработчика» и нажми правой кнопкой на себя → «Копировать ID».</li>
@@ -256,9 +256,9 @@
   </div>
 </footer>
 
-<script src="crystal.js"></script>
-<script src="support.js"></script>
+<script src="crystal.js?v=3"></script>
+<script src="support.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="home.js"></script>
+<script src="home.js?v=3"></script>
 </body>
 </html>

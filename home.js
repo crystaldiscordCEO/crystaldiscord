@@ -17,7 +17,7 @@
     ['Это безопасно для аккаунта?', 'Мод меняет только то, что видно в твоём клиенте, и не трогает твой токен. Но любые модификации клиента нарушают условия использования Discord, поэтому ставь мод на свой риск.'],
     ['Кто видит мою косметику?', 'Ты и все, у кого стоит CrystalDiscord, даже если вы не друзья. В обычном Discord у тебя остаётся настоящий профиль. На аккаунте ничего не покупается и не меняется.'],
     ['Почему в профиле «Играет в CrystalDiscord»?', 'Пока мод включён, в профиле показывается эта активность. Выключить её могут пользователи с VIP.'],
-    ['Как получить VIP?', 'VIP стоит 83 ₽ в месяц. Способы оплаты скоро появятся в разделе «VIP». После оплаты VIP включится в течение 24 часов и будет действовать 30 дней. Роль на Discord-сервере выдаётся вместе с VIP.'],
+    ['Как получить VIP?', 'VIP стоит 99 ₽ в месяц. Способы оплаты скоро появятся в разделе «VIP». После оплаты VIP включится в течение 24 часов и будет действовать 30 дней. Роль на Discord-сервере выдаётся вместе с VIP.'],
     ['Что мод отправляет на сервер?', 'Только твой ID Discord и выбранную косметику, имя и «Обо мне», чтобы их видели другие пользователи мода. Пароль и токен мод не трогает.'],
     ['Мод пропал после обновления Discord', 'Это нормально: Discord пересоздаёт свои файлы при каждом обновлении. Запусти установщик ещё раз. Настройки сохранятся.'],
     ['Что-то сломалось во внешнем виде', 'Выключи тему или свой CSS в разделе «Темы». Если не помогло, отключи недавно включённые плагины.'],
@@ -365,11 +365,11 @@
       "И это ещё не всё": "And there’s more",
       "Почему CrystalDiscord": "Why CrystalDiscord",
       "Все обновления": "All updates",
-      "VIP за 83 ₽ в месяц": "VIP for 83 ₽ a month",
+      "VIP за 99 ₽ в месяц": "VIP for 99 ₽ a month",
       "за 30 дней VIP": "for 30 days of VIP",
-      "Купить VIP за 83 ₽": "Buy VIP for 83 ₽",
+      "Купить VIP за 99 ₽": "Buy VIP for 99 ₽",
       "Для Windows 10 и 11. Мод обновляется сам.": "For Windows 10 and 11. The mod updates itself.",
-      "VIP стоит 83 ₽ в месяц. Способы оплаты скоро появятся в разделе «VIP». После оплаты VIP включится в течение 24 часов и будет действовать 30 дней. Роль на Discord-сервере выдаётся вместе с VIP.": "VIP costs 83 ₽ a month. Payment methods will appear in the “VIP” section soon. After payment, VIP turns on within 24 hours and lasts 30 days. The Discord server role comes with VIP.",
+      "VIP стоит 99 ₽ в месяц. Способы оплаты скоро появятся в разделе «VIP». После оплаты VIP включится в течение 24 часов и будет действовать 30 дней. Роль на Discord-сервере выдаётся вместе с VIP.": "VIP costs 99 ₽ a month. Payment methods will appear in the “VIP” section soon. After payment, VIP turns on within 24 hours and lasts 30 days. The Discord server role comes with VIP.",
       "Личная поддержка": "Personal support",
       "По оплате и VIP пиши в личную поддержку. Остальное удобно спросить в сообществе.": "For payments and VIP, write to personal support. For everything else, ask the community.",
       "Напиши напрямую в Telegram: @crystaldiscrod": "Message directly on Telegram: @crystaldiscrod",
@@ -508,15 +508,14 @@
       img.src = src;
       const ease = 'cubic-bezier(.22,.8,.24,1)';
       ghost.animate([
-        { transform: 'none', opacity: 1, filter: 'blur(0)' },
-        { transform: `translateX(${-dir * 9}%) scale(.96)`, opacity: 0, filter: 'blur(6px)' },
+        { transform: 'none', opacity: 1 },
+        { transform: `translateX(${-dir * 9}%) scale(.96)`, opacity: 0 },
       ], { duration: 420, easing: ease, fill: 'forwards' }).onfinish = () => ghost.remove();
       img.animate([
-        { transform: `translateX(${dir * 12}%) scaleX(1.06)`, opacity: 0, filter: 'blur(6px) brightness(1.3)' },
-        { transform: `translateX(${-dir * 0.8}%) scaleX(.995)`, opacity: 1, filter: 'blur(0) brightness(1.05)', offset: .72 },
-        { transform: 'none', opacity: 1, filter: 'none' },
+        { transform: `translateX(${dir * 12}%) scaleX(1.06)`, opacity: 0 },
+        { transform: `translateX(${-dir * 0.8}%) scaleX(.995)`, opacity: 1, offset: .72 },
+        { transform: 'none', opacity: 1 },
       ], { duration: 560, easing: ease });
-      stage.animate([{ boxShadow: '0 0 0 0 #9b7bf000' }, { boxShadow: '0 0 40px 0 #9b7bf055' }, { boxShadow: '0 0 0 0 #9b7bf000' }], { duration: 600 });
     };
     pre.src = src;
   };
