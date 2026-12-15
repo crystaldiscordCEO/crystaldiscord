@@ -1,0 +1,211 @@
+{
+ "plugins": [
+  {
+   "repo": "okdevme/BetterAnimations",
+   "url": "https://github.com/okdevme/BetterAnimations/releases/download/v2.1.15/BetterAnimations.plugin.js",
+   "category": "look",
+   "ru": "Плавные анимации окон, меню, каналов и сообщений. Заметно грузит видеокарту.",
+   "en": "Smooth animations for windows, menus, channels and messages. Noticeably loads the GPU.",
+   "tested": true
+  },
+  {
+   "repo": "programmer2514/BetterDiscord-CollapsibleUI",
+   "path": "CollapsibleUI.plugin.js",
+   "category": "look",
+   "ru": "Сворачивает списки серверов, каналов и участников, чтобы освободить место.",
+   "en": "Collapses the server, channel and member lists to free up space."
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/DisplayServersAsChannels/DisplayServersAsChannels.plugin.js",
+   "category": "look",
+   "ru": "Показывает серверы списком с названиями, как каналы.",
+   "en": "Shows servers as a named list, like channels.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "Zerthox/BetterDiscord-Plugins",
+   "path": "dist/bd/CollapseEmbeds.plugin.js",
+   "category": "chat",
+   "ru": "Кнопка, которая сворачивает картинки и превью ссылок.",
+   "en": "A button that collapses images and link previews."
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/Translator/Translator.plugin.js",
+   "category": "chat",
+   "ru": "Переводит чужие и твои сообщения. Текст уходит в выбранный сервис перевода.",
+   "en": "Translates incoming and outgoing messages. The text is sent to the chosen translation service.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/SpellCheck/SpellCheck.plugin.js",
+   "category": "chat",
+   "ru": "Проверяет правописание, пока ты печатаешь.",
+   "en": "Checks spelling while you type.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/CharCounter/CharCounter.plugin.js",
+   "category": "chat",
+   "ru": "Счётчик символов в поле ввода.",
+   "en": "Character counter in the message box.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/SplitLargeMessages/SplitLargeMessages.plugin.js",
+   "category": "chat",
+   "ru": "Делит слишком длинное сообщение на несколько.",
+   "en": "Splits a message that is too long into several.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/PersonalPins/PersonalPins.plugin.js",
+   "category": "chat",
+   "ru": "Закрепляет сообщения только для тебя.",
+   "en": "Pins messages just for you.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/CustomQuoter/CustomQuoter.plugin.js",
+   "category": "chat",
+   "ru": "Цитирование сообщений в своём формате.",
+   "en": "Quote messages in your own format.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/QuickMention/QuickMention.plugin.js",
+   "category": "chat",
+   "ru": "Кнопка быстрого упоминания в меню сообщения.",
+   "en": "A quick mention button in the message menu.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/CompleteTimestamps/CompleteTimestamps.plugin.js",
+   "category": "chat",
+   "ru": "Полная дата и время у сообщений.",
+   "en": "Full date and time on messages.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/ImageUtilities/ImageUtilities.plugin.js",
+   "category": "media",
+   "ru": "Галерея, зум, скачивание и поиск по картинке.",
+   "en": "Gallery, zoom, download and reverse image search.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/NotificationSounds/NotificationSounds.plugin.js",
+   "category": "media",
+   "ru": "Свои звуки уведомлений.",
+   "en": "Your own notification sounds.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/PinDMs/PinDMs.plugin.js",
+   "category": "people",
+   "ru": "Закрепляет личные чаты наверху списка.",
+   "en": "Pins direct messages to the top of the list.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/BetterFriendList/BetterFriendList.plugin.js",
+   "category": "people",
+   "ru": "Сортировка, поиск и счётчики на странице друзей.",
+   "en": "Sorting, search and counters on the friends page.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/StaffTag/StaffTag.plugin.js",
+   "category": "people",
+   "ru": "Корона или метка у владельцев и администраторов сервера.",
+   "en": "A crown or tag for server owners and admins.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/ShowBadgesInChat/ShowBadgesInChat.plugin.js",
+   "category": "people",
+   "ru": "Значки профиля рядом с никами в чате.",
+   "en": "Profile badges next to names in chat.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/LastMessageDate/LastMessageDate.plugin.js",
+   "category": "people",
+   "ru": "Дата последнего сообщения человека в его профиле.",
+   "en": "The date of a person’s last message in their profile.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/CustomStatusPresets/CustomStatusPresets.plugin.js",
+   "category": "people",
+   "ru": "Сохраняет статусы и ставит их в один клик.",
+   "en": "Saves custom statuses and sets them in one click.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Plugins/GameActivityToggle/GameActivityToggle.plugin.js",
+   "category": "people",
+   "ru": "Кнопка, чтобы быстро скрыть игровую активность.",
+   "en": "A button to quickly hide game activity.",
+   "library": "BDFDB"
+  },
+  {
+   "repo": "nicola02nb/BetterDiscord-Stuff",
+   "path": "Plugins/VoiceUserButtons/VoiceUserButtons.plugin.js",
+   "category": "voice",
+   "ru": "Кнопки личных сообщений и заглушения у людей в голосовом.",
+   "en": "Message, mute and deafen buttons for people in voice."
+  },
+  {
+   "repo": "nicola02nb/BetterDiscord-Stuff",
+   "path": "Plugins/ShowPing/ShowPing.plugin.js",
+   "category": "voice",
+   "ru": "Показывает твой пинг.",
+   "en": "Shows your live ping."
+  },
+  {
+   "repo": "nicola02nb/BetterDiscord-Stuff",
+   "path": "Plugins/NotifyWhenMuted/NotifyWhenMuted.plugin.js",
+   "category": "voice",
+   "ru": "Звук, если говоришь с выключенным микрофоном.",
+   "en": "Plays a sound if you speak while muted."
+  },
+  {
+   "repo": "nicola02nb/BetterDiscord-Stuff",
+   "path": "Plugins/AutoSwitchStatus/AutoSwitchStatus.plugin.js",
+   "category": "voice",
+   "ru": "Меняет статус, когда ты заходишь в голосовой или глушишь микрофон.",
+   "en": "Changes your status when you join voice or mute yourself."
+  },
+  {
+   "repo": "Zerthox/BetterDiscord-Plugins",
+   "path": "dist/bd/VoiceEvents.plugin.js",
+   "category": "voice",
+   "ru": "Озвучивает, кто зашёл в голосовой и кто вышел.",
+   "en": "Announces who joins and leaves the voice channel."
+  }
+ ],
+ "libraries": {
+  "BDFDB": {
+   "repo": "mwittrien/BetterDiscordAddons",
+   "path": "Library/0BDFDB.plugin.js"
+  }
+ }
+}

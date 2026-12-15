@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self'; font-src 'self'">
+<title>CrystalDiscord Setup</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section class="brand">
+  <img class="crystal" src="crystal.png" alt="">
+  <h1>CrystalDiscord</h1>
+  <p id="version" role="status"></p>
+  <div class="lang" role="group" aria-label="Язык / Language"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div>
+</section>
+<main>
+  <header><button id="min" class="win" aria-label="-"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button id="close" class="win" aria-label="x"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></header>
+  <div id="screen"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

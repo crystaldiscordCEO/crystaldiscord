@@ -286,16 +286,76 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     BDFDB: { file: '0BDFDB.plugin.js', url: 'https://raw.githubusercontent.com/mwittrien/BetterDiscordAddons/master/Library/0BDFDB.plugin.js' },
     ZeresPluginLibrary: { file: '0PluginLibrary.plugin.js', url: 'https://raw.githubusercontent.com/zerebos/BDPluginLibrary/master/release/0PluginLibrary.plugin.js' },
   };
+  const CATALOG_URL = 'https://raw.githubusercontent.com/crystaldiscordCEO/crystaldiscord/main/mod/catalog.json';
+  const CATALOG_FILE = path.join(DIR, 'catalog.json');
+  const CATALOG_TTL = 10 * 60 * 1000;
+  const CATALOG_HOSTS = new Set(['raw.githubusercontent.com', 'github.com']);
+  const MAX_PLUGIN_SIZE = 10 * 1024 * 1024;
+  let catalog = null, catalogAt = 0;
+  const validEntry = (x) => {
+    if (!x || !/^[0-9a-f]{64}$/.test(String(x.sha256))) return false;
+    try { const u = new URL(x.url); return u.protocol === 'https:' && CATALOG_HOSTS.has(u.hostname); } catch { return false; }
+  };
+  const readCatalog = (text) => {
+    const data = JSON.parse(text);
+    const plugins = (Array.isArray(data.plugins) ? data.plugins : []).filter((x) => validEntry(x) && /^[\w-]{1,60}\.plugin\.js$/.test(String(x.file)) && !BUILTIN_PLUGINS.has(x.file));
+    const libraries = Object.fromEntries(Object.entries(data.libraries || {}).filter(([name, x]) => Object.hasOwn(PLUGIN_LIBS, name) && validEntry(x)));
+    if (!plugins.length) throw new Error('каталог пуст');
+    return { updated: String(data.updated || ''), plugins, libraries };
+  };
+  async function loadCatalog(force) {
+    if (catalog && !force && Date.now() - catalogAt < CATALOG_TTL) return catalog;
+    try {
+      const res = await net.fetch(CATALOG_URL + '?t=' + Date.now(), { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      catalog = readCatalog(text); catalogAt = Date.now();
+      try { fs.writeFileSync(CATALOG_FILE, text); } catch {}
+    } catch (e) {
+      log('каталог плагинов: ' + (e && e.message));
+      if (!catalog) { try { catalog = readCatalog(fs.readFileSync(CATALOG_FILE, 'utf8')); } catch { throw new Error('каталог не загрузился: ' + (e && e.message)); } }
+    }
+    return catalog;
+  }
+  async function downloadPinned(entry) {
+    const res = await net.fetch(entry.url, { signal: AbortSignal.timeout(60000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > MAX_PLUGIN_SIZE) throw new Error('файл слишком большой');
+    if (require('crypto').createHash('sha256').update(buf).digest('hex') !== entry.sha256) throw new Error('файл не совпал с проверенной версией');
+    return buf;
+  }
+  const savePinned = async (file, entry) => {
+    const buf = await downloadPinned(entry);
+    fs.mkdirSync(PLUG, { recursive: true });
+    fs.writeFileSync(path.join(PLUG, file), buf);
+    return { file };
+  };
+  ipcMain.handle('crystaldiscord:catalog-get', guard(async (_e, force) => {
+    try { const data = await loadCatalog(!!force); return { ok: true, updated: data.updated, plugins: data.plugins }; }
+    catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+  }));
+  ipcMain.handle('crystaldiscord:catalog-install', guard(async (_e, id) => {
+    try {
+      const entry = (await loadCatalog()).plugins.find((x) => x.id === id);
+      if (!entry) return { error: 'плагина нет в каталоге' };
+      return await savePinned(entry.file, entry);
+    } catch (e) { return { error: String((e && e.message) || e) }; }
+  }));
   ipcMain.handle('crystaldiscord:install-library', guard(async (_e, name) => {
     const lib = Object.hasOwn(PLUGIN_LIBS, String(name)) ? PLUGIN_LIBS[name] : null;
     if (!lib) return { error: 'неизвестная библиотека' };
-    const res = await net.fetch(lib.url, { signal: AbortSignal.timeout(30000) });
-    if (!res.ok) return { error: 'HTTP ' + res.status };
-    const text = await res.text();
-    if (!/@name\s+\S/.test(text) || text.length > 4 * 1024 * 1024) return { error: 'файл не похож на библиотеку' };
-    fs.mkdirSync(PLUG, { recursive: true });
-    fs.writeFileSync(path.join(PLUG, lib.file), text);
-    return { file: lib.file };
+    const pinned = await loadCatalog().then((data) => data.libraries[name], () => null);
+    try {
+      if (pinned) return await savePinned(lib.file, pinned);
+      const res = await net.fetch(lib.url, { signal: AbortSignal.timeout(30000) });
+      if (!res.ok) return { error: 'HTTP ' + res.status };
+      const text = await res.text();
+      if (!/@name\s+\S/.test(text) || text.length > MAX_PLUGIN_SIZE) return { error: 'файл не похож на библиотеку' };
+      fs.mkdirSync(PLUG, { recursive: true });
+      fs.writeFileSync(path.join(PLUG, lib.file), text);
+      return { file: lib.file };
+    } catch (e) { return { error: String((e && e.message) || e) }; }
   }));
 
   ipcMain.handle('crystaldiscord:open-plugins', guard(() => shell.openPath(PLUG)));

@@ -2473,6 +2473,11 @@ select.ec-sel,.ec-filters select{background:var(--ec-lift);border:1px solid #fff
 .ec-find-item b{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ec-find-item span{font-size:12.5px;color:var(--ec-mute)}
 .ec-found{border-color:var(--ec-gold)!important;box-shadow:0 0 0 3px #dcbd8f40}
+.ec-chip.on{background:#8e6bf24d;border-color:var(--ec-lilac);color:#fff}
+.ec-chips button.ec-chip{font:500 13.5px var(--ec-body)}
+.ec-by{color:var(--ec-mute);font-weight:500;font-size:12.5px}
+.ec-card-top .ec-btn{white-space:nowrap;flex:none}
+.ec-btn[disabled]{opacity:.6;cursor:default}
 .ec-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 8px}
 .ec-mode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px 18px;border-radius:16px;border:1px solid var(--ec-line);background:var(--ec-card);color:var(--ec-ink);text-align:left;cursor:pointer}
 .ec-mode:hover{border-color:#cbb9ff33}
@@ -2960,7 +2965,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
   const TABS = GROUPS.flat();
   const PAGES = () => ({ home: tabHome, plugins: tabMods, themes: tabThemes, opt: tabOpt, profile: tabProfile, cosmetics: tabCosmetics, updater: tabUpdater, backup: tabBackup, patch: tabPatch, news: tabNews });
 
-  const plugUi = { q: '', filter: 'all', tag: '', form: false, sets: false, name: '', codeForm: false, code: '', codeName: '' };
+  const plugUi = { q: '', filter: 'all', tag: '', form: false, sets: false, name: '', codeForm: false, code: '', codeName: '', page: 'mine', category: '' };
   const STARTER_SETS = {};
 
   // ---------- Плагины Vencord ----------
@@ -3079,7 +3084,78 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
     return ta;
   }
 
+  const CATALOG_CATEGORIES = [['', 'Все', 'All'], ['look', 'Вид', 'Look'], ['chat', 'Чат', 'Chat'], ['people', 'Люди', 'People'], ['voice', 'Голос', 'Voice'], ['media', 'Медиа', 'Media']];
+  const shop = { state: 'idle', items: [], error: '', busy: new Set() };
+  async function loadShop(force) {
+    if (shop.state === 'loading') return;
+    shop.state = 'loading';
+    const r = await ipcRenderer.invoke('crystaldiscord:catalog-get', !!force).catch((e) => ({ ok: false, error: e && e.message }));
+    Object.assign(shop, r && r.ok ? { state: 'ready', items: r.plugins, error: '' } : { state: 'failed', error: (r && r.error) || '' });
+    if (tab === 'plugins') render();
+  }
+  async function installFromShop(item) {
+    if (shop.busy.has(item.id)) return;
+    shop.busy.add(item.id); render();
+    try {
+      const needs = item.library && LIBS[item.library];
+      if (needs && !plugins.some((p) => p.file === needs.file)) {
+        const lib = await ipcRenderer.invoke('crystaldiscord:install-library', item.library);
+        if (lib.error) throw new Error(item.library + ': ' + lib.error);
+      }
+      const r = await ipcRenderer.invoke('crystaldiscord:catalog-install', item.id);
+      if (r.error) throw new Error(r.error);
+      cfg.plugins[r.file] = true; save();
+      await syncPluginFolder();
+      const p = plugins.find((x) => x.file === r.file);
+      const st = p && p.status;
+      toast(st && !st.ok ? tx('Установлен, но не запустился: ', 'Installed, but did not start: ') + item.id : tx('Установлен: ', 'Installed: ') + item.id, !!(st && !st.ok));
+    } catch (e) { toast(tx('Не установился ', 'Could not install ') + item.id + ': ' + ((e && e.message) || e), true); }
+    shop.busy.delete(item.id); render();
+  }
+  function shopCard(item) {
+    const mine = plugins.find((p) => p.file === item.file);
+    const outdated = mine && verCmp(item.version, mine.version) > 0;
+    const busy = shop.busy.has(item.id);
+    const state = mine ? pluginState(mine) : null;
+    const button = busy ? h('button', { class: 'ec-btn sm', disabled: '' }, tx('Ставлю…', 'Installing…'))
+      : !mine ? h('button', { class: 'ec-btn sm', onclick: () => installFromShop(item) }, tx('Установить', 'Install'))
+        : outdated ? h('button', { class: 'ec-btn gold sm', onclick: () => installFromShop(item) }, tx('Обновить до ', 'Update to ') + item.version)
+          : h('button', { class: 'ec-btn ghost sm', onclick: () => { Object.assign(plugUi, { page: 'mine', q: mine.name, filter: 'all', tag: '' }); render(); } }, tx('Установлен', 'Installed'));
+    return h('div', { class: 'ec-card' + (mine ? ' on' : '') },
+      h('div', { class: 'ec-card-top' }, h('b', { class: 'ec-card-name' }, item.id), h('span', { class: 'sp' }), button),
+      h('div', { class: 'ec-card-desc open' }, tx(item.ru, item.en)),
+      h('div', { class: 'ec-card-tags' },
+        item.tested ? h('span', { class: 'ec-tagb' }, tx('Проверен с модом', 'Tested with the mod')) : null,
+        h('button', { class: 'ec-link ec-by', title: item.source, onclick: () => ipcRenderer.invoke('crystaldiscord:vc-open-external', item.source) }, item.author + ', ' + item.version)),
+      state && state.kind === 'bad' ? h('div', { class: 'ec-state bad' }, h('div', {}, state.text)) : null);
+  }
+  function tabShop() {
+    if (shop.state === 'idle') loadShop();
+    if (shop.state === 'failed') return [h('div', { class: 'ec-state bad' }, h('div', {}, tx('Каталог не загрузился. Проверь интернет и попробуй ещё раз.', 'The catalog did not load. Check your connection and try again.'), h('div', { class: 'ec-acts' }, h('button', { class: 'ec-btn sm', onclick: () => { loadShop(true); render(); } }, tx('Загрузить снова', 'Load again')))))];
+    if (!shop.items.length) return [h('div', { class: 'ec-note' }, tx('Загружаю каталог…', 'Loading the catalog…'))];
+    const grid = h('div', { class: 'ec-grid' });
+    const search = h('input', { class: 'ec-in', type: 'search', placeholder: tx('Поиск по каталогу', 'Search the catalog') });
+    const chips = h('div', { class: 'ec-chips' });
+    const draw = () => {
+      const q = search.value.trim().toLowerCase();
+      const list = shop.items.filter((x) => (!plugUi.category || x.category === plugUi.category) && (!q || [x.id, x.ru, x.en, x.author].join(' ').toLowerCase().includes(q)));
+      grid.replaceChildren(...(list.length ? list.map(shopCard) : [h('div', { class: 'ec-note' }, tx('Ничего не нашлось', 'Nothing found'))]));
+      chips.replaceChildren(...CATALOG_CATEGORIES.map(([id, ru, en]) => h('button', { class: 'ec-chip' + (plugUi.category === id ? ' on' : ''), onclick: () => { plugUi.category = id; draw(); } }, tx(ru, en))));
+    };
+    search.addEventListener('input', draw);
+    draw();
+    return [search, chips, grid,
+      h('div', { class: 'ec-note' }, tx('Плагины пишут другие авторы. Каждая версия закреплена: мод ставит только файл с той же контрольной суммой, что в каталоге. Плагины без метки «Проверен с модом» мы ещё не проверили в деле.', 'Plugins are made by other authors. Every version is pinned: the mod only installs a file with the same checksum as in the catalog. Plugins without the "Tested with the mod" label have not been tried yet.'))];
+  }
   function tabMods() {
+    const pages = [['mine', tx('Мои плагины', 'My plugins')], ['shop', tx('Каталог', 'Catalog')]];
+    const head = [
+      h('h2', {}, labelOf('plugins')),
+      h('div', { class: 'ec-stabs' }, pages.map(([id, title]) => h('div', { class: 'ec-stab' + (plugUi.page === id ? ' on' : ''), role: 'button', tabindex: '0', ...press(() => { plugUi.page = id; render(); }) }, title))),
+    ];
+    return plugUi.page === 'shop' ? [...head, ...tabShop()] : [...head, ...tabMine()];
+  }
+  function tabMine() {
     const items = pluginItems();
     const total = items.length;
     const nums = { on: h('div', { class: 'n' }, '0'), off: h('div', { class: 'n' }, '0'), all: h('div', { class: 'n' }, String(total)) };
@@ -3160,7 +3236,6 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
 
     updateStats(); renderGrid();
     return [
-      h('h2', {}, labelOf('plugins')),
       h('p', { class: 'ec-sub' }, tx('Включай то, что нужно, и добавляй свои плагины BetterDiscord.', 'Turn on what you need and add your own BetterDiscord plugins.')),
       vcRestart ? h('div', { class: 'ec-state warn', style: 'margin:0 0 14px' }, h('div', {}, tx('Плагины оптимизации изменятся после перезапуска Discord.', 'Optimization plugins will change after restarting Discord.'), h('div', { class: 'ec-acts' }, h('button', { class: 'ec-btn sm', onclick: restartDiscord }, tx('Перезапустить Discord', 'Restart Discord'))))) : null,
       h('div', { class: 'ec-stats' },
@@ -3243,14 +3318,14 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
   const SEARCH_PAGES = ['opt', 'plugins', 'updater', 'backup'];
   const SEARCH_STATIC = [
     ['home', 'Безопасный режим', 'Safe mode'], ['home', 'Память', 'Memory'], ['themes', 'Цвета', 'Colors'], ['themes', 'Шрифт и набор текста', 'Font and typing'],
-    ['themes', 'Каталог тем', 'Theme catalog'], ['themes', 'Мои темы', 'My themes'], ['profile', 'Стиль ника', 'Name style'], ['profile', 'Аватар и баннер', 'Avatar and banner'],
+    ['shop', 'Каталог плагинов', 'Plugin catalog'], ['themes', 'Каталог тем', 'Theme catalog'], ['themes', 'Мои темы', 'My themes'], ['profile', 'Стиль ника', 'Name style'], ['profile', 'Аватар и баннер', 'Avatar and banner'],
     ['profile', 'Отображаемое имя', 'Display name'], ['profile', 'Обо мне', 'About me'], ['cosmetics', 'Украшение аватара', 'Avatar decoration'], ['cosmetics', 'Табличка имени', 'Nameplate'],
     ['cosmetics', 'Эффект профиля', 'Profile effect'], ['cosmetics', 'Значки', 'Badges'], ['patch', 'Журнал и диагностика', 'Log and diagnostics'], ['news', 'История версий', 'Version history'],
   ];
   function searchIndex() {
     const items = SEARCH_STATIC.map(([page, ru, en]) => ({ page, title: tx(ru, en), text: (ru + ' ' + en).toLowerCase() }));
     for (const page of SEARCH_PAGES) {
-      const box = h('div', {}, PAGES()[page]().flat().filter(Boolean));
+      const box = h('div', {}, (page === 'plugins' ? tabMine() : PAGES()[page]()).flat().filter(Boolean));
       applyLang(box);
       for (const node of box.querySelectorAll('.ec-row, .ec-card')) {
         const title = (node.querySelector('b') || node).textContent.trim();
@@ -3260,7 +3335,8 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
     return items;
   }
   function openResult(item) {
-    if (item.page === 'plugins') Object.assign(plugUi, { q: '', filter: 'all', tag: '' });
+    if (item.page === 'shop') { plugUi.page = 'shop'; tab = 'plugins'; render(); return; }
+    if (item.page === 'plugins') Object.assign(plugUi, { page: 'mine', q: '', filter: 'all', tag: '' });
     tab = item.page;
     render();
     const inMenu = rootEl && rootEl.classList.contains('open');
@@ -3284,7 +3360,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
       list.hidden = !words.length;
       list.replaceChildren(...(shown.length ? shown.map((item, i) => h('button', {
         class: 'ec-find-item' + (i === picked ? ' on' : ''), onmousedown: (e) => e.preventDefault(), onclick: () => openResult(item),
-      }, iconFor(item.page), h('b', {}, item.title), h('span', {}, labelOf(item.page)))) : [h('div', { class: 'ec-note' }, tx('Ничего не нашлось. Попробуй другое слово.', 'Nothing found. Try another word.'))]));
+      }, iconFor(item.page === 'shop' ? 'plugins' : item.page), h('b', {}, item.title), h('span', {}, labelOf(item.page === 'shop' ? 'plugins' : item.page)))) : [h('div', { class: 'ec-note' }, tx('Ничего не нашлось. Попробуй другое слово.', 'Nothing found. Try another word.'))]));
     };
     input.addEventListener('input', () => { picked = 0; draw(); });
     input.addEventListener('blur', () => { list.hidden = true; });
@@ -3513,7 +3589,7 @@ html.ec-xmas-on .ec-set-title::before{width:30px;height:24px;left:1px;top:-16px;
     return [
       h('h2', {}, labelOf('news')),
       h('p', { class: 'ec-sub' }, 'История версий CrystalDiscord.'),
-      e('1.44.0', tx('Новое меню, плагины BetterDiscord и стили ника', 'New menu, BetterDiscord plugins and name styles'), tx('Меню в новом оформлении. Плагины BetterDiscord запускаются на родном для них слое совместимости, а если плагин не работает, в карточке написано почему. Стили ника используют шрифты и эффекты самого Discord и видны во всём Discord.', 'The menu has a new look. BetterDiscord plugins run on their native compatibility layer, and if one fails its card says why. Name styles use Discord fonts and effects and show up across Discord.')),
+      e('1.44.0', tx('Новое меню, плагины BetterDiscord и стили ника', 'New menu, BetterDiscord plugins and name styles'), tx('Меню в новом оформлении. Плагины BetterDiscord снова работают после обновления Discord, появился каталог плагинов и поиск по меню. Если плагин вешает Discord, мод предложит запуск без него. Стили ника используют шрифты и эффекты самого Discord и видны во всём Discord.', 'The menu has a new look. BetterDiscord plugins work again after the Discord update, with a plugin catalog and menu search. If a plugin freezes Discord, the mod offers to start without it. Name styles use Discord fonts and effects and show up across Discord.')),
       e('1.12.0', 'Косметика из магазина Discord', 'Вкладка «Косметика» теперь показывает настоящие украшения аватара, таблички имени и эффекты профиля из магазина Discord, а также значки и стиль ника. Видно друзьям с CrystalDiscord через сервер синхронизации.'),
       e('1.11.0', 'Наборы и свои файлы', 'Наборы Снежный барс, Тёмные розы, Тёмное сердце и свои файлы косметики.'),
       e('1.10.0', 'Косметика профиля', '16 украшений аватара, 8 табличек имени, 6 рамок и 10 эффектов профиля. Видны только тебе.'),

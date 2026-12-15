@@ -1,0 +1,9 @@
+{
+  "name": "crystaldiscord-setup",
+  "productName": "CrystalDiscord Setup",
+  "version": "2.0.0",
+  "description": "CrystalDiscord Setup",
+  "main": "main.js",
+  "author": "CrystalDiscord",
+  "license": "GPL-3.0"
+}

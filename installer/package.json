@@ -1,0 +1,22 @@
+{
+  "name": "crystaldiscord-installer",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Сборка CrystalDiscord-Setup.exe",
+  "scripts": { "build": "electron-builder --win portable --x64 --publish never" },
+  "devDependencies": { "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "com.crystaldiscord.setup",
+    "productName": "CrystalDiscord Setup",
+    "copyright": "Copyright © 2026 CrystalDiscord",
+    "electronVersion": "33.4.11",
+    "npmRebuild": false,
+    "compression": "maximum",
+    "electronLanguages": ["ru", "en-US"],
+    "directories": { "app": "app", "buildResources": "build", "output": "dist" },
+    "files": ["**/*"],
+    "extraResources": [{ "from": "../mod", "to": "mod", "filter": ["loader.js", "preload.js", "plugins/*.plugin.js"] }],
+    "win": { "target": "portable", "icon": "build/icon.ico", "requestedExecutionLevel": "asInvoker", "signAndEditExecutable": true },
+    "portable": { "artifactName": "CrystalDiscord-Setup.exe", "splashImage": "build/splash.bmp" }
+  }
+}
