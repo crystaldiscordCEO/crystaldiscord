@@ -803,6 +803,14 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   const BUILD_VERSION = 5;
   const BUILD_TTL = 3 * 24 * 3600 * 1000;
   const buildDir = (file) => path.join(BUILT, file + '.d');
+  setTimeout(() => {
+    let names = [];
+    try { names = fs.readdirSync(BUILT); } catch {}
+    for (const name of names) {
+      if (name.endsWith('.d') && fs.existsSync(path.join(THEMES, name.slice(0, -2)))) continue;
+      try { fs.rmSync(path.join(BUILT, name), { recursive: true, force: true }); } catch {}
+    }
+  }, 30000);
   const dropBuild = (file) => { for (const name of [file, file + '.json', file + '.d']) { try { fs.rmSync(path.join(BUILT, name), { recursive: true, force: true }); } catch {} } };
   function readBuild(file, mtime, light) {
     const dir = buildDir(file);
