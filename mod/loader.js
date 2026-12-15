@@ -185,7 +185,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
 
   // Встроенные плагины мода лежат в репозитории и ставятся в папку plugins один раз.
   // Если человек удалил плагин сам, заново не ставим (список поставленных — в plugins/.builtin.json).
-  const PLUG_BASE = 'https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/plugins/';
+  const PLUG_BASE = 'https://raw.githubusercontent.com/crystaldiscordCEO/crystaldiscord/main/mod/plugins/';
   const PLUG_BUILTIN = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js'];
   async function installBuiltinPlugins() {
     const mark = path.join(PLUG, '.builtin.json');
@@ -403,7 +403,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   // Свои шрифты человек кладёт в папку fonts (TTF, OTF, WOFF, WOFF2).
   const FONTS = path.join(DIR, 'fonts');
   const FONTS_BUILTIN = path.join(FONTS, '.builtin');
-  const FONT_BASE = 'https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/fonts/';
+  const FONT_BASE = 'https://raw.githubusercontent.com/crystaldiscordCEO/crystaldiscord/main/mod/fonts/';
   const FONT_FILES = new Set(['PixelifySans.ttf', 'Forum.ttf', 'PressStart2P.ttf', 'RussoOne.ttf', 'RubikGlitch.ttf', 'Comfortaa.ttf']);
   const FONT_EXT = /\.(ttf|otf|woff2?)$/i;
   const FONT_MAX = 15 * 1024 * 1024;
@@ -941,7 +941,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   // Раз в 6 часов (и при запуске) читаем список файлов из репозитория мода на GitHub. Если там новее версия,
   // скачиваем loader.js и preload.js, сверяем SHA-256 и заменяем файлы. Новая версия заработает после перезапуска Discord.
   // Качаем только из этого репозитория. Выключается в меню: «Обновления» → «Обновлять автоматически».
-  const UPD_BASE = 'https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/';
+  const UPD_BASE = 'https://raw.githubusercontent.com/crystaldiscordCEO/crystaldiscord/main/mod/';
   const UPD_FILES = ['loader.js', 'preload.js'];
   let updState = { checked: 0, current: '', latest: '', installed: '', error: '' };
   const localVersion = () => { try { return (/const VERSION = '([\d.]+)'/.exec(fs.readFileSync(PRELOAD, 'utf8')) || [])[1] || '0'; } catch { return '0'; } };
