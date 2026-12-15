@@ -1,0 +1,53 @@
+.chead{padding:clamp(56px,8vw,120px) 0 clamp(32px,4vw,56px);background:radial-gradient(60% 120% at 78% 0%,#5a249c,#2b1049 46%,transparent 100%)}
+.chead .wrap,main.wrap{padding:0 max(5vw,20px);max-width:1440px}
+.chead h1{font-size:clamp(38px,6vw,84px);max-width:13em}
+.chead p{max-width:36em;margin:22px 0 0;color:#d3c2e4;font-size:18px}
+.total{display:flex;align-items:baseline;gap:12px;margin-top:28px;color:var(--mute)}
+.total b{font:400 44px/1 var(--serif);color:var(--gold)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:26px 0}
+.search{flex:1 1 280px;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 18px}
+.search,select,.how,.item,.more button,.acts a{border:1px solid var(--line);border-radius:12px;corner-shape:bevel;background:var(--velvet)}
+.search:focus-within{border-color:var(--gold)}
+.search svg{flex:none;width:18px;height:18px;color:var(--gold)}
+.search input{flex:1;min-height:48px;border:0;outline:0;background:none;color:var(--ivory);font-size:16px}
+.search input::placeholder{color:#a894bd}
+.seg{display:flex;gap:20px;padding:0 8px}
+.seg button{min-height:46px;padding:0;border:0;border-bottom:1px solid transparent;background:none;color:var(--mute);font-weight:600;font-size:15.5px;cursor:pointer}
+.seg button:hover{color:var(--ivory)}
+.seg button.on{color:var(--gold);border-color:var(--gold)}
+select{min-height:52px;padding:0 16px;color:var(--ivory);font-size:15px}
+.count{margin-left:auto;color:var(--mute);font-size:15px}
+.count b{color:var(--ivory)}
+.how{display:flex;gap:14px;padding:18px 22px;margin-bottom:26px;border-color:#ecd3a459;color:#d3c2e4;font-size:15.5px}
+.how b{color:var(--gold)}
+.how svg{flex:none;width:22px;height:22px;margin-top:2px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:20px;padding-bottom:40px}
+.item{display:flex;flex-direction:column;overflow:hidden;border-radius:20px;transition:border-color .2s}
+.item:hover{border-color:var(--gold)}
+.thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--plum)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.ph{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(140deg,#4b1f85,#230e40);color:#cfaaff80;font:400 54px var(--serif)}
+.badge{position:absolute;left:0;bottom:0;padding:5px 16px 5px 14px;background:#12061fe0;color:var(--orchid);font-weight:600;font-size:13px}
+.badge.t{color:var(--gold)}
+.body{flex:1;display:flex;flex-direction:column;gap:8px;padding:18px 20px}
+.body h3{font-size:22px;overflow-wrap:anywhere}
+.body p{flex:1;margin:0;color:var(--mute);font-size:14.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;align-items:center;gap:16px;margin-top:6px;color:var(--mute);font-size:13.5px}
+.meta span{display:inline-flex;align-items:center;gap:6px}
+.meta svg{width:15px;height:15px}
+.meta .by{display:block;margin-left:auto;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:flex;gap:10px;padding:0 20px 20px}
+.acts a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;background:none;font-weight:700;font-size:14.5px;text-decoration:none}
+.acts svg{width:16px;height:16px}
+.acts .dl{border-color:var(--gold);color:var(--gold)}
+.acts .dl:hover{background:var(--gold);color:#2a1503}
+.acts .pg:hover,.more button:hover{border-color:var(--gold);color:var(--gold)}
+.more{display:flex;justify-content:center;padding:0 0 96px}
+.more button{min-height:54px;padding:0 32px;color:var(--ivory);font-weight:700;font-size:16px;cursor:pointer}
+.empty{grid-column:1/-1;padding:64px 0;text-align:center;color:var(--mute)}
+footer .wrap>span{max-width:38em}
+footer .wrap>span:last-child{display:flex;flex-wrap:wrap;gap:4px 24px}
+footer a{text-decoration:none}
+footer a:hover{color:var(--gold)}
+.fsoc{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:inherit;font-size:inherit;cursor:pointer;padding:0}
+.fsoc svg{width:16px;height:16px}

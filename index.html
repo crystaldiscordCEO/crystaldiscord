@@ -1,151 +1,42 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="lava-verify" content="41eb41d727ca2ab3" />
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12061f">
+<meta name="description" content="CrystalDiscord: бесплатный мод для Discord с косметикой, значками, темами, плагинами и оптимизацией.">
 <title>CrystalDiscord</title>
 <link rel="icon" type="image/png" sizes="64x64" href="crystal-64.png">
 <link rel="apple-touch-icon" href="crystal-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-/* VOICE occasion: a mod's home page, confident and shiny but tidy
-   IDEA a jeweller's display case: one cut violet crystal on velvet, the mod's menu as its label card
-   PICTURE large faceted violet crystal cluster with light edges, beside a live-looking mock of the mod menu
-   COLOUR velvet black-plum ground, violet #9b7bf0 dominant accent, pale lavender ink; light theme = lavender paper with violet
-   TYPE Manrope 800 for titles + Manrope 400/500 text
-   LAYOUT laptop: title and buttons left, crystal + menu card right; phone: title, picture, buttons */
-:root{color-scheme:light dark;--bg:light-dark(#f8f5ff,#0b0812);--bg2:light-dark(#f1ecff,#120d1c);--card:light-dark(#ffffff,#17122a);--ink:light-dark(#1a1428,#f1ecfa);--mute:light-dark(#574a72,#a9a0c2);--line:light-dark(#ddd3f5,#271f3a);--ruby:#9b7bf0;--ruby2:light-dark(#6f52c8,#b49cff)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:76px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Manrope","Segoe UI",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
-a{color:inherit}
-.band{padding:clamp(36px,5vw,80px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;font-size:16px;border:1px solid transparent}
-.btn.main{background:var(--ruby);color:#fff;box-shadow:0 8px 24px -10px #9b7bf0}
-.btn.main:hover{background:#8466e0}
-.btn.alt{border-color:var(--line);background:var(--card)}
-.btn.alt:hover{border-color:var(--ruby)}
-.btn:focus-visible{outline:3px solid var(--ruby2);outline-offset:2px}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-<style>
-/* Discord и поддержка */
-nav .navic{margin-left:auto;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#14121b;color:#c9c4dc;transition:.15s}
-nav .navic svg{width:20px;height:20px}
-nav .navic:hover{color:#fff;background:#5865f2;border-color:#5865f2}
-nav .navsup{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#14121b;color:#d8d3ea;font:600 13.5px var(--mono);cursor:pointer;transition:.15s}
-nav .navsup svg{width:17px;height:17px}
-nav .navsup:hover{color:#fff;border-color:#9b7bf0;background:#1b1626}
-nav .navic:focus-visible,nav .navsup:focus-visible{outline:2px solid #b49cff;outline-offset:2px}
-nav .lang{margin-left:0!important}
-nav .wrap{gap:14px!important;padding-left:max(3vw,16px)!important;padding-right:max(3vw,16px)!important}@media(max-width:1320px){nav .navsup span{display:none}nav .navsup{padding:0 10px}}@media(max-width:1180px){.navdl{display:none!important}}
-.supm{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;background:#05040acc;backdrop-filter:blur(6px)}
-.supm.on{display:flex;animation:supIn .18s ease}
-@keyframes supIn{from{opacity:0}to{opacity:1}}
-.supm .sbox{position:relative;width:100%;max-width:430px;background:#14121b;border:1px solid #ffffff17;border-radius:18px;padding:26px 22px 20px;box-shadow:0 30px 90px -30px #000,0 0 0 1px #9b7bf022;color:#eceef3}
-.supm h2{margin:0 0 6px;font:800 24px var(--mono)}
-.supm .ssub{margin:0 0 18px;color:#9a9caa;font-size:14.5px}
-.supm .sx{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:9px;border:0;background:transparent;color:#9a9caa;font-size:22px;cursor:pointer}
-.supm .sx:hover{background:#ffffff10;color:#fff}
-.supm .opt{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;border:1px solid #ffffff12;background:#17141f;color:inherit;text-decoration:none;margin-top:10px;transition:.15s}
-.supm .opt:hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,#17141f);transform:translateY(-1px)}
-.supm .opt:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-.supm .oi{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--c);color:#fff}
-.supm .oi svg{width:24px;height:24px}
-.supm .ot{flex:1;min-width:0}.supm .ot b{display:block;font:700 15.5px var(--mono)}.supm .ot span{display:block;color:#9a9caa;font-size:13.5px;margin-top:2px}
-.supm .ar{flex:none;width:18px;height:18px;color:#6f6a85}.supm .opt:hover .ar{color:#fff}
-.fsoc{display:inline-flex;align-items:center;gap:6px}.fsoc svg{width:15px;height:15px}
-button.fsup{background:none;border:0;padding:0;cursor:pointer}
-</style>
+<link rel="preload" href="fonts/prata-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
-
-<style>
-nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:18px;padding:12px max(5vw,16px);flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none}
-.logo img{object-fit:contain;width:32px;height:32px}
-nav .links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
-nav .links a{text-decoration:none;color:var(--mute);font-weight:600;padding:8px 2px}
-nav .links a:hover{color:var(--ink)}
-@media(max-width:600px){nav .links{margin-left:0;gap:12px;font-size:14px}nav .links a{padding:4px 0}}
-.acct{display:flex;align-items:center;gap:8px}
-.acct .btn{min-height:40px;padding:0 16px;font-size:15px}
-.me{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 12px 4px 4px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;text-decoration:none;font-size:15px}
-.me img,.me i{width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--ruby);display:grid;place-items:center;color:#fff;font-style:normal}
-.me:hover{border-color:var(--ruby)}
-@media(max-width:600px){.acct{margin-left:auto}}
-</style>
-<style>
-.lang{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;font:700 13px/1 "Manrope",system-ui,sans-serif;background:var(--card);flex:0 0 auto}
-.lang button{border:0;background:none;color:var(--mute);font:inherit;padding:9px 12px;cursor:pointer;letter-spacing:.04em}
-.lang button:hover{color:var(--ink)}
-.lang button.on{background:var(--ruby);color:#fff}
-.lang button:focus-visible{outline:2px solid var(--ruby2);outline-offset:-2px}
-@media(max-width:600px){.lang button{padding:8px 10px;font-size:12px}}
-</style>
-<nav>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></symbol>
+  <symbol id="i-tg" viewBox="0 0 24 24"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></symbol>
+  <symbol id="i-sup" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zm16 0h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-win" viewBox="0 0 24 24"><path d="M3 5.5l7.5-1v7H3zm0 13l7.5 1v-7H3zm8.5 1.1L21 21v-8.5h-9.5zm0-15.2V11.5H21V3z" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.4v.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8Z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.6-2.8Z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.3 9.1 5.4 12 5.4Z"/></symbol>
+  <symbol id="i-ar" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<nav class="over">
   <div class="wrap">
     <a class="logo" href="#top"><img src="crystal-64.png" alt="" width="28" height="28">CrystalDiscord</a>
     <div class="links"><a href="./" class="on">Главная</a><a href="themes.html">Темы</a><a href="themes.html?type=p">Плагины</a><a href="index.html#vip">VIP</a><a href="index.html#faq">Вопросы</a></div>
-    <a class="navic" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener" aria-label="Наш Discord-сервер" title="Наш Discord-сервер"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></a><button type="button" class="navsup" data-sup aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zm16 0h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Поддержка</span></button>
-    <div class="lang" id="langSw" role="group" aria-label="Язык / Language"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
+    <a class="navic dsc" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener" aria-label="Наш Discord-сервер" title="Наш Discord-сервер"><svg aria-hidden="true"><use href="#i-discord"/></svg></a>
+    <button type="button" class="navic" data-sup aria-haspopup="dialog" aria-label="Поддержка" title="Поддержка"><svg aria-hidden="true"><use href="#i-sup"/></svg></button>
+    <div class="lang" id="langSw" role="group" aria-label="Язык сайта"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
     <div class="acct" id="acct"><button class="btn alt" type="button" data-open="login">Войти</button><button class="btn main" type="button" data-open="signup">Регистрация</button></div>
-    <a class="navdl" href="https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe" data-dl download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Скачать <span class="ver"></span></a>
   </div>
 </nav>
 
-<style>
-.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:#0009;backdrop-filter:blur(4px)}
-.modal.on{display:flex}
-.box{width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 30px 80px -30px #000}
-.box h2{font-size:28px;margin-bottom:6px}
-.box .sub{color:var(--mute);margin:0 0 18px;font-size:15px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--bg2);margin-bottom:18px}
-.tabs button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
-.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
-.oauth{display:grid;gap:8px}
-.oauth button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
-.oauth button:hover{border-color:var(--ruby)}
-.oauth button[hidden]{display:none}
-.oauth .dc{background:#5865f2;border-color:#5865f2;color:#fff}
-.oauth svg{width:22px;height:22px}
-.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0}
-.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
-.box label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
-.box input{width:100%;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;font-family:inherit}
-.box input:focus{outline:2px solid var(--ruby);outline-offset:1px}
-.box form .btn{width:100%;justify-content:center;margin-top:16px;border:0;cursor:pointer;font-family:inherit}
-.msg{min-height:20px;margin-top:12px;font-size:14px;color:var(--mute)}
-.msg.bad{color:#8f6fe8}.msg.ok{color:#1f9d63}
-.lnk{background:none;border:0;color:var(--ruby2);font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;padding:6px 0}
-.x{float:right;width:36px;height:36px;border-radius:10px;border:0;background:var(--bg2);color:var(--ink);font-size:20px;cursor:pointer}
-#cabinet{display:none}
-#cabinet.on{display:block}
-.cab{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:start}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
-.pf{text-align:center}
-.pf img,.pf i{width:96px;height:96px;border-radius:50%;object-fit:cover;margin:0 auto 12px;display:grid;place-items:center;background:var(--ruby);color:#fff;font-weight:800;font-size:40px;font-style:normal}
-.pf b{display:block;font-size:22px}
-.pf span{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
-.rows{display:grid;gap:2px}
-.rows div{display:grid;grid-template-columns:11em minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.rows div:last-child{border-bottom:0}
-.rows dt{color:var(--mute);font-weight:600}
-.rows dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-.vip{display:flex;gap:14px;align-items:center;margin-top:16px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#4a3392,#9b7bf0);color:#fff}
-.vip b{font-size:18px}.vip p{margin:2px 0 0;color:#f0ebff;font-size:14px}
-.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.acts .btn{cursor:pointer;font-family:inherit}
-@media(max-width:760px){.cab{grid-template-columns:1fr}.rows div{grid-template-columns:1fr;gap:2px}}
-</style>
 <div class="modal" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="box">
     <button class="x" type="button" data-close aria-label="Закрыть">×</button>
@@ -153,8 +44,8 @@ nav .links a:hover{color:var(--ink)}
     <p class="sub" id="authSub">Войди, чтобы открыть личный кабинет CrystalDiscord.</p>
     <div class="tabs"><button type="button" id="tLogin" class="on">Вход</button><button type="button" id="tSignup">Регистрация</button></div>
     <div class="oauth">
-      <button type="button" class="dc" data-provider="discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Через Discord</button>
-      <button type="button" data-provider="google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8Z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.6-2.8Z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.3 9.1 5.4 12 5.4Z"/></svg>Через Google</button>
+      <button type="button" class="dc" data-provider="discord"><svg aria-hidden="true"><use href="#i-discord"/></svg>Через Discord</button>
+      <button type="button" data-provider="google"><svg aria-hidden="true"><use href="#i-google"/></svg>Через Google</button>
     </div>
     <div class="or">или по почте</div>
     <form id="authForm" novalidate>
@@ -172,16 +63,16 @@ nav .links a:hover{color:var(--ink)}
 
 <section class="band" id="cabinet" aria-labelledby="cabTitle">
   <div class="wrap">
-    <h2 id="cabTitle" style="font-size:clamp(32px,4vw,48px);margin-bottom:22px">Личный кабинет</h2>
+    <h2 id="cabTitle">Личный кабинет</h2>
     <div class="cab">
-      <div class="card pf"><div id="cabAva"></div><b id="cabName">—</b><span id="cabMail"></span></div>
-      <div class="card">
-        <dl class="rows" style="margin:0">
-          <div><dt>Вход через</dt><dd id="cabVia">—</dd></div>
+      <div class="panel pf"><div id="cabAva"></div><b id="cabName">-</b><span id="cabMail"></span></div>
+      <div class="panel">
+        <dl class="rows">
+          <div><dt>Вход через</dt><dd id="cabVia">-</dd></div>
           <div><dt>Discord ID</dt><dd id="cabDiscord">Не привязан</dd></div>
-          <div><dt>Аккаунт создан</dt><dd id="cabSince">—</dd></div>
+          <div><dt>Аккаунт создан</dt><dd id="cabSince">-</dd></div>
         </dl>
-        <div class="vip"><img src="crystal-96.png" alt="" width="44" height="44" style="flex:none;filter:drop-shadow(0 2px 6px #0006)"><div><b>VIP за $0.99 в месяц</b><p>Выключение активности, эксклюзивный значок VIP, бета-версии раньше всех и роль на Discord-сервере. VIP привязывается к твоему Discord ID.</p><a class="btn alt" href="#vip" style="margin-top:10px;min-height:38px;background:#fff;color:#5e43b4;border:0">Подробнее и купить</a></div></div>
+        <div class="cabvip"><b>VIP за 83&nbsp;₽ в месяц</b><p>Выключение активности, эксклюзивный значок VIP, бета-версии раньше всех и роль на Discord-сервере. VIP привязывается к твоему Discord ID.</p><a class="btn main" href="#vip">Подробнее и купить</a></div>
         <div class="acts"><button class="btn alt" type="button" id="cabLink" hidden>Привязать Discord</button><button class="btn alt" type="button" id="cabOut">Выйти</button></div>
         <div class="msg" id="cabMsg" role="status"></div>
       </div>
@@ -189,219 +80,118 @@ nav .links a:hover{color:var(--ink)}
   </div>
 </section>
 
-<style>
-.hero{background:radial-gradient(120% 90% at 85% 30%,light-dark(#e9e1ff,#251740) 0%,var(--bg) 60%);padding-top:clamp(28px,4vw,56px)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:center}
-.hero h1{font-size:clamp(44px,6.4vw,84px)}
-.hero h1 span{display:block;font-size:.42em;font-weight:600;letter-spacing:0;color:var(--mute);margin-top:14px;line-height:1.25}
-.hero p{font-size:18px;color:var(--mute);max-width:34em;margin:20px 0 26px}
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.facts{display:flex;gap:22px;flex-wrap:wrap;margin-top:26px;color:var(--mute);font-weight:600;font-size:15px}
-.facts b{color:var(--ink);font-size:20px;display:block}
-.stage{position:relative;min-height:440px}
-.gem{position:absolute;left:0;top:0;width:58%;height:100%}
-.shot{position:absolute;right:0;top:50%;transform:translateY(-50%);width:72%;height:auto;border-radius:14px;border:1px solid #ffffff1f;box-shadow:0 30px 60px -24px #000c;background:#0b080d}
-@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}.stage{min-height:380px;order:0}}
-@media(max-width:600px){.stage{min-height:300px}.gem{width:46%}.shot{width:84%}}
-</style>
-<header class="hero band" id="top">
-  <div class="wrap">
-    <h1 class="rv">CrystalDiscord</h1>
-    <p class="tag rv">Всё, чего не хватало в Discord, — в одном моде.</p>
-    <p class="sub2 rv">Косметика из магазина, значки, темы, плагины и оптимизация. Бесплатно.</p>
-    <div class="cta rv">
-      <a class="btn main big" href="https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe" data-dl download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zm0 13l7.5 1v-7H3zm8.5 1.1L21 21v-8.5h-9.5zm0-15.2V11.5H21V3z" fill="currentColor"/></svg>Скачать для Windows</a>
+<header class="hero" id="top">
+  <div class="gemstage"><canvas id="crystal" aria-hidden="true"></canvas><img src="crystal-poster.webp" alt="" width="900" height="900" loading="lazy"></div>
+  <h1>CrystalDiscord</h1>
+  <div class="wrap herofoot">
+    <div class="pitch">
+      <p class="tag">Всё, чего не хватало в Discord, в одном моде.</p>
+      <p class="sub2">Косметика из магазина, значки, темы, плагины и оптимизация. Бесплатно.</p>
     </div>
-    <p class="plat rv">Для Windows 10 и 11 · мод обновляется сам</p>
-    <div class="dlc rv"><span></span><b id="dlCount">—</b> скачиваний<span></span></div>
-    <div class="gal rv" id="gal">
-      <div class="gtabs" role="tablist" aria-label="Разделы меню">
-        <button type="button" data-s="home" class="on">Главная</button><button type="button" data-s="plugins">Плагины</button><button type="button" data-s="typing">Шрифт и звуки</button><button type="button" data-s="mythemes">Мои темы</button><button type="button" data-s="opt">Оптимизация</button><button type="button" data-s="xmas">Новый год</button>
-      </div>
-      <div class="shotwrap">
-        <div class="stage"><img class="shot" id="galImg" src="shot-ru-home.jpg" alt="Меню CrystalDiscord" width="1200" height="854"></div>
-        <button type="button" class="gnav prev" aria-label="Предыдущий скриншот"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="gnav next" aria-label="Следующий скриншот"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
+    <div class="getit">
+      <a class="btn main big" href="https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe" data-dl download><svg aria-hidden="true"><use href="#i-win"/></svg>Скачать для Windows</a>
+      <p class="plat">Для Windows 10 и 11. Мод обновляется сам.</p>
+      <p class="dlc" hidden><b id="dlCount"></b> <span>скачиваний</span></p>
     </div>
   </div>
 </header>
 
+<section class="band" id="inside">
+  <div class="wrap gal" id="gal">
+    <div class="galhead">
+      <h2>Загляни внутрь</h2>
+      <div class="gtabs" role="group" aria-label="Разделы меню">
+        <button type="button" data-s="home" class="on">Главная</button><button type="button" data-s="plugins">Плагины</button><button type="button" data-s="typing">Шрифт и звуки</button><button type="button" data-s="mythemes">Мои темы</button><button type="button" data-s="opt">Оптимизация</button><button type="button" data-s="xmas">Новый год</button>
+      </div>
+    </div>
+    <div class="shotwrap">
+      <div class="stage"><img class="shot" id="galImg" src="shot-ru-home.jpg" alt="Меню CrystalDiscord" width="1200" height="854"></div>
+      <button type="button" class="gnav prev" aria-label="Предыдущий скриншот"><svg aria-hidden="true"><use href="#i-prev"/></svg></button><button type="button" class="gnav next" aria-label="Следующий скриншот"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="why">
   <div class="wrap">
-    <h2 class="ctr rv">Почему CrystalDiscord?</h2>
-    <div class="split rv">
-      <div class="card2">
-        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Темы и плагины</h3>
-        <p>Больше 100 тем и 200 плагинов из каталога BetterDiscord прямо на сайте. Скачай и загрузи в меню мода — «Мои темы» сами подтянут всё, что нужно теме.</p>
-        <a class="btn alt sm" href="themes.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" fill="none" stroke="currentColor" stroke-width="2"/></svg>Смотреть темы</a>
+    <h2>Почему CrystalDiscord</h2>
+    <div class="whygrid">
+      <div class="panel wide">
+        <div>
+          <h3>Темы и плагины</h3>
+          <p>Больше 100 тем и 200 плагинов из каталога BetterDiscord прямо на сайте. Скачай и загрузи в меню мода: «Мои темы» сами подтянут всё, что нужно теме.</p>
+          <a class="btn alt" href="themes.html">Смотреть темы</a>
+        </div>
+        <div class="mock" aria-hidden="true">
+          <div class="mrow"><b>Мои темы</b><i></i><span>Загрузка, превью, сборка темы целиком</span></div>
+          <div class="mrow"><b>Звук набора</b><i></i><span>Свои звуки: тап, капля, крит…</span></div>
+        </div>
       </div>
-      <div class="mock" aria-hidden="true">
-        <div class="mrow"><b>Мои темы</b><i class="on"></i><span>Загрузка, превью, сборка темы целиком</span></div>
-        <div class="mrow off2"><b>Звук набора</b><i class="on"></i><span>Свои звуки: тап, капля, крит…</span></div>
+      <div class="panel">
+        <h3>Косметика видна всем</h3>
+        <p>Украшения аватара, таблички, эффекты профиля и значки синхронизируются через сервер мода. Их видит каждый, у кого стоит CrystalDiscord.</p>
+        <div class="sync" aria-hidden="true">
+          <span class="node c">Сервер мода</span>
+          <svg viewBox="0 0 220 60" preserveAspectRatio="none"><path d="M110 0v20M110 20C110 40 50 30 50 58M110 20C110 40 170 30 170 58" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <div><span class="node">Ты</span><span class="node">Друзья</span></div>
+        </div>
       </div>
-    </div>
-    <div class="split rev rv">
-      <div class="commits card2" id="commits">
-        <div class="ch"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h5.5M15.5 12H21" stroke="currentColor" stroke-width="2"/></svg>Последние обновления</span><a href="https://github.com/kostastarzinskij-star/crystaldiscord/commits/main" target="_blank" rel="noopener">Все →</a></div>
+      <div class="panel">
+        <h3>Всегда свежий</h3>
+        <p>Мод сам проверяет обновления при запуске Discord и раз в 6 часов, скачивает новую версию и включает её при следующем запуске. Ничего переустанавливать не нужно.</p>
+        <a class="btn alt" href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">Репозиторий</a>
+      </div>
+      <div class="panel wide commits" id="commits">
+        <div class="ch"><h3>Последние обновления</h3><a href="https://github.com/kostastarzinskij-star/crystaldiscord/commits/main" target="_blank" rel="noopener">Все обновления</a></div>
         <ol id="commitList"><li><b>Загружаю…</b></li></ol>
       </div>
-      <div class="card2">
-        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Всегда свежий</h3>
-        <p>Мод сам проверяет обновления при запуске Discord и раз в 6 часов, скачивает новую версию и включает её при следующем запуске. Ничего переустанавливать не нужно.</p>
-        <a class="btn alt sm" href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.8V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z" fill="currentColor"/></svg>Репозиторий</a>
-      </div>
-    </div>
-    <div class="split rv">
-      <div class="card2">
-        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Косметика видна всем</h3>
-        <p>Украшения аватара, таблички, эффекты профиля и значки синхронизируются через сервер мода — их видит каждый, у кого стоит CrystalDiscord.</p>
-        <a class="btn alt sm" href="#features">Что умеет мод</a>
-      </div>
-      <div class="sync" aria-hidden="true">
-        <span class="node c">Сервер мода</span>
-        <svg viewBox="0 0 220 60" preserveAspectRatio="none"><path d="M110 0v20M110 20C110 40 50 30 50 58M110 20C110 40 170 30 170 58" fill="none" stroke="#9b7bf088" stroke-width="1.6" stroke-dasharray="4 4"/></svg>
-        <div><span class="node">Ты</span><span class="node">Друзья</span></div>
-      </div>
     </div>
   </div>
 </section>
 
-<style>
-#features .wrap>h2{font-size:clamp(32px,4vw,48px);max-width:16em}
-#features .lead{color:var(--mute);max-width:40em;margin:14px 0 30px}
-.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.feat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
-.feat svg{width:44px;height:44px;margin-bottom:12px}
-.feat h3{font-size:21px;margin-bottom:8px}
-.feat p{margin:0;color:var(--mute);font-size:15.5px}
-.feat.big{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center;background:linear-gradient(135deg,light-dark(#efe9ff,#1c1230),var(--card))}
-.meter{display:grid;gap:10px}
-.meter .row{display:grid;grid-template-columns:10.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px;font-weight:600}
-.meter .row span{font-family:ui-monospace,Consolas,monospace;color:var(--ruby2)}
-.meter i{display:block;height:14px;border-radius:7px;background:var(--line)}
-.meter i b{display:block;height:100%;border-radius:7px;background:var(--ruby)}
-.meter em{font-style:normal;color:var(--mute)}
-.note{font-size:13px;color:var(--mute);margin:6px 0 0}
-@media(max-width:900px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.feats{grid-template-columns:1fr}.feat.big{grid-template-columns:1fr}.meter .row{grid-template-columns:7.5em minmax(0,1fr) 7.5em;font-size:13px}}
-</style>
 <section class="band" id="features">
   <div class="wrap">
-    <h2>Всё, что хочется поменять в Discord, в одном меню</h2>
-    <p class="lead">Меню открывается кристаллом в верхней панели Discord или в его настройках. Всё переключается сразу, без перезапуска.</p>
-    <div class="feats" id="feats"></div>
+    <div class="fhead">
+      <h2>Всё, что хочется поменять в Discord, в одном меню</h2>
+      <p class="lead">Меню открывается кристаллом в верхней панели Discord или в его настройках. Всё переключается сразу, без перезапуска.</p>
+    </div>
+    <dl class="feats" id="feats"></dl>
+    <div class="panel optim">
+      <div><h3>Оптимизация</h3><p>Плагины оптимизации прямо в меню мода: отключают слежку Discord, метрики и отчёты Sentry, тяжёлую анимацию «печатает…», мусор в консоли и задержки в настройках.</p></div>
+      <div class="meter" id="meter"></div>
+    </div>
   </div>
 </section>
 
-<style>
-#vip{background:radial-gradient(90% 120% at 100% 0%,light-dark(#e9e1ff,#251740) 0%,var(--bg) 62%)}
-#vip .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,48px);align-items:start}
-#vip h2{font-size:clamp(32px,4vw,48px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-#vip .lead{color:var(--mute);max-width:36em;margin:14px 0 26px}
-.perks{display:grid;gap:12px}
-.perk{display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-.perk .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:light-dark(#efe9ff,#1c1230)}
-.perk h3{font-size:20px;margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.perk p{margin:0;color:var(--mute);font-size:15.5px}
-.soon{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--bg2);color:var(--ruby2);border:1px solid var(--line)}
-.vbadge{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:linear-gradient(#130b20,#130b20) padding-box,conic-gradient(from 200deg,#9b7bf0,#c4b2ff,#efe9ff,#c4b2ff,#9b7bf0) border-box;box-shadow:0 0 10px #9b7bf080;color:#fff;font:800 11px/1 "Manrope",system-ui,sans-serif;letter-spacing:.3px;text-shadow:0 0 4px #c4b2ff}
-.buy{position:sticky;top:92px;background:linear-gradient(160deg,#4a3392,#9b7bf0 70%,#b9a3ff);color:#fff;border-radius:20px;padding:26px;box-shadow:0 30px 60px -30px #9b7bf0}
-.buy .price{font-size:58px;font-weight:800;line-height:1;letter-spacing:-.03em}
-.buy .term{color:#f0ebff;font-weight:600;margin:6px 0 18px}
-.buy ol{margin:0 0 20px;padding-left:20px;display:grid;gap:8px;color:#fff}
-.buy ol li::marker{font-weight:800}
-.buy .btn{width:100%;justify-content:center;font-family:inherit;cursor:pointer;border:0}
-.buy .btn.main{background:#fff;color:#5e43b4;box-shadow:none}
-.buy .btn.main:hover{background:#f0ebff}
-.buy .btn[aria-disabled=true]{opacity:.65;cursor:not-allowed}
-.buy .fine{font-size:13px;color:#f0ebff;margin:12px 0 0}
-.idrow{display:flex;gap:8px;align-items:center;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#0003;font-size:14px}
-.idrow code{background:#0004;color:#fff}
-.idrow button{margin-left:auto;border:1px solid #ffffff80;background:none;color:#fff;border-radius:8px;padding:4px 10px;font:600 13px "Manrope",system-ui;cursor:pointer}
-@media(max-width:900px){#vip .wrap{grid-template-columns:1fr}.buy{position:static}}
-</style>
 <section class="band" id="vip" aria-labelledby="vipTitle">
   <div class="wrap">
     <div>
-      <h2 id="vipTitle">CrystalDiscord VIP <span class="vbadge" aria-hidden="true">VIP</span></h2>
-      <p class="lead">Мод бесплатный и останется бесплатным. VIP — небольшая поддержка проекта, а взамен несколько приятных бонусов.</p>
-      <div class="perks">
-        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 0 10h-1.5l-2-2h-3l-2 2H7A5 5 0 0 1 7 7zm1 3v2H6v2h2v2h2v-2h2v-2h-2v-2zm8.5 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" fill="#9b7bf0"/><path d="M3 3l18 18" stroke="#9b7bf0" stroke-width="2.2" stroke-linecap="round"/></svg></div>
-          <div><h3>Выключить «Играет в CrystalDiscord»</h3><p>Пока мод включён, у всех в профиле видна активность «Играет в CrystalDiscord». С VIP её можно выключить одним переключателем в меню мода.</p></div></div>
-        <div class="perk"><div class="ic"><span class="vbadge" aria-hidden="true">VIP</span></div>
-          <div><h3>Эксклюзивный значок VIP</h3><p>Круглый значок VIP рядом с твоим ником: в чате, в списке участников, в личных сообщениях и в профиле. Его видят все, у кого стоит CrystalDiscord.</p></div></div>
-        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 15.6 6.6 18.5l1.2-6L3.3 8.3l6.1-.7z" fill="none" stroke="#9b7bf0" stroke-width="2" stroke-linejoin="round"/><path d="M19 15v6M16 18h6" stroke="#9b7bf0" stroke-width="2.2" stroke-linecap="round"/></svg></div>
-          <div><h3>Свои значки <span class="soon">скоро</span></h3><p>Создавай собственные значки со своей картинкой и подписью и показывай их рядом с ником всем пользователям мода.</p></div></div>
-        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" fill="none" stroke="#9b7bf0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 15h10" stroke="#9b7bf0" stroke-width="2" stroke-linecap="round"/></svg></div>
-          <div><h3>Ранний доступ к бета-версиям</h3><p>Пробуй новые функции CrystalDiscord раньше всех, пока они ещё в разработке, и влияй на то, какими они станут.</p></div></div>
-        <div class="perk"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="#9b7bf0" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2a19.9 19.9 0 0 0 6 3l1.3-2a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.8-3.7-13.8ZM8.3 15.5c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></div>
-          <div><h3>Роль VIP на Discord-сервере</h3><p>Особая роль на сервере CrystalDiscord: тебя сразу видно в списке участников сервера.</p></div></div>
-      </div>
+      <h2 id="vipTitle">CrystalDiscord VIP</h2>
+      <p class="lead">Мод бесплатный и останется бесплатным. VIP поддерживает проект, а взамен ты получаешь привилегии.</p>
+      <ul class="perks">
+        <li><h3>Выключить «Играет в CrystalDiscord»</h3><p>Пока мод включён, у всех в профиле видна активность «Играет в CrystalDiscord». С VIP её можно выключить одним переключателем в меню мода.</p></li>
+        <li><h3>Эксклюзивный значок VIP</h3><p>Круглый значок VIP рядом с твоим ником: в чате, в списке участников, в личных сообщениях и в профиле. Его видят все, у кого стоит CrystalDiscord.</p></li>
+        <li><h3>Свои значки <span class="soon">скоро</span></h3><p>Создавай собственные значки со своей картинкой и подписью и показывай их рядом с ником всем пользователям мода.</p></li>
+        <li><h3>Ранний доступ к бета-версиям</h3><p>Пробуй новые функции CrystalDiscord раньше всех, пока они ещё в разработке, и влияй на то, какими они станут.</p></li>
+        <li><h3>Роль VIP на Discord-сервере</h3><p>Особая роль на сервере CrystalDiscord: тебя сразу видно в списке участников сервера.</p></li>
+      </ul>
     </div>
     <aside class="buy" aria-label="Купить VIP">
-      <div class="price">$0.99</div>
-      <div class="term">в месяц · 30 дней VIP</div>
+      <div class="price">83&#8239;<span class="rub">₽</span></div>
+      <div class="term">за 30 дней VIP</div>
       <div class="idrow" id="vipIdRow" hidden><span>Твой Discord ID: <code id="vipId"></code></span><button type="button" id="vipCopy">Копировать</button></div>
-      <label for="vipEmail" style="display:block;font-weight:600;font-size:13.5px;margin:2px 0 6px;color:#f0ebff">Почта для чека (обязательно)</label>
-      <input id="vipEmail" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid #ffffff3a;background:#ffffff1f;color:#fff;font:inherit;outline:0">
-      <p style="font-size:12.5px;color:#f0ebff;margin:8px 0 14px">На почту придёт чек об оплате. Автосписаний нет — доступ продлевается вручную.</p>
+      <label for="vipEmail">Почта для чека (обязательно)</label>
+      <input id="vipEmail" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+      <p class="fine">На почту придёт чек об оплате. Автосписаний нет, доступ продлевается вручную.</p>
+      <a class="btn main big" id="vipBuy" href="#vip" target="_blank" rel="noopener">Купить VIP за 83&nbsp;₽</a>
+      <p class="fine" id="vipFine">Способы оплаты скоро появятся здесь.</p>
       <ol>
         <li>Узнай свой Discord ID: войди на сайт через Discord или в Discord включи «Режим разработчика» и нажми правой кнопкой на себя → «Копировать ID».</li>
-        <li>VIP включится в течение 24 часов и будет действовать 30 дней. Перезапусти Discord — значок появится сам. Чтобы продлить, просто оплати ещё раз.</li>
+        <li>VIP включится в течение 24 часов и будет действовать 30 дней. Перезапусти Discord, и значок появится сам. Чтобы продлить, просто оплати ещё раз.</li>
       </ol>
-      <a class="btn main" id="vipBuy" href="#vip" target="_blank" rel="noopener">Купить VIP за $0.99 / месяц</a>
-      <p class="fine" id="vipFine">Способы оплаты скоро появятся здесь.</p>
     </aside>
   </div>
 </section>
-<script>
-{
-  // Ссылка на страницу оплаты VIP ($0.99). Если пусто — кнопка показывает «Оплата скоро».
-  const PAY_URL = '';
-  const b = document.getElementById('vipBuy');
-  const emailEl = document.getElementById('vipEmail');
-  const live = /^https:\/\//.test(PAY_URL);
-  const payUrl = () => {
-    const u = new URL(PAY_URL);
-    u.searchParams.set('email', emailEl.value.trim());
-    const id = (document.getElementById('vipId').textContent || '').trim();
-    if (id) u.searchParams.set('comment', id);
-    return u.toString();
-  };
-  if (live) {
-    b.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (!emailEl.value.trim() || !emailEl.checkValidity()) { emailEl.reportValidity(); emailEl.focus(); return; }
-      window.open(payUrl(), '_blank', 'noopener');
-    });
-  } else {
-    b.textContent = 'Оплата скоро';
-    b.setAttribute('aria-disabled', 'true');
-    b.removeAttribute('target');
-    b.addEventListener('click', (e) => e.preventDefault());
-    document.getElementById('vipFine').textContent = 'Кнопка оплаты появится здесь в ближайшее время.';
-  }
-  window.__vipPayUrl = live ? PAY_URL : '';
-  document.getElementById('vipCopy').onclick = async (e) => {
-    try { await navigator.clipboard.writeText(document.getElementById('vipId').textContent); e.target.textContent = 'Скопировано'; } catch { e.target.textContent = 'Не вышло'; }
-    setTimeout(() => { e.target.textContent = 'Копировать'; }, 1500);
-  };
-}
-</script>
 
-<style>
-#install{background:var(--bg2)}
-#install .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px);align-items:start}
-#install h2{font-size:clamp(32px,4vw,48px)}
-#install .side p{color:var(--mute)}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
-.steps li{counter-increment:s;display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.steps li::before{content:counter(s);display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--ruby);color:#fff;font-weight:800;font-size:22px}
-.steps b{display:block;font-size:18px;margin-bottom:2px}
-.steps span{color:var(--mute);font-size:15.5px}
-code{background:light-dark(#efe9ff,#2a1529);padding:1px 6px;border-radius:5px;font-size:.92em;overflow-wrap:anywhere}
-@media(max-width:900px){#install .wrap{grid-template-columns:1fr}}
-</style>
 <section class="band" id="install">
   <div class="wrap">
     <div class="side">
@@ -412,29 +202,19 @@ code{background:light-dark(#efe9ff,#2a1529);padding:1px 6px;border-radius:5px;fo
       <li><div><b>Скачай установщик</b><span>Файл <code>CrystalDiscord-Setup.exe</code> по кнопке «Скачать».</span></div></li>
       <li><div><b>Закрой Discord</b><span>Через значок в трее → «Выйти», чтобы установщик мог подключить мод.</span></div></li>
       <li><div><b>Запусти установщик</b><span>Если Windows покажет «Система Windows защитила ваш компьютер», нажми «Подробнее» → «Выполнить в любом случае». Установщик сам найдёт Discord и подключит мод.</span></div></li>
-      <li><div><b>Открой Discord</b><span>Вверху появится кристалл, а в настройках — раздел CrystalDiscord.</span></div></li>
+      <li><div><b>Открой Discord</b><span>Вверху появится кристалл, а в настройках раздел CrystalDiscord.</span></div></li>
       <li><div><b>После обновления Discord</b><span>Если мод пропал, просто запусти установщик ещё раз.</span></div></li>
     </ol>
   </div>
 </section>
 
-<style>
-#faq .wrap>h2{font-size:clamp(32px,4vw,48px);margin-bottom:22px}
-.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px}
-summary{cursor:pointer;font-weight:700;font-size:17px;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
-summary::after{content:"+";color:var(--ruby);font-size:22px;line-height:1}
-details[open] summary::after{content:"−"}
-details p{margin:0 0 16px;color:var(--mute)}
-@media(max-width:760px){.qa{grid-template-columns:1fr}}
-</style>
 <section class="band" id="more">
   <div class="wrap">
-    <h2 class="ctr rv">и это ещё не всё.</h2>
-    <div class="three rv">
-      <div class="card2"><h3>Сообщество</h3><p>Новости, бета-версии и помощь — на Discord-сервере CrystalDiscord. VIP получают там отдельную роль.</p><a class="btn alt sm" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener">Discord-сервер</a> <a class="btn alt sm" href="index.html#vip">Про VIP</a></div>
-      <div class="card2"><h3>Открытый код</h3><p>Весь код мода лежит на GitHub под лицензией GPL-3.0. Можно посмотреть, что именно делает мод.</p><a class="btn alt sm" href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">GitHub</a></div>
-      <div class="card2"><h3>Без слежки</h3><p>Оптимизация блокирует аналитику, метрики и отчёты Sentry, которые Discord отправляет о тебе. Счётчик заблокированного — прямо в меню.</p><a class="btn alt sm" href="#features">Подробнее</a></div>
+    <h2>И это ещё не всё</h2>
+    <div class="three">
+      <div><h3>Сообщество</h3><p>Новости, бета-версии и помощь на Discord-сервере CrystalDiscord. VIP получают там отдельную роль.</p><a class="btn alt" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener">Discord-сервер</a></div>
+      <div><h3>Открытый код</h3><p>Весь код мода лежит на GitHub под лицензией GPL-3.0. Можно посмотреть, что именно делает мод.</p><a class="btn alt" href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">GitHub</a></div>
+      <div><h3>Без слежки</h3><p>Оптимизация блокирует аналитику, метрики и отчёты Sentry, которые Discord отправляет о тебе. Счётчик заблокированного есть прямо в меню.</p><a class="btn alt" href="#features">Подробнее</a></div>
     </div>
   </div>
 </section>
@@ -446,534 +226,39 @@ details p{margin:0 0 16px;color:var(--mute)}
   </div>
 </section>
 
-<style>
-#download{background:linear-gradient(135deg,#4a3392,#9b7bf0 60%,#b9a3ff);color:#fff}
-#download .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
-#download h2{font-size:clamp(34px,4.6vw,56px)}
-#download p{margin:12px 0 0;color:#f0ebff;max-width:38em}
-#download .btn.main{background:#fff;color:#5e43b4;box-shadow:none}
-#download .btn.main:hover{background:#f0ebff}
-#download .btn.alt{background:transparent;border-color:#ffffff80;color:#fff}
-@media(max-width:760px){#download .wrap{grid-template-columns:1fr}}
-footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
-footer .wrap{display:flex;gap:12px 24px;flex-wrap:wrap;justify-content:space-between}
-</style>
 <section class="band" id="download">
   <div class="wrap">
-    <div>
-      <h2>Скачать CrystalDiscord</h2>
-      <p>Бесплатно, для Windows 10 и 11. Один файл <code>CrystalDiscord-Setup.exe</code>. Дальше мод обновляется сам.</p>
-    </div>
+    <h2>Скачать CrystalDiscord</h2>
+    <p>Бесплатно, для Windows 10 и 11. Один файл <code>CrystalDiscord-Setup.exe</code>. Дальше мод обновляется сам.</p>
     <div class="cta">
-      <a class="btn main" href="https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe" data-dl download>Скачать .exe</a>
-      <a class="btn alt" href="#install">Как установить</a>
+      <a class="btn main big" href="https://github.com/kostastarzinskij-star/crystaldiscord/raw/main/CrystalDiscord-Setup.exe" data-dl download>Скачать .exe</a>
+      <a class="btn alt big" href="#install">Как установить</a>
     </div>
   </div>
 </section>
-
 
 <div class="supm" id="supM" role="dialog" aria-modal="true" aria-labelledby="supT">
   <div class="sbox">
     <button class="sx" type="button" data-supx aria-label="Закрыть">×</button>
     <h2 id="supT">Поддержка</h2>
-    <p class="ssub">Для вопросов по оплате и VIP — личная поддержка. Остальное удобно спросить в сообществе.</p>
-    <a class="opt" style="--c:#9b7bf0" href="https://t.me/crystaldiscrod" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></svg></span><span class="ot"><b>Личная поддержка</b><span>Написать напрямую: @crystaldiscrod в Telegram. Оплата, VIP, возвраты.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    <a class="opt" style="--c:#5865f2" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg></span><span class="ot"><b>Discord</b><span>Сервер CrystalDiscord: канал #support, новости и бета-версии.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    <a class="opt" style="--c:#2aabee" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></svg></span><span class="ot"><b>Telegram</b><span>CrystalDiscord в Telegram: вопросы и новости.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    <a class="opt" style="--c:#7a5bd6" href="https://github.com/kostastarzinskij-star/crystaldiscord/issues/new" target="_blank" rel="noopener"><span class="oi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.4v.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="ot"><b>Сообщить об ошибке</b><span>Задача на GitHub с описанием проблемы.</span></span><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <p class="ssub">По оплате и VIP пиши в личную поддержку. Остальное удобно спросить в сообществе.</p>
+    <a class="opt" style="--c:#8f4be8" href="https://t.me/crystaldiscrod" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-tg"/></svg></span><span class="ot"><b>Личная поддержка</b><span>Напиши напрямую в Telegram: @crystaldiscrod</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+    <a class="opt" style="--c:#5865f2" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-discord"/></svg></span><span class="ot"><b>Discord</b><span>Сервер CrystalDiscord: канал #support, новости и бета-версии.</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+    <a class="opt" style="--c:#2aabee" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-tg"/></svg></span><span class="ot"><b>Telegram</b><span>CrystalDiscord в Telegram: вопросы и новости.</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+    <a class="opt" style="--c:#7a5bd6" href="https://github.com/kostastarzinskij-star/crystaldiscord/issues/new" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-bug"/></svg></span><span class="ot"><b>Сообщить об ошибке</b><span>Задача на GitHub с описанием проблемы.</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
   </div>
 </div>
-<script>
-(() => {
-  const m = document.getElementById('supM'); let back = null;
-  const open = (e) => { back = e && e.currentTarget; m.classList.add('on'); document.body.style.overflow = 'hidden'; m.querySelector('.opt').focus(); };
-  const close = () => { m.classList.remove('on'); document.body.style.overflow = ''; if (back) back.focus(); };
-  document.querySelectorAll('[data-sup]').forEach((b) => b.addEventListener('click', open));
-  m.querySelector('[data-supx]').addEventListener('click', close);
-  m.addEventListener('click', (e) => { if (e.target === m) close(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.classList.contains('on')) close(); });
-  if (location.hash === '#support') open();
-})();
-</script>
+
 <footer>
   <div class="wrap">
-    <div class="fl"><a class="logo" href="./"><img src="crystal-64.png" alt="" width="28" height="28">CrystalDiscord</a><span>Неофициальный мод для Discord. Не связан с Discord Inc. Discord — товарный знак Discord Inc.</span><span>Поддержка: <a href="https://t.me/crystaldiscrod" target="_blank" rel="noopener" style="color:var(--ruby2);font-weight:600">@crystaldiscrod</a></span></div>
-    <div class="fr"><a href="themes.html">Темы</a><a href="themes.html?type=p">Плагины</a><a href="index.html#vip">VIP</a><a href="terms.html">Соглашение</a><a href="privacy.html">Конфиденциальность</a><a href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">Исходный код</a><a class="fsoc" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Discord</a><a class="fsoc" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></svg>Telegram</a><button type="button" class="fsup fsoc" data-sup>Поддержка</button></div>
+    <div class="fl"><a class="logo" href="./"><img src="crystal-64.png" alt="" width="28" height="28">CrystalDiscord</a><span>Неофициальный мод для Discord. Не связан с Discord Inc. Название Discord является товарным знаком Discord Inc.</span><span>Поддержка: <a href="https://t.me/crystaldiscrod" target="_blank" rel="noopener">@crystaldiscrod</a></span></div>
+    <div class="fr"><a href="themes.html">Темы</a><a href="themes.html?type=p">Плагины</a><a href="index.html#vip">VIP</a><a href="terms.html">Соглашение</a><a href="privacy.html">Конфиденциальность</a><a href="https://github.com/kostastarzinskij-star/crystaldiscord" target="_blank" rel="noopener">Исходный код</a><a href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener">Discord</a><a href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener">Telegram</a><button type="button" data-sup>Поддержка</button></div>
   </div>
 </footer>
 
-<script>
-{
-  const icon = (d, c) => `<svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="${c}" opacity=".16"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const R = '#9b7bf0';
-  const feats = [
-    ['M22 10l3.4 7.4 8.1.9-6 5.5 1.7 8-7.2-4.2-7.2 4.2 1.7-8-6-5.5 8.1-.9z', 'Косметика из магазина', 'Больше 700 украшений аватара, около 300 табличек имени и больше 350 эффектов профиля из магазина Discord, разложенные по коллекциям. Каталог подгружается сам.'],
-    ['M14 12h16v10a8 8 0 0 1-16 0zM18 34h8M22 30v4', 'Все значки', 'Больше 90 значков: старые и новые многоуровневые — «Разные игры», «Время игры», «Стриминг», «Возраст учётной записи», Nitro и бусты. Выбранный значок заменяет настоящий того же вида.'],
-    ['M22 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM11 34a11 11 0 0 1 22 0', 'Профиль', 'Свой аватар и баннер, в том числе анимированные GIF, своё имя и «Обо мне». Видят все пользователи мода, предпросмотр как в Discord.'],
-    ['M12 30a10 10 0 0 1 20 0M22 12v6M14 16l3 4M30 16l-3 4', 'Темы', 'Свои цвета для всего Discord, каталог свежих тем в один клик, «Мои темы» с превью и любые темы BetterDiscord.'],
-    ['M13 26c3 0 3-6 6-6s3 6 6 6 3-6 6-6', 'Плавный набор', 'Курсор плавно доезжает до каждой буквы, шрифт и размер текста на выбор, свои звуки набора.'],
-    ['M12 14h20M12 22h14M12 30h18', 'Русский и английский', 'Всё меню мода на русском или английском, переключатель в правом верхнем углу.'],
-  ];
-  const big = `<div class="feat big"><div>${icon('M24 8L14 24h8l-2 12 10-16h-8z', R)}<h3>Оптимизация</h3><p>Плагины оптимизации прямо в меню мода: отключают слежку Discord, метрики и отчёты Sentry, тяжёлую анимацию «печатает…», мусор в консоли и задержки в настройках.</p></div><div class="meter" id="meter"></div></div>`;
-  document.getElementById('feats').innerHTML = big + feats.map(([d, t, p]) => `<div class="feat">${icon(d, R)}<h3>${t}</h3><p>${p}</p></div>`).join('');
-
-  const vplug = [['NoTrack', 'без аналитики, метрик и Sentry'], ['NoTypingAnimation', 'без анимации «печатает…»'], ['ConsoleJanitor', 'без мусора в консоли'], ['BetterSettings', 'настройки без задержек']];
-  document.getElementById('meter').innerHTML = vplug.map(([n, v]) => `<div class="row"><span>${n}</span><em>${v}</em></div>`).join('') +
-    '<p class="note">Код плагинов — из Vencord (GPL-3.0), © Vendicated and contributors.</p>';
-
-  const qa = [
-    ['Это безопасно для аккаунта?', 'Мод меняет только то, что видно в твоём клиенте, и не трогает твой токен. Но любые модификации клиента нарушают условия использования Discord, поэтому ставь мод на свой риск.'],
-    ['Кто видит мою косметику?', 'Ты и все, у кого стоит CrystalDiscord, даже если вы не друзья. В обычном Discord у тебя остаётся настоящий профиль. На аккаунте ничего не покупается и не меняется.'],
-    ['Почему в профиле «Играет в CrystalDiscord»?', 'Пока мод включён, в профиле показывается эта активность. Выключить её могут пользователи с VIP.'],
-    ['Как получить VIP?', 'VIP стоит $0.99 в месяц. Способы оплаты скоро появятся в разделе «VIP». После оплаты VIP включится в течение 24 часов и будет действовать 30 дней. Роль на Discord-сервере выдаётся вместе с VIP.'],
-    ['Что мод отправляет на сервер?', 'Только твой ID Discord и выбранную косметику, имя и «Обо мне», чтобы их видели другие пользователи мода. Пароль и токен мод не трогает.'],
-    ['Мод пропал после обновления Discord', 'Это нормально: Discord пересоздаёт свои файлы при каждом обновлении. Запусти установщик ещё раз. Настройки сохранятся.'],
-    ['Что-то сломалось во внешнем виде', 'Выключи тему или свой CSS в разделе «Темы». Если не помогло, отключи недавно включённые плагины.'],
-  ];
-  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  document.getElementById('qa').innerHTML = qa.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
-
-}
-</script>
+<script src="crystal.js"></script>
+<script src="support.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>
-{
-  // Аккаунты хранит Supabase. Ключ ниже — публичный (publishable), его можно держать на сайте.
-  const SB_URL = 'https://htqfxeaxrkkqlcfxfgoa.supabase.co';
-  const SB_KEY = 'sb_publishable_WMVe99ulEe9f5tBDkALgbw_d9DWU-mr';
-  const $ = (id) => document.getElementById(id);
-  const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
-  // Прячем кнопки входа через сервисы, которые в Supabase ещё не включены (иначе вход падает с ошибкой 400).
-  fetch(SB_URL + '/auth/v1/settings', { headers: { apikey: SB_KEY } }).then((r) => r.ok ? r.json() : null).then((st) => {
-    const ext = st && st.external; if (!ext) return;
-    document.querySelectorAll('[data-provider]').forEach((b) => { if (ext[b.dataset.provider] === false) b.hidden = true; });
-  }).catch(() => {});
-  // Возвращаемся без #: Supabase сам дописывает данные входа после # и не понимает адрес с двумя #
-  const back = location.origin + location.pathname + '?cabinet=1';
-  const wantCab = () => location.hash === '#cabinet' || new URLSearchParams(location.search).has('cabinet');
-  let mode = 'login', user = null, authReady = false;
-
-  const say = (el, t, cls) => { el.textContent = t; el.className = 'msg' + (cls ? ' ' + cls : ''); };
-  const ERR = [[/Invalid login credentials/i, 'Неверная почта или пароль.'], [/Email not confirmed/i, 'Почта не подтверждена: открой письмо и нажми ссылку.'], [/already registered/i, 'Такая почта уже зарегистрирована. Войди или восстанови пароль.'], [/provider is not enabled|Unsupported provider/i, 'Этот способ входа ещё настраивается. Попробуй другой.'], [/rate limit/i, 'Слишком много попыток. Подожди пару минут.'], [/Password should be/i, 'Пароль слишком простой: минимум 6 символов.']];
-  const human = (e) => { const m = String((e && e.message) || e || ''); const f = ERR.find(([r]) => r.test(m)); return f ? f[1] : 'Ошибка: ' + m; };
-
-  function setMode(m) {
-    mode = m;
-    $('tLogin').classList.toggle('on', m === 'login'); $('tSignup').classList.toggle('on', m === 'signup');
-    $('authTitle').textContent = m === 'login' ? 'Вход' : 'Регистрация';
-    $('authSub').textContent = m === 'login' ? 'Войди, чтобы открыть личный кабинет CrystalDiscord.' : 'Создай аккаунт CrystalDiscord. Лучше через Discord — тогда VIP сразу привяжется к твоему аккаунту Discord.';
-    $('aSubmit').textContent = m === 'login' ? 'Войти' : 'Создать аккаунт';
-    $('pass2Wrap').hidden = m !== 'signup';
-    $('aForgot').hidden = m !== 'login';
-    $('aPass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
-    say($('aMsg'), '');
-  }
-  const open = (m) => { setMode(m); $('auth').classList.add('on'); setTimeout(() => $('aEmail').focus(), 50); };
-  const close = () => $('auth').classList.remove('on');
-
-  const discordOf = (u) => {
-    const idn = (u && u.identities || []).find((i) => i.provider === 'discord');
-    return idn ? String((idn.identity_data && (idn.identity_data.provider_id || idn.identity_data.sub)) || idn.id || '') : '';
-  };
-  const nameOf = (u) => { const m = (u && u.user_metadata) || {}; return m.custom_claims && m.custom_claims.global_name || m.full_name || m.name || m.user_name || (u.email || '').split('@')[0] || 'Пользователь'; };
-  const avaOf = (u) => { const a = u && u.user_metadata && (u.user_metadata.avatar_url || u.user_metadata.picture); return /^https:\/\//.test(a || '') ? a : ''; };
-  const avaEl = (u, size) => { const a = avaOf(u); if (a) { const i = document.createElement('img'); i.src = a; i.alt = ''; return i; } const i = document.createElement('i'); i.textContent = nameOf(u).slice(0, 1).toUpperCase(); return i; };
-
-  function paint() {
-    const acct = $('acct');
-    acct.replaceChildren();
-    if (user) {
-      const me = document.createElement('a'); me.className = 'me'; me.href = '#cabinet';
-      me.append(avaEl(user), document.createTextNode(nameOf(user)));
-      acct.append(me);
-    } else {
-      const a = document.createElement('button'); a.className = 'btn alt'; a.type = 'button'; a.textContent = 'Войти'; a.onclick = () => open('login');
-      const b = document.createElement('button'); b.className = 'btn main'; b.type = 'button'; b.textContent = 'Регистрация'; b.onclick = () => open('signup');
-      acct.append(a, b);
-    }
-    const onCab = wantCab();
-    if (user && new URLSearchParams(location.search).has('cabinet')) history.replaceState(null, '', location.pathname + '#cabinet');
-    $('cabinet').classList.toggle('on', !!user && onCab);
-    // Discord ID в разделе VIP — только свой и только после входа на сайт
-    $('vipIdRow').hidden = true; $('vipId').textContent = '';
-    if (!user) { if (onCab && sb && authReady) open('login'); return; }
-    close(); // вошёл — окно входа больше не нужно
-    $('cabAva').replaceChildren(avaEl(user));
-    $('cabName').textContent = nameOf(user);
-    $('cabMail').textContent = user.email || '';
-    const prov = [...new Set((user.identities || []).map((i) => ({ discord: 'Discord', google: 'Google', email: 'почта и пароль' }[i.provider] || i.provider)))];
-    $('cabVia').textContent = prov.join(', ') || '—';
-    const did = discordOf(user);
-    $('cabDiscord').textContent = did || 'Не привязан';
-    if (did) { $('vipId').textContent = did; $('vipIdRow').hidden = false; }
-    $('cabLink').hidden = !!did;
-    $('cabSince').textContent = user.created_at ? new Date(user.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
-    if (onCab) $('cabinet').scrollIntoView({ block: 'start' });
-  }
-
-  document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open)));
-  $('tLogin').onclick = () => setMode('login'); $('tSignup').onclick = () => setMode('signup');
-  document.querySelector('[data-close]').onclick = close;
-  $('auth').addEventListener('click', (e) => { if (e.target === $('auth')) close(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-  window.addEventListener('hashchange', paint);
-
-  document.querySelectorAll('[data-provider]').forEach((b) => b.addEventListener('click', async () => {
-    if (!sb) return say($('aMsg'), 'Не загрузился модуль входа. Обнови страницу.', 'bad');
-    say($('aMsg'), 'Открываю ' + (b.dataset.provider === 'discord' ? 'Discord' : 'Google') + '…');
-    const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.provider, options: { redirectTo: back, scopes: b.dataset.provider === 'discord' ? 'identify email' : undefined } });
-    if (error) say($('aMsg'), human(error), 'bad');
-  }));
-
-  $('authForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!sb) return say($('aMsg'), 'Не загрузился модуль входа. Обнови страницу.', 'bad');
-    const email = $('aEmail').value.trim(), pass = $('aPass').value;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say($('aMsg'), 'Проверь почту.', 'bad');
-    if (pass.length < 6) return say($('aMsg'), 'Пароль — минимум 6 символов.', 'bad');
-    if (mode === 'signup' && pass !== $('aPass2').value) return say($('aMsg'), 'Пароли не совпадают.', 'bad');
-    $('aSubmit').disabled = true; say($('aMsg'), mode === 'login' ? 'Вхожу…' : 'Создаю аккаунт…');
-    try {
-      if (mode === 'login') {
-        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) throw error;
-        close(); location.hash = '#cabinet';
-      } else {
-        const { data, error } = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: back } });
-        if (error) throw error;
-        if (data.session) { close(); location.hash = '#cabinet'; }
-        else say($('aMsg'), 'Готово! Мы отправили письмо на ' + email + '. Открой его и нажми ссылку, чтобы подтвердить почту.', 'ok');
-      }
-    } catch (err) { say($('aMsg'), human(err), 'bad'); }
-    $('aSubmit').disabled = false;
-  });
-  $('aForgot').onclick = async () => {
-    const email = $('aEmail').value.trim();
-    if (!email) return say($('aMsg'), 'Впиши почту, и мы пришлём ссылку для нового пароля.', 'bad');
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back });
-    say($('aMsg'), error ? human(error) : 'Письмо со ссылкой отправлено на ' + email + '.', error ? 'bad' : 'ok');
-  };
-  $('cabOut').onclick = async () => { await sb.auth.signOut(); location.hash = '#top'; };
-  $('cabLink').onclick = async () => {
-    const { error } = await sb.auth.linkIdentity({ provider: 'discord', options: { redirectTo: back } });
-    if (error) say($('cabMsg'), human(error), 'bad');
-  };
-
-  if (sb) {
-    sb.auth.onAuthStateChange((_ev, session) => { user = session ? session.user : null; paint(); });
-    sb.auth.getSession().then(({ data }) => { authReady = true; user = data.session ? data.session.user : null; paint(); });
-  } else paint();
-}
-</script>
-<script>
-{
-  // Переключатель языка сайта RU / EN. Русский текст в разметке — исходный, английский берётся из словаря.
-  const EN = {"Наш Discord-сервер": "Our Discord server", "Поддержка": "Support", "Выбери, где тебе удобнее задать вопрос.": "Pick where it’s easiest for you to ask.", "Сервер CrystalDiscord: канал #support, новости и бета-версии.": "The CrystalDiscord server: the #support channel, news and betas.", "CrystalDiscord в Telegram: вопросы и новости.": "CrystalDiscord on Telegram: questions and news.", "Сообщить об ошибке": "Report a bug", "Задача на GitHub с описанием проблемы.": "Open a GitHub issue describing the problem.", "Discord-сервер": "Discord server", "Шрифт и звуки": "Font & sounds", "Новый год": "New Year", "Разделы меню": "Menu sections", "Меню CrystalDiscord": "CrystalDiscord menu", "Предыдущий скриншот": "Previous screenshot", "Следующий скриншот": "Next screenshot", "Оптимизация": "Optimization", "Мои темы": "My themes", "Плагины": "Plugins", "Главная": "Home", "Главная": "Home", "Темы": "Themes", "Плагины": "Plugins", "Всё, чего не хватало в Discord, — в одном моде.": "Everything Discord was missing — in one mod.", "Косметика из магазина, значки, темы, плагины и оптимизация. Бесплатно.": "Shop cosmetics, badges, themes, plugins and optimization. Free.", "Скачать для Windows": "Download for Windows", "Для Windows 10 и 11 · мод обновляется сам": "For Windows 10 and 11 · the mod updates itself", "скачиваний": "downloads", "Почему CrystalDiscord?": "Why CrystalDiscord?", "Темы и плагины": "Themes and plugins", "Больше 100 тем и 200 плагинов из каталога BetterDiscord прямо на сайте. Скачай и загрузи в меню мода — «Мои темы» сами подтянут всё, что нужно теме.": "100+ themes and 200+ plugins from the BetterDiscord catalog right on the site. Download one and load it in the mod menu — “My themes” fetches everything the theme needs.", "Смотреть темы": "Browse themes", "Мои темы": "My themes", "Загрузка, превью, сборка темы целиком": "Upload, preview, whole-theme build", "Звук набора": "Typing sound", "Свои звуки: тап, капля, крит…": "Your own sounds: tap, drop, crit…", "Последние обновления": "Recent updates", "Все →": "All →", "Загружаю…": "Loading…", "Всегда свежий": "Always up to date", "Мод сам проверяет обновления при запуске Discord и раз в 6 часов, скачивает новую версию и включает её при следующем запуске. Ничего переустанавливать не нужно.": "The mod checks for updates when Discord starts and every 6 hours, downloads the new version and turns it on at the next launch. No reinstalling.", "Репозиторий": "Repository", "Косметика видна всем": "Everyone sees your cosmetics", "Украшения аватара, таблички, эффекты профиля и значки синхронизируются через сервер мода — их видит каждый, у кого стоит CrystalDiscord.": "Avatar decorations, nameplates, profile effects and badges sync through the mod server — everyone with CrystalDiscord sees them.", "Что умеет мод": "What the mod does", "Сервер мода": "Mod server", "Ты": "You", "Друзья": "Friends", "и это ещё не всё.": "and there's more.", "Сообщество": "Community", "Новости, бета-версии и помощь — на Discord-сервере CrystalDiscord. VIP получают там отдельную роль.": "News, betas and help on the CrystalDiscord Discord server. VIPs get their own role there.", "Про VIP": "About VIP", "Открытый код": "Open source", "Весь код мода лежит на GitHub под лицензией GPL-3.0. Можно посмотреть, что именно делает мод.": "All of the mod's code is on GitHub under GPL-3.0, so you can see exactly what it does.", "Без слежки": "No tracking", "Оптимизация блокирует аналитику, метрики и отчёты Sentry, которые Discord отправляет о тебе. Счётчик заблокированного — прямо в меню.": "Optimization blocks the analytics, metrics and Sentry reports Discord sends about you. A blocked-requests counter is right in the menu.", "Подробнее": "Learn more", "Исходный код": "Source code", "Неофициальный мод для Discord. Не связан с Discord Inc. Discord — товарный знак Discord Inc.": "Unofficial Discord mod. Not affiliated with Discord Inc. Discord is a trademark of Discord Inc.", "Список обновлений на GitHub": "Update list on GitHub", "Свои цвета для всего Discord, каталог свежих тем в один клик, «Мои темы» с превью и любые темы BetterDiscord.": "Your own colors for all of Discord, a catalog of fresh themes in one click, “My themes” with previews and any BetterDiscord theme.", "Курсор плавно доезжает до каждой буквы, шрифт и размер текста на выбор, свои звуки набора.": "The cursor glides to every letter, pick any font and text size, your own typing sounds.", "Меню CrystalDiscord: раздел «Косметика» с украшениями аватара из магазина Discord": "CrystalDiscord menu: the Cosmetics section with avatar decorations from the Discord shop", "Возможности": "Features", "VIP": "VIP", "Установка": "Install", "Вопросы": "FAQ", "Скачать": "Download", "Войти": "Log in", "Регистрация": "Sign up", "Вход": "Log in", "Войди, чтобы открыть личный кабинет CrystalDiscord.": "Log in to open your CrystalDiscord account.", "Через Discord": "With Discord", "Через Google": "With Google", "или по почте": "or with email", "Почта": "Email", "Пароль": "Password", "Пароль ещё раз": "Repeat password", "Забыли пароль?": "Forgot password?", "Личный кабинет": "My account", "Вход через": "Signed in with", "Не привязан": "Not linked", "Аккаунт создан": "Account created", "Выключение активности, эксклюзивный значок VIP, бета-версии раньше всех и роль на Discord-сервере. VIP привязывается к твоему Discord ID.": "Turn off the activity, an exclusive VIP badge, early beta access and a role on the Discord server. VIP is linked to your Discord ID.", "Подробнее и купить": "Learn more and buy", "Привязать Discord": "Link Discord", "Выйти": "Log out", "Скачать для Windows": "Download for Windows", "Что умеет": "What it does", "украшений аватара": "avatar decorations", "значков": "badges", "тем в один клик": "one-click themes", "Всё, что хочется поменять в Discord, в одном меню": "Everything you want to change in Discord, in one menu", "Меню открывается кристаллом в верхней панели Discord или в его настройках. Всё переключается сразу, без перезапуска.": "Open the menu with the crystal in Discord’s top bar or from its settings. Everything switches instantly, no restart needed.", "Косметика из магазина": "Shop cosmetics", "Больше 700 украшений аватара, около 300 табличек имени и больше 350 эффектов профиля из магазина Discord, разложенные по коллекциям. Каталог подгружается сам.": "Over 700 avatar decorations, about 300 nameplates and over 350 profile effects from the Discord shop, sorted into collections. The catalog loads by itself.", "Все значки": "All badges", "Больше 90 значков: старые и новые многоуровневые — «Разные игры», «Время игры», «Стриминг», «Возраст учётной записи», Nitro и бусты. Выбранный значок заменяет настоящий того же вида.": "Over 90 badges: legacy ones and the new tiered ones — “Different games”, “Play time”, “Streaming”, “Account age”, Nitro and boosts. A chosen badge replaces your real one of the same kind.", "Профиль": "Profile", "Свой аватар и баннер, в том числе анимированные GIF, своё имя и «Обо мне». Видят все пользователи мода, предпросмотр как в Discord.": "Your own avatar and banner, animated GIFs included, your own name and “About me”. All mod users see them, with a preview just like in Discord.", "Темы": "Themes", "Свои цвета для всего Discord, девять готовых тем с GitHub в один клик с превью и шрифт CrystalDiscord.": "Your own colors for all of Discord, nine ready-made GitHub themes in one click with previews, and the CrystalDiscord font.", "Плавный набор": "Smooth typing", "Курсор плавно доезжает до каждой буквы, а мягкий звук набора настраивается по громкости и виду.": "The caret glides smoothly to every letter, and a soft typing sound can be tuned in volume and style.", "Русский и английский": "Russian and English", "Всё меню мода на русском или английском, переключатель в правом верхнем углу.": "The whole mod menu in Russian or English, with a switch in the top-right corner.", "Мод бесплатный и останется бесплатным. VIP — небольшая поддержка проекта, а взамен несколько приятных бонусов.": "The mod is free and will stay free. VIP is a small way to support the project, with a few nice perks in return.", "Выключить «Играет в CrystalDiscord»": "Turn off “Playing CrystalDiscord”", "Пока мод включён, у всех в профиле видна активность «Играет в CrystalDiscord». С VIP её можно выключить одним переключателем в меню мода.": "While the mod is on, everyone’s profile shows the “Playing CrystalDiscord” activity. With VIP you can turn it off with one switch in the mod menu.", "Эксклюзивный значок VIP": "Exclusive VIP badge", "Круглый значок VIP рядом с твоим ником: в чате, в списке участников, в личных сообщениях и в профиле. Его видят все, у кого стоит CrystalDiscord.": "A round VIP badge next to your name: in chat, in the member list, in DMs and in your profile. Everyone with CrystalDiscord sees it.", "Свои значки": "Custom badges", "скоро": "soon", "Создавай собственные значки со своей картинкой и подписью и показывай их рядом с ником всем пользователям мода.": "Create your own badges with your own picture and caption and show them next to your name to every mod user.", "Ранний доступ к бета-версиям": "Early access to betas", "Пробуй новые функции CrystalDiscord раньше всех, пока они ещё в разработке, и влияй на то, какими они станут.": "Try new CrystalDiscord features before anyone else while they are still in development, and help shape them.", "Роль VIP на Discord-сервере": "VIP role on the Discord server", "Особая роль на сервере CrystalDiscord: тебя сразу видно в списке участников сервера.": "A special role on the CrystalDiscord server: you stand out in the server’s member list.", "Твой Discord ID:": "Your Discord ID:", "Копировать": "Copy", "Скопировано": "Copied", "Не вышло": "Failed", "Узнай свой Discord ID: войди на сайт через Discord или в Discord включи «Режим разработчика» и нажми правой кнопкой на себя → «Копировать ID».": "Find your Discord ID: log in to this site with Discord, or turn on “Developer Mode” in Discord, right-click yourself → “Copy User ID”.", "VIP включится в течение 24 часов и будет действовать 30 дней. Перезапусти Discord — значок появится сам. Чтобы продлить, просто оплати ещё раз.": "VIP turns on within 24 hours and lasts 30 days. Restart Discord and the badge appears by itself. To renew, just pay again.", "Оплата скоро": "Payment coming soon", "Кнопка оплаты появится здесь в ближайшее время.": "The payment button will appear here soon.", "Установка за минуту": "Install in a minute", "Нужен обычный Discord для Windows. Мод живёт в папке": "You need the regular Discord for Windows. The mod lives in the", ", настройки и плагины переживают обновления.": " folder, and your settings and plugins survive updates.", "Скачай установщик": "Download the installer", "Файл": "Get", "по кнопке «Скачать».": "with the “Download” button.", "Закрой Discord": "Close Discord", "Через значок в трее → «Выйти», чтобы установщик мог подключить мод.": "Use the tray icon → “Quit” so the installer can attach the mod.", "Запусти установщик": "Run the installer", "Если Windows покажет «Система Windows защитила ваш компьютер», нажми «Подробнее» → «Выполнить в любом случае». Установщик сам найдёт Discord и подключит мод.": "If Windows shows “Windows protected your PC”, click “More info” → “Run anyway”. The installer finds Discord and attaches the mod by itself.", "Открой Discord": "Open Discord", "Вверху появится кристалл, а в настройках — раздел CrystalDiscord.": "A crystal appears at the top, and a CrystalDiscord section appears in settings.", "После обновления Discord": "After a Discord update", "Если мод пропал, просто запусти установщик ещё раз.": "If the mod is gone, just run the installer again.", "Частые вопросы": "FAQ", "Это безопасно для аккаунта?": "Is it safe for my account?", "Мод меняет только то, что видно в твоём клиенте, и не трогает твой токен. Но любые модификации клиента нарушают условия использования Discord, поэтому ставь мод на свой риск.": "The mod only changes what you see in your own client and never touches your token. But any client modification breaks Discord’s Terms of Service, so install it at your own risk.", "Кто видит мою косметику?": "Who sees my cosmetics?", "Ты и все, у кого стоит CrystalDiscord, даже если вы не друзья. В обычном Discord у тебя остаётся настоящий профиль. На аккаунте ничего не покупается и не меняется.": "You and everyone with CrystalDiscord, even if you are not friends. In regular Discord your real profile stays as it is. Nothing is bought or changed on your account.", "Почему в профиле «Играет в CrystalDiscord»?": "Why does my profile say “Playing CrystalDiscord”?", "Пока мод включён, в профиле показывается эта активность. Выключить её могут пользователи с VIP.": "While the mod is on, your profile shows this activity. VIP users can turn it off.", "Как получить VIP?": "How do I get VIP?", "Что мод отправляет на сервер?": "What does the mod send to the server?", "Только твой ID Discord и выбранную косметику, имя и «Обо мне», чтобы их видели другие пользователи мода. Пароль и токен мод не трогает.": "Only your Discord ID and your chosen cosmetics, name and “About me”, so other mod users can see them. The mod never touches your password or token.", "Мод пропал после обновления Discord": "The mod disappeared after a Discord update", "Это нормально: Discord пересоздаёт свои файлы при каждом обновлении. Запусти установщик ещё раз. Настройки сохранятся.": "That’s normal: Discord recreates its files on every update. Run the installer again. Your settings are kept.", "Что-то сломалось во внешнем виде": "Something looks broken", "Выключи тему или свой CSS в разделе «Темы». Если не помогло, отключи недавно включённые плагины.": "Turn off the theme or your custom CSS in the “Themes” section. If that doesn’t help, disable recently enabled plugins.", "Скачать CrystalDiscord": "Download CrystalDiscord", "Бесплатно, для Windows 10 и 11. Один файл": "Free, for Windows 10 and 11. A single file,", ". Дальше мод обновляется сам.": ". After that the mod updates itself.", "Скачать .exe": "Download .exe", "Как установить": "How to install", "CrystalDiscord — неофициальный мод. Не связан с Discord Inc.": "CrystalDiscord is an unofficial mod, not affiliated with Discord Inc.", "Discord — товарный знак Discord Inc.": "Discord is a trademark of Discord Inc.", "Закрыть": "Close", "не меньше 6 символов": "at least 6 characters", "Раздел «Косметика» в меню CrystalDiscord: украшения аватара из магазина Discord": "The “Cosmetics” section of the CrystalDiscord menu: avatar decorations from the Discord shop", "Купить VIP": "Buy VIP", "Впиши почту, и мы пришлём ссылку для нового пароля.": "Enter your email and we’ll send you a link to set a new password.", "Вхожу…": "Logging in…", "Не загрузился модуль входа. Обнови страницу.": "The login module didn’t load. Refresh the page.", "Неверная почта или пароль.": "Wrong email or password.", "Пароли не совпадают.": "Passwords don’t match.", "Пароль слишком простой: минимум 6 символов.": "Password is too weak: at least 6 characters.", "Пароль — минимум 6 символов.": "Password must be at least 6 characters.", "Пользователь": "User", "Почта не подтверждена: открой письмо и нажми ссылку.": "Email not confirmed: open the email and click the link.", "Проверь почту.": "Check your email.", "Слишком много попыток. Подожди пару минут.": "Too many attempts. Wait a couple of minutes.", "Создай аккаунт CrystalDiscord. Лучше через Discord — тогда VIP сразу привяжется к твоему аккаунту Discord.": "Create a CrystalDiscord account. Discord is best — then VIP links to your Discord account right away.", "Создать аккаунт": "Create account", "Создаю аккаунт…": "Creating account…", "Такая почта уже зарегистрирована. Войди или восстанови пароль.": "This email is already registered. Log in or reset your password.", "Этот способ входа ещё настраивается. Попробуй другой.": "This login method is still being set up. Try another one.", "VIP за $0.99 в месяц": "VIP for $0.99 a month", "в месяц · 30 дней VIP": "per month · 30 days of VIP", "Купить VIP за $0.99 / месяц": "Buy VIP for $0.99 / month", "Способы оплаты скоро появятся здесь.": "Payment methods will appear here soon.", "VIP стоит $0.99 в месяц. Способы оплаты скоро появятся в разделе «VIP». После оплаты VIP включится в течение 24 часов и будет действовать 30 дней. Роль на Discord-сервере выдаётся вместе с VIP.": "VIP costs $0.99 a month. Payment methods will appear in the “VIP” section soon. After payment, VIP turns on within 24 hours and lasts 30 days. The Discord server role comes with VIP.", "Мод для Discord: косметика из магазина, значки, темы и оптимизация": "A Discord mod: shop cosmetics, badges, themes and optimization", "Ставишь любое украшение аватара, табличку, эффект профиля и значки. Их видят все, у кого стоит CrystalDiscord. А оптимизация отключает слежку Discord и лишнюю нагрузку.": "Put on any avatar decoration, nameplate, profile effect and badges. Everyone with CrystalDiscord sees them. And the optimization turns off Discord’s tracking and extra load.", "Оптимизация": "Optimization", "Плагины оптимизации прямо в меню мода: отключают слежку Discord, метрики и отчёты Sentry, тяжёлую анимацию «печатает…», мусор в консоли и задержки в настройках.": "Optimization plugins right in the mod menu: they turn off Discord’s tracking, metrics and Sentry reports, the heavy “typing…” animation, console spam and settings delays.", "без аналитики, метрик и Sentry": "no analytics, metrics or Sentry", "без анимации «печатает…»": "no “typing…” animation", "без мусора в консоли": "no console spam", "настройки без задержек": "settings without delays", "Код плагинов — из Vencord (GPL-3.0), © Vendicated and contributors.": "Plugin code is from Vencord (GPL-3.0), © Vendicated and contributors."};
-  const RX = [
-    [new RegExp("^Готово! Мы отправили письмо на (.+)\\. Открой его и нажми ссылку, чтобы подтвердить почту\\.$"), "Done! We sent an email to $1. Open it and click the link to confirm your email."],
-    [new RegExp("^Письмо со ссылкой отправлено на (.+)\\.$"), "A link was sent to $1."],
-    [new RegExp("^Открываю (.+)…$"), "Opening $1…"],
-    [new RegExp("^Ошибка: (.*)$"), "Error: $1"],
-    [new RegExp("^(\\d{1,2}) (января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря) (\\d{4})( г\\.)?$"), (m, d, mo, y) => ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"].indexOf(mo)] + " " + d + ", " + y],
-  ];
-  const PART = [["почта и пароль", "email and password"]];
-  const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
-  const orig = new WeakMap(); // узел/элемент -> { ru, out } или { attr: { ru, out } }
-  let lang = 'ru';
-  try { lang = localStorage.getItem('cd-lang') || ((navigator.language || '').toLowerCase().startsWith('ru') || (navigator.language || '').toLowerCase().startsWith('uk') ? 'ru' : 'en'); } catch {}
-  if (lang !== 'en') lang = 'ru';
-  const toEn = (s) => {
-    const t = s.trim();
-    if (!t || !/[а-яё]/i.test(t)) return null;
-    let e = EN[t];
-    if (e == null) for (const [r, x] of RX) { if (r.test(t)) { e = typeof x === 'function' ? t.replace(r, x) : t.replace(r, x); break; } }
-    if (e == null) { let c = t; for (const [a, b] of PART) c = c.split(a).join(b); if (c !== t) e = c; }
-    return e == null ? null : s.replace(t, e);
-  };
-  function doText(n) {
-    let rec = orig.get(n);
-    if (!rec || n.nodeValue !== rec.out) { rec = { ru: n.nodeValue, out: n.nodeValue }; orig.set(n, rec); }
-    const next = lang === 'en' ? (toEn(rec.ru) ?? rec.ru) : rec.ru;
-    if (n.nodeValue !== next) n.nodeValue = next;
-    rec.out = next;
-  }
-  function doAttrs(el) {
-    let recs = orig.get(el); if (!recs) { recs = {}; orig.set(el, recs); }
-    for (const a of ATTRS) {
-      const v = el.getAttribute(a); if (v == null) continue;
-      let rec = recs[a];
-      if (!rec || v !== rec.out) rec = recs[a] = { ru: v, out: v };
-      const next = lang === 'en' ? (toEn(rec.ru) ?? rec.ru) : rec.ru;
-      if (v !== next) el.setAttribute(a, next);
-      rec.out = next;
-    }
-  }
-  function walk(root) {
-    if (root.nodeType === 3) { if (!root.parentElement || !root.parentElement.closest('script,style')) doText(root); return; }
-    if (root.nodeType !== 1 || root.closest('script,style')) return;
-    doAttrs(root);
-    root.querySelectorAll('[placeholder],[aria-label],[title],[alt]').forEach(doAttrs);
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest('script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
-    let n; while ((n = w.nextNode())) doText(n);
-  }
-  const titleRu = document.title;
-  let busy = false;
-  function apply() {
-    busy = true;
-    try {
-      document.documentElement.lang = lang;
-      document.title = lang === 'en' ? 'CrystalDiscord — a Discord mod' : titleRu;
-      walk(document.body);
-      document.querySelectorAll('#langSw button').forEach((b) => { const on = b.dataset.l === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    } finally { busy = false; }
-  }
-  new MutationObserver((muts) => {
-    if (busy) return;
-    busy = true;
-    try {
-      for (const m of muts) {
-        if (m.type === 'childList') m.addedNodes.forEach(walk);
-        else if (m.type === 'characterData') doText(m.target);
-        else if (m.type === 'attributes') doAttrs(m.target);
-      }
-    } finally { busy = false; }
-  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
-  document.querySelectorAll('#langSw button').forEach((b) => b.addEventListener('click', () => {
-    if (lang === b.dataset.l) return;
-    lang = b.dataset.l;
-    try { localStorage.setItem('cd-lang', lang); } catch {}
-    apply();
-  }));
-  window.__cdLang = () => lang;
-  apply();
-}
-</script>
-
-<style>
-/* ===== Оформление v2 (в духе современных сайтов клиентов Discord): тёмный фон, моноширинные заголовки, карточки с тонкой рамкой, проявление при прокрутке ===== */
-:root,:root[data-theme]{color-scheme:dark;--bg:#0d0b12;--bg2:#110f18;--card:#14121b;--ink:#eceef3;--mute:#9a9caa;--line:#ffffff14;--ruby:#9b7bf0;--ruby2:#b49cff;--mono:"Manrope","Segoe UI",system-ui,sans-serif}
-body{background:var(--bg)}
-h1,h2,h3,nav,.btn,.lang,summary,.dlc,.navdl{font-family:var(--mono)}
-h1,h2,h3{letter-spacing:-.03em}
-.band{padding:clamp(48px,7vw,110px) max(5vw,16px)}
-.wrap{max-width:1180px}
-nav{background:#0d0b12cc;border-bottom:1px solid var(--line)}
-nav .wrap{max-width:1280px;gap:22px}
-.logo{font-family:var(--mono);font-size:17px}
-nav .links{margin-left:8px;gap:4px}
-nav .links a{font-size:14px;padding:7px 12px;border-radius:9px;color:#b7b9c6}
-nav .links a:hover,nav .links a.on{background:#ffffff0d;color:#fff}
-.lang{margin-left:auto;background:#14121b}
-.navdl{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px;border-radius:10px;background:#fff;color:#0d0b12;font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}
-.navdl svg{width:16px;height:16px}.navdl:hover{background:#f0ebff}
-.acct .btn{min-height:38px;font-size:13.5px}
-@media(max-width:1100px){.navdl{display:none}}@media(max-width:900px){nav .links{order:5;width:100%;margin-left:0;overflow-x:auto;flex-wrap:nowrap}.lang{margin-left:auto}}
-.btn{border-radius:11px;font-size:14.5px}
-.btn.main{background:#fff;color:#0d0b12;box-shadow:0 10px 40px -12px #9b7bf099}
-.btn.main:hover{background:#f0ebff}
-.btn.alt{background:#17141f;border-color:var(--line)}
-.btn.alt:hover{border-color:#ffffff40}
-.btn.sm{min-height:38px;padding:0 14px;font-size:13px;margin-top:18px}
-.btn svg{width:18px;height:18px}
-.btn.big{min-height:56px;padding:0 28px;font-size:16px}
-/* hero */
-.hero{background:radial-gradient(60% 55% at 50% 0%,#9b7bf022,transparent 70%),var(--bg);text-align:center;padding-top:clamp(56px,8vw,110px);padding-bottom:40px}
-.hero .wrap{display:block}
-.hero h1{font-size:clamp(52px,9vw,116px);letter-spacing:-.05em;background:linear-gradient(180deg,#fff 30%,#e0d6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{margin-left:auto;margin-right:auto;max-width:44em}
-.hero p.plat{font-size:13px;margin-top:18px}
-.hero p.sub2{font-size:14px}
-.hero .tag{font:700 clamp(17px,2vw,22px)/1.4 var(--mono);color:#fff;margin:18px 0 8px}
-.hero .sub2{color:var(--mute);margin:0 auto 30px;max-width:40em;font-family:var(--mono);font-size:14px}
-.hero .cta{justify-content:center}
-.plat{color:var(--mute);font:13px var(--mono);margin:18px 0 22px}
-.dlc{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--mute);font-size:15px}
-.dlc span{width:34px;height:1px;background:#ffffff30}
-.dlc b{color:#fff;font-size:18px}
-.shotwrap{position:relative;max-width:1060px;margin:46px auto 0;padding:clamp(18px,4vw,56px);border-radius:26px;background:radial-gradient(80% 90% at 50% 100%,#9b7bf055,transparent 70%),linear-gradient(160deg,#150f22,#0f0c14);border:1px solid #ffffff12;overflow:hidden}
-.shotwrap .glow{position:absolute;inset:auto 10% -40% 10%;height:70%;background:radial-gradient(closest-side,#b49cff66,transparent);filter:blur(30px)}
-.shotwrap .shot{position:relative;display:block;width:100%;height:auto;border-radius:14px;border:1px solid #ffffff1f;box-shadow:0 40px 80px -30px #000}
-/* why */
-h2.ctr{text-align:center;font-size:clamp(34px,5vw,58px);margin-bottom:clamp(30px,5vw,60px)}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center;margin-bottom:clamp(26px,4vw,48px)}
-.split.rev>:first-child{order:0}
-.card2{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,2.4vw,30px)}
-.card2 h3{display:flex;align-items:center;gap:10px;font-size:20px;margin-bottom:12px}
-.card2 h3 svg{width:22px;height:22px;flex:none;color:#bda8ff}
-.card2 p{margin:0;color:var(--mute);font-size:15.5px}
-.mock{display:grid;gap:14px;justify-items:center}
-.mrow{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;width:min(380px,100%);background:#17141f;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 20px 40px -20px #000}
-.mrow b{font:700 14.5px var(--mono)}.mrow span{grid-column:1;color:var(--mute);font-size:13px}
-.mrow i{grid-row:1/3;grid-column:2;width:40px;height:22px;border-radius:11px;background:#2a2b33;position:relative}
-.mrow i.on{background:#9b7bf0}.mrow i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}.mrow i.on::after{left:21px}
-.mrow.off2{transform:translateX(-30px)}
-.commits .ch{display:flex;justify-content:space-between;align-items:center;font:700 14px var(--mono);margin-bottom:14px}
-.commits .ch span{display:flex;align-items:center;gap:8px}.commits .ch svg{width:18px;height:18px;color:#3ddc97}
-.commits .ch a{color:var(--mute);font-size:12.5px;text-decoration:none}.commits .ch a:hover{color:#fff}
-.commits ol{list-style:none;margin:0;padding:0;display:grid;gap:12px;border-left:1px solid #3ddc9744;padding-left:18px;max-height:230px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
-.commits li{position:relative}.commits li::before{content:"";position:absolute;left:-23px;top:6px;width:9px;height:9px;border-radius:50%;border:2px solid #3ddc97;background:var(--card)}
-.commits li b{display:block;font:600 13.5px var(--mono);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.commits li span{color:var(--mute);font-size:12px;font-family:var(--mono)}
-.sync{display:grid;justify-items:center;gap:0}
-.sync svg{width:220px;height:60px}
-.sync div{display:flex;gap:70px}
-.node{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;background:#17141f;border:1px solid var(--line);font:600 13px var(--mono)}
-.node.c{background:#1c1230;border-color:#9b7bf066;color:#d5c8ff;box-shadow:0 0 30px -6px #9b7bf0}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-@media(max-width:860px){.split,.three{grid-template-columns:1fr}.mrow.off2{transform:none}}
-/* existing sections tuned */
-#features .wrap>h2,#vip h2,#install h2,#faq .wrap>h2{font-size:clamp(30px,4vw,46px)}
-#features{background:var(--bg)}
-.feat,.perk,.steps li,details,.card{background:var(--card);border-color:var(--line)}
-.feat.big{background:linear-gradient(135deg,#150e24,var(--card))}
-.perk .ic{background:#150e24}
-#vip{background:radial-gradient(60% 80% at 100% 0%,#9b7bf01f,transparent 70%),var(--bg)}
-#install{background:var(--bg2)}
-.steps li::before{background:#17141f;border:1px solid #9b7bf066;color:#bda8ff;font-family:var(--mono)}
-code{background:#150e24}
-#download{background:radial-gradient(70% 120% at 50% 100%,#9b7bf040,transparent 70%),var(--bg2);border-top:1px solid var(--line);color:var(--ink);text-align:left}
-#download p{color:var(--mute)}
-#download .btn.main{background:#fff;color:#0d0b12}
-#download .btn.alt{background:#17141f;border-color:var(--line);color:var(--ink)}
-.buy .btn.main{background:#fff;color:#5e43b4}
-footer{padding:36px max(5vw,16px) 46px}
-footer .wrap{max-width:1180px;align-items:flex-start}
-footer .fl{display:grid;gap:10px;max-width:34em}footer .fl span{font-size:13px}
-footer .fr{display:flex;gap:18px;flex-wrap:wrap}footer .fr a,footer .fr button{text-decoration:none;color:var(--mute);font:13px var(--mono)}footer .fr a:hover,footer .fr button:hover{color:#fff}
-/* проявление при прокрутке */
-.rv{opacity:0;filter:blur(10px);transform:translateY(18px);transition:opacity .7s ease,filter .7s ease,transform .7s ease}
-.rv.in{opacity:1;filter:none;transform:none}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;filter:none;transform:none}}
-</style>
-<script>
-{
-  const SB_URL = 'https://htqfxeaxrkkqlcfxfgoa.supabase.co', SB_KEY = 'sb_publishable_WMVe99ulEe9f5tBDkALgbw_d9DWU-mr';
-  const fmt = (n) => Number(n).toLocaleString('ru-RU');
-  // счётчик скачиваний (Supabase: таблица site_counters, функция hit_counter)
-  const cnt = document.getElementById('dlCount');
-  const show = (v) => { if (cnt && v != null) cnt.textContent = fmt(v); };
-  fetch(SB_URL + '/rest/v1/site_counters?key=eq.downloads&select=value', { headers: { apikey: SB_KEY } })
-    .then((r) => r.ok ? r.json() : []).then((a) => show(a[0] ? a[0].value : 0)).catch(() => {});
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest && e.target.closest('[data-dl]'); if (!a) return;
-    fetch(SB_URL + '/rest/v1/rpc/hit_counter', { method: 'POST', keepalive: true, headers: { apikey: SB_KEY, 'content-type': 'application/json' }, body: '{"k":"downloads"}' })
-      .then((r) => r.ok ? r.json() : null).then(show).catch(() => {});
-  });
-  // версия мода на кнопке «Скачать»
-  fetch('https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/manifest.json').then((r) => r.json())
-    .then((m) => document.querySelectorAll('.ver').forEach((e) => { e.textContent = 'v' + m.version; })).catch(() => {});
-  // последние обновления с GitHub
-  const list = document.getElementById('commitList');
-  if (list) fetch('https://api.github.com/repos/kostastarzinskij-star/crystaldiscord/commits?per_page=6').then((r) => r.ok ? r.json() : Promise.reject())
-    .then((cs) => {
-      const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'; };
-      list.replaceChildren(...cs.map((c) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = c.commit.message.split('\n')[0]; const sp = document.createElement('span'); sp.textContent = ago(c.commit.author.date); li.append(b, sp); return li; }));
-    }).catch(() => { list.innerHTML = '<li><b>Список обновлений на GitHub</b></li>'; });
-  // проявление при прокрутке
-  const els = document.querySelectorAll('.rv, .feat, .perk, .steps li, details, .card2');
-  els.forEach((e) => e.classList.add('rv'));
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
-    els.forEach((e) => io.observe(e));
-  } else els.forEach((e) => e.classList.add('in'));
-}
-</script>
-<style>
-/* галерея скриншотов меню (RU/EN) */
-.gal{max-width:1000px;margin:44px auto 0}
-.gtabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
-.gtabs button{border:1px solid var(--line);background:#14121b;color:#b7b9c6;font:600 13px var(--mono);padding:8px 14px;border-radius:10px;cursor:pointer}
-.gtabs button:hover{color:#fff;border-color:#ffffff30}
-.gtabs button.on{background:#fff;color:#0d0b12;border-color:#fff}
-.gal .shotwrap{position:relative;margin:0;padding:10px;border-radius:20px;background:linear-gradient(160deg,#150f22,#0f0c14);box-shadow:0 30px 80px -40px #9b7bf0}
-.gal .stage{position:relative;overflow:hidden;border-radius:12px;isolation:isolate}
-.gal .shot{position:relative;top:auto;right:auto;transform:none;width:100%;height:auto;display:block;will-change:transform,opacity}
-.gal .shot.ghost{position:absolute;inset:0;z-index:1;pointer-events:none}
-.gnav{position:absolute;top:10px;bottom:10px;z-index:3;width:min(16%,150px);border:0;padding:0;margin:0;background:transparent;color:#fff;cursor:pointer;display:flex;align-items:center;opacity:.55;transition:opacity .25s,background .35s;-webkit-tap-highlight-color:transparent}
-.gnav.prev{left:10px;justify-content:flex-start;padding-left:14px;border-radius:12px 0 0 12px}
-.gnav.next{right:10px;justify-content:flex-end;padding-right:14px;border-radius:0 12px 12px 0}
-.gnav svg{width:30px;height:30px;filter:drop-shadow(0 2px 6px #000a);transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
-.gnav:hover,.gnav:focus-visible{opacity:1;outline:none}
-.gnav.prev:hover,.gnav.prev:focus-visible{background:linear-gradient(90deg,#9b7bf042,#9b7bf014 55%,transparent)}
-.gnav.next:hover,.gnav.next:focus-visible{background:linear-gradient(270deg,#9b7bf042,#9b7bf014 55%,transparent)}
-.gnav.prev:hover svg{transform:translateX(-4px) scaleX(1.35)}
-.gnav.next:hover svg{transform:translateX(4px) scaleX(1.35)}
-.gnav:active svg{transform:scale(.86)!important;transition-duration:.08s}
-.gnav:focus-visible svg{filter:drop-shadow(0 0 6px #b49cff)}
-.gtabs button{transition:background .25s,color .25s,border-color .25s,transform .2s}
-.gtabs button:active{transform:scale(.96)}
-@media(max-width:700px){.gnav{width:22%;opacity:.8}.gnav svg{width:24px;height:24px}}
-@media(hover:none){.gnav{background:transparent!important}}
-/* шапка прячется при прокрутке вниз и возвращается наверху страницы */
-nav{transition:transform .3s ease}
-nav.hide{transform:translateY(-100%)}
-</style>
-<script>
-{
-  // шапка: сворачивается, когда листаешь вниз; разворачивается, когда вернулся в самый верх
-  const nav = document.querySelector('nav');
-  const onScroll = () => { nav.classList.toggle('hide', window.scrollY > 80); };
-  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  // галерея скриншотов: язык картинок = язык сайта
-  const tabs = [...document.querySelectorAll('#gal .gtabs button')], img = document.getElementById('galImg');
-  let cur = 0;
-  const lang = () => (document.querySelector('#langSw button.on') || {}).dataset ? document.querySelector('#langSw button.on').dataset.l : 'ru';
-  const stage = img.parentElement;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let token = 0;
-  // смена картинки: старая уезжает и тает, новая выезжает с лёгким растяжением
-  const swap = (src, dir) => {
-    const my = ++token;
-    const pre = new Image();
-    pre.onload = pre.onerror = () => {
-      if (my !== token) return;
-      if (calm || !img.animate || !dir) { img.src = src; return; }
-      stage.querySelectorAll('.ghost').forEach((g) => g.remove());
-      const ghost = img.cloneNode(); ghost.removeAttribute('id'); ghost.classList.add('ghost'); ghost.alt = '';
-      stage.appendChild(ghost);
-      img.src = src;
-      const ease = 'cubic-bezier(.22,.8,.24,1)';
-      ghost.animate([
-        { transform: 'none', opacity: 1, filter: 'blur(0)' },
-        { transform: `translateX(${-dir * 9}%) scale(.96)`, opacity: 0, filter: 'blur(6px)' },
-      ], { duration: 420, easing: ease, fill: 'forwards' }).onfinish = () => ghost.remove();
-      img.animate([
-        { transform: `translateX(${dir * 12}%) scaleX(1.06)`, opacity: 0, filter: 'blur(6px) brightness(1.3)' },
-        { transform: `translateX(${-dir * 0.8}%) scaleX(.995)`, opacity: 1, filter: 'blur(0) brightness(1.05)', offset: .72 },
-        { transform: 'none', opacity: 1, filter: 'none' },
-      ], { duration: 560, easing: ease });
-      stage.animate([{ boxShadow: '0 0 0 0 #9b7bf000' }, { boxShadow: '0 0 40px 0 #9b7bf055' }, { boxShadow: '0 0 0 0 #9b7bf000' }], { duration: 600 });
-    };
-    pre.src = src;
-  };
-  const show = (i, dir) => {
-    const next = (i + tabs.length) % tabs.length;
-    if (dir === undefined) dir = next === cur ? 0 : (next > cur ? 1 : -1);
-    cur = next;
-    tabs.forEach((b, k) => b.classList.toggle('on', k === cur));
-    const src = 'shot-' + (lang() === 'en' ? 'en' : 'ru') + '-' + tabs[cur].dataset.s + '.jpg';
-    if (img.getAttribute('src') === src) return;
-    swap(src, dir);
-  };
-  tabs.forEach((b, k) => b.addEventListener('click', () => show(k)));
-  document.querySelector('#gal .prev').onclick = () => show(cur - 1, -1);
-  document.querySelector('#gal .next').onclick = () => show(cur + 1, 1);
-  // свайп пальцем по скриншоту
-  let tx = null, ty = 0;
-  stage.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
-  stage.addEventListener('touchend', (e) => {
-    if (tx === null) return;
-    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) show(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
-  }, { passive: true });
-  // стрелки клавиатуры, когда галерея в фокусе
-  document.getElementById('gal').addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') { show(cur + 1, 1); e.preventDefault(); }
-    if (e.key === 'ArrowLeft') { show(cur - 1, -1); e.preventDefault(); }
-  });
-  document.querySelectorAll('#langSw button').forEach((b) => b.addEventListener('click', () => setTimeout(() => show(cur, 0), 0)));
-  setTimeout(() => show(cur, 0), 0);
-}
-</script>
+<script src="home.js"></script>
 </body>
 </html>
