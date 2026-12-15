@@ -475,10 +475,10 @@
     fetch(SB_URL + '/rest/v1/rpc/hit_counter', { method: 'POST', keepalive: true, headers: { apikey: SB_KEY, 'content-type': 'application/json' }, body: '{"k":"downloads"}' })
       .then((r) => r.ok ? r.json() : null).then(show).catch(() => {});
   });
-  fetch('https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/manifest.json').then((r) => r.json())
+  fetch('https://raw.githubusercontent.com/crystaldiscordCEO/crystaldiscord/main/mod/manifest.json').then((r) => r.json())
     .then((m) => document.querySelectorAll('.ver').forEach((e) => { e.textContent = 'v' + m.version; })).catch(() => {});
   const list = document.getElementById('commitList');
-  if (list) fetch('https://api.github.com/repos/kostastarzinskij-star/crystaldiscord/commits?per_page=6').then((r) => r.ok ? r.json() : Promise.reject())
+  if (list) fetch('https://api.github.com/repos/crystaldiscordCEO/crystaldiscord/commits?per_page=6').then((r) => r.ok ? r.json() : Promise.reject())
     .then((cs) => {
       const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'; };
       list.replaceChildren(...cs.map((c) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = c.commit.message.split('\n')[0]; const sp = document.createElement('span'); sp.textContent = ago(c.commit.author.date); li.append(b, sp); return li; }));

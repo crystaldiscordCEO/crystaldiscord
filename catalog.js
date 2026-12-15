@@ -82,7 +82,7 @@
   }).catch(() => { $('grid').replaceChildren(el('div', 'empty', t('loadErr'))); });
   applyLang();
 
-  fetch('https://raw.githubusercontent.com/kostastarzinskij-star/crystaldiscord/main/mod/manifest.json').then((r) => r.json()).then((m) => document.querySelectorAll('.ver').forEach((e) => { e.textContent = 'v' + m.version; })).catch(() => {});
+  fetch('https://raw.githubusercontent.com/crystaldiscordCEO/crystaldiscord/main/mod/manifest.json').then((r) => r.json()).then((m) => document.querySelectorAll('.ver').forEach((e) => { e.textContent = 'v' + m.version; })).catch(() => {});
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-dl]')) return;
     fetch('https://htqfxeaxrkkqlcfxfgoa.supabase.co/rest/v1/rpc/hit_counter', { method: 'POST', keepalive: true, headers: { apikey: 'sb_publishable_WMVe99ulEe9f5tBDkALgbw_d9DWU-mr', 'content-type': 'application/json' }, body: '{"k":"downloads"}' }).catch(() => {});
