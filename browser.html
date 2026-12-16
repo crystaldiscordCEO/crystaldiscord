@@ -47,7 +47,7 @@
     </div>
     <div class="getit">
       <a class="btn main big" href="Crystal-Setup.exe" download><svg aria-hidden="true"><use href="#i-win"/></svg><span data-en="Download for Windows">Скачать для Windows</span></a>
-      <p class="plat" data-en="For Windows 10 and 11. The installer is 5 MB.">Для Windows 10 и 11. Установщик весит 5 МБ.</p>
+      <p class="plat" data-en="For Windows 10 and 11. Updates itself.">Для Windows 10 и 11. Обновляется сам.</p>
     </div>
   </div>
 </header>
@@ -102,7 +102,7 @@
           <p data-en="Crystal is built on WebView2, which Windows already has, so it does not carry a whole Chromium with it. Tabs you have not used for a while fall asleep and give memory back.">Crystal построен на WebView2, который уже есть в Windows, и не тащит с собой целый Chromium. Вкладки, которыми давно не пользуешься, засыпают и отдают память.</p>
         </div>
         <dl class="facts">
-          <div><dt data-en="Installer">Установщик</dt><dd data-en="5 MB">5 МБ</dd></div>
+          <div><dt data-en="Installer">Установщик</dt><dd data-en="6 MB">6 МБ</dd></div>
           <div><dt data-en="Engine">Движок</dt><dd data-en="WebView2 from Windows">WebView2 из Windows</dd></div>
           <div><dt data-en="Sleeping tabs">Спящие вкладки</dt><dd data-en="after 5 idle minutes">через 5 минут без дела</dd></div>
           <div><dt data-en="Admin rights">Права администратора</dt><dd data-en="not needed">не нужны</dd></div>
@@ -127,6 +127,8 @@
       <div class="feat"><dt data-en="AI next to the page">ИИ рядом со страницей</dt><dd data-en="Google AI Mode, ChatGPT, Claude, Perplexity or Duck.ai in a side panel. Pick the model with the button in the top bar.">Google AI Mode, ChatGPT, Claude, Perplexity или Duck.ai в боковой панели. Модель выбирается кнопкой в верхней панели.</dd></div>
       <div class="feat"><dt data-en="Themes and wallpaper">Темы и обои</dt><dd data-en="Six themes, your own accent and background hue, wallpaper on the new tab with dimming, fonts and your own CSS.">Шесть тем, свой акцент и оттенок фона, обои на новой вкладке с затемнением, шрифты и свой CSS.</dd></div>
       <div class="feat"><dt data-en="Compact tabs">Компактные вкладки</dt><dd data-en="Inactive tabs fold into icons, the active one shows its title. Switching animates smoothly.">Неактивные вкладки сворачиваются в значки, у активной видно название. Переключение плавно анимировано.</dd></div>
+      <div class="feat"><dt data-en="Search suggestions">Подсказки поиска</dt><dd data-en="Query suggestions from your search engine right under the address bar, mixed with your history and bookmarks.">Варианты запросов от твоего поисковика прямо под адресной строкой, вместе с историей и закладками.</dd></div>
+      <div class="feat"><dt data-en="Downloads in sight">Загрузки на виду</dt><dd data-en="A card with progress appears in the corner when a file starts downloading. Open the file or its folder in one click.">Когда начинается скачивание, в углу появляется карточка с прогрессом. Файл или папку можно открыть одним кликом.</dd></div>
       <div class="feat"><dt data-en="Extensions">Расширения</dt><dd data-en="Install Chrome extensions from a folder and switch them on and off in one place.">Ставь расширения Chrome из папки и включай их в одном месте.</dd></div>
     </dl>
   </div>
@@ -141,6 +143,7 @@
     <ol class="steps">
       <li><div><b data-en="Download the installer">Скачай установщик</b><span data-en="The file &lt;code&gt;Crystal-Setup.exe&lt;/code&gt; from the Download button.">Файл <code>Crystal-Setup.exe</code> по кнопке «Скачать».</span></div></li>
       <li><div><b data-en="Run it">Запусти его</b><span data-en="If Windows shows “Windows protected your PC”, click “More info”, then “Run anyway”.">Если Windows покажет «Система Windows защитила ваш компьютер», нажми «Подробнее», затем «Выполнить в любом случае».</span></div></li>
+      <li><div><b data-en="Choose the default browser">Реши про браузер по умолчанию</b><span data-en="Leave the checkbox on to make Crystal the main browser, or turn it off.">Оставь галочку, чтобы Crystal стал главным браузером, или сними её.</span></div></li>
       <li><div><b data-en="Pick a theme">Выбери тему</b><span data-en="Crystal opens by itself and offers to bring over bookmarks and history from your old browser.">Crystal откроется сам и предложит перенести закладки и историю из старого браузера.</span></div></li>
       <li><div><b data-en="Removing it">Если захочешь удалить</b><span data-en="Windows Settings, Apps, Crystal. History and bookmarks are removed only if you agree.">Параметры Windows, «Приложения», Crystal. История и закладки удаляются только если ты согласишься.</span></div></li>
     </ol>
@@ -155,6 +158,8 @@
       <details><summary data-en="Do I need Chrome or Edge?">Нужен ли Chrome или Edge?</summary><p data-en="No. Crystal needs the Microsoft Edge WebView2 component. Windows 11 has it built in, Windows 10 almost always does too. If it is missing, the installer offers to download it.">Нет. Crystal нужен компонент Microsoft Edge WebView2. В Windows 11 он встроен, в Windows 10 почти всегда тоже. Если его нет, установщик предложит скачать.</p></details>
       <details><summary data-en="Will my passwords move over?">Перенесутся ли пароли?</summary><p data-en="No. That would mean decrypting another browser's vault, and we don't do that. Keep passwords in a password manager such as Bitwarden and install its extension.">Нет. Для этого пришлось бы расшифровывать чужое хранилище, а мы так не делаем. Держи пароли в менеджере паролей, например Bitwarden, и поставь его расширение.</p></details>
       <details><summary data-en="What goes through the VPN?">Что идёт через VPN?</summary><p data-en="Everything opened in Crystal. Other apps on the computer are not touched. If the connection to the server drops, sites won't open until the VPN reconnects, so nothing leaks around it.">Всё, что открыто в Crystal. Остальные программы на компьютере он не трогает. Если связь с сервером пропадёт, сайты не откроются, пока VPN не переподключится, и ничего не уйдёт в обход.</p></details>
+      <details><summary data-en="Does it update itself?">Обновляется ли браузер сам?</summary><p data-en="Yes. Crystal checks for a new version every 6 hours, downloads it in the background and installs it on the next start. You can turn this off in Settings, System.">Да. Crystal раз в 6 часов проверяет новую версию, скачивает её в фоне и ставит при следующем запуске. Выключается в настройках, раздел «Система».</p></details>
+      <details><summary data-en="Can Crystal be the default browser?">Можно сделать Crystal браузером по умолчанию?</summary><p data-en="Yes. The installer has a checkbox for it. Windows then opens its default apps settings, where you press “Set default” next to Crystal: Windows does not let programs do this on their own.">Да. В установщике есть галочка. Windows после этого откроет свои параметры приложений по умолчанию, там нажми «Сделать по умолчанию» у Crystal: сама программа сделать это не может, Windows не разрешает.</p></details>
       <details><summary data-en="Why does Windows warn me?">Почему Windows предупреждает об установщике?</summary><p data-en="The installer has no paid digital signature yet, so SmartScreen does not know it. That is the same warning CrystalDiscord shows.">У установщика пока нет платной цифровой подписи, поэтому SmartScreen его не знает. Это то же предупреждение, что и у CrystalDiscord.</p></details>
       <details><summary data-en="How is it related to CrystalDiscord?">Как браузер связан с CrystalDiscord?</summary><p data-en="Same team, separate app. You don't need the Discord mod to use the browser.">Та же команда, отдельная программа. Чтобы пользоваться браузером, мод для Discord ставить не нужно.</p></details>
     </div>
