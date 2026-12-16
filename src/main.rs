@@ -7,9 +7,11 @@ mod import;
 mod keys;
 mod page;
 mod shield;
+mod socks;
 mod store;
 mod system;
 mod tabs;
+mod tunnel;
 #[cfg(windows)]
 mod win;
 
