@@ -1,0 +1,62 @@
+:root.mono{
+  --night:#000;
+  --velvet:#0c0c0c;
+  --plum:#1b1b1b;
+  --amethyst:#fff;
+  --orchid:#dedede;
+  --ivory:#f4f4f4;
+  --mute:#a6a6a6;
+  --gold:#fff;
+  --gold2:#8f8f8f;
+  --line:#ffffff24;
+}
+.mono body{background:#000}
+.mono code{color:#e6e6e6}
+.mono kbd{display:inline-block;padding:1px 7px;border:1px solid #ffffff40;border-radius:6px;font:600 .82em/1.5 ui-monospace,Consolas,monospace;color:#fff;background:#ffffff0f;white-space:nowrap}
+.mono ::placeholder{color:#8a8a8a}
+
+.mono .btn.main,.mono .navdl{background:linear-gradient(100deg,#fff,#e4e4e4 38%,#a9a9a9 72%,#f2f2f2);color:#000}
+.mono .btn.alt{border-color:#ffffff4d}
+.mono .btn.alt:hover{border-color:#fff;color:#fff;background:#ffffff0d}
+.mono .navdl span{line-height:1}
+
+.mono nav{background:#000000f2}
+.mono nav.over:not(.solid){background:none}
+.mono .prod{background:#ffffff10}
+.mono .prod img{filter:grayscale(1) brightness(1.3)}
+
+.mono .hero{background:radial-gradient(52% 58% at 50% 40%,#5a5a5a 0%,#2c2c2c 34%,#111 66%,#000 100%)}
+.mono .hero::after{background:linear-gradient(transparent,#000000b8 46%,#000)}
+.mono .hero h1{text-shadow:0 4px 50px #000000b3}
+.mono .gemstage canvas,.mono .gemstage img{filter:grayscale(1) contrast(1.12) brightness(1.08)}
+
+.mono .shotwrap{background:linear-gradient(150deg,#fff,#6b6b6b 22%,#1e1e1e 50%,#7d7d7d 80%,#fff)}
+.mono .stage{background:#000}
+.mono .gnav{border-color:#ffffff80;background:#000000f2;color:#fff}
+.mono .gnav:hover{background:#2a2a2a}
+
+.mono .panel{background:linear-gradient(155deg,#1f1f1f99,#0b0b0bcc)}
+.mono .mrow{background:#000000b3}
+.mono .mrow i{background:radial-gradient(circle at 32px 12px,#000 8px,transparent 9px),#fff}
+.mono .sync{color:#cfcfcf}
+.mono .node.c{border-color:#ffffff80;color:#fff}
+
+.facts{margin:0;display:grid;gap:0}
+.facts div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:baseline;padding:14px 0;border-top:1px solid var(--line)}
+.facts div:last-child{border-bottom:1px solid var(--line)}
+.facts dt{color:var(--mute);font-size:15px}
+.facts dd{margin:0;font:400 18px/1.3 var(--serif);text-align:right}
+
+.mono #features{background:linear-gradient(#000,#0c0c0c)}
+.feats .feat dd{line-height:1.7}
+.mono #install{background:linear-gradient(#0c0c0c,#000 40%)}
+.mono .steps li::before{color:#fff}
+.mono .three>div{border-color:#8f8f8f}
+.mono #download{background:radial-gradient(60% 90% at 50% 100%,#4a4a4a,#1c1c1c 52%,#000 100%)}
+.mono #download p{color:#d6d6d6}
+
+.mono .modal,.mono .supm{background:#000000eb}
+.mono .box,.mono .sbox{background:#0f0f0f;border-color:#ffffff40}
+
+.mono footer .fsoc{display:inline-flex;align-items:center;gap:6px}
+.mono footer .fsoc svg{width:15px;height:15px}

@@ -202,7 +202,7 @@
       "Оптимизация": "Optimization",
       "Мои темы": "My themes",
       "Плагины": "Plugins",
-      "Главная": "Home",
+      "Главная": "Home", "Браузер": "Browser", "Браузер Crystal": "Crystal browser",
       "Темы": "Themes",
       "Косметика из магазина, значки, темы, плагины и оптимизация. Бесплатно.": "Shop cosmetics, badges, themes, plugins and optimization. Free.",
       "Скачать для Windows": "Download for Windows",

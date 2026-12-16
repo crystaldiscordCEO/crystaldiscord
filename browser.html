@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru" class="mono">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Crystal: лёгкий браузер для Windows с блокировкой рекламы, в том числе на YouTube, встроенным VPN и переносом закладок из Chrome и Opera.">
+<title>Crystal, браузер для Windows</title>
+<link rel="icon" type="image/png" sizes="64x64" href="browser-64.png">
+<link rel="apple-touch-icon" href="browser-180.png">
+<link rel="preload" href="fonts/prata-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css?v=4">
+<link rel="stylesheet" href="home.css?v=3">
+<link rel="stylesheet" href="browser.css?v=1">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></symbol>
+  <symbol id="i-tg" viewBox="0 0 24 24"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></symbol>
+  <symbol id="i-sup" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zm16 0h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-win" viewBox="0 0 24 24"><path d="M3 5.5l7.5-1v7H3zm0 13l7.5 1v-7H3zm8.5 1.1L21 21v-8.5h-9.5zm0-15.2V11.5H21V3z" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.4v.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-ar" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<nav class="over">
+  <div class="wrap">
+    <a class="logo" href="#top"><img src="browser-64.png" alt="" width="28" height="28">Crystal</a>
+    <a class="prod" href="./" title="CrystalDiscord"><img src="crystal-64.png" alt="" width="20" height="20"><span data-en="Discord mod">Мод для Discord</span></a>
+    <div class="links"><a href="#top" class="on" data-en="Browser">Браузер</a><a href="#why" data-en="Features">Возможности</a><a href="#install" data-en="Install">Установка</a><a href="#faq" data-en="FAQ">Вопросы</a></div>
+    <a class="navic dsc" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener" aria-label="Наш Discord-сервер" title="Наш Discord-сервер"><svg aria-hidden="true"><use href="#i-discord"/></svg></a>
+    <button type="button" class="navic" data-sup aria-haspopup="dialog" aria-label="Поддержка" title="Поддержка"><svg aria-hidden="true"><use href="#i-sup"/></svg></button>
+    <div class="lang" id="langSw" role="group" aria-label="Язык сайта"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
+    <a class="navdl" href="Crystal-Setup.exe" download><svg aria-hidden="true"><use href="#i-down"/></svg><span data-en="Download">Скачать</span></a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="gemstage"><canvas id="crystal" aria-hidden="true"></canvas><img src="crystal-poster.webp" alt="" width="900" height="900" loading="lazy"></div>
+  <h1>Crystal</h1>
+  <div class="wrap herofoot">
+    <div class="pitch">
+      <p class="tag" data-en="A browser that stays out of the way.">Браузер, который не мешает.</p>
+      <p class="sub2" data-en="Blocks ads, even on YouTube. Built-in VPN, bookmarks from Chrome and Opera, themes and a command palette. Free.">Блокирует рекламу, даже на YouTube. Встроенный VPN, закладки из Chrome и Opera, темы и командная палитра. Бесплатно.</p>
+    </div>
+    <div class="getit">
+      <a class="btn main big" href="Crystal-Setup.exe" download><svg aria-hidden="true"><use href="#i-win"/></svg><span data-en="Download for Windows">Скачать для Windows</span></a>
+      <p class="plat" data-en="For Windows 10 and 11. The installer is 5 MB.">Для Windows 10 и 11. Установщик весит 5 МБ.</p>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="inside">
+  <div class="wrap gal" id="gal">
+    <div class="galhead">
+      <h2 data-en="Look inside">Загляни внутрь</h2>
+      <div class="gtabs" role="group" aria-label="Экраны браузера">
+        <button type="button" data-s="home" class="on" data-en="New tab">Новая вкладка</button><button type="button" data-s="palette" data-en="Command palette">Командная палитра</button><button type="button" data-s="look" data-en="Appearance">Внешний вид</button><button type="button" data-s="vpn">VPN</button><button type="button" data-s="welcome" data-en="First run">Первый запуск</button>
+      </div>
+    </div>
+    <div class="shotwrap">
+      <div class="stage"><img class="shot" id="galImg" src="br-home.jpg" alt="Новая вкладка Crystal" width="1280" height="820"></div>
+      <button type="button" class="gnav prev" aria-label="Предыдущий скриншот"><svg aria-hidden="true"><use href="#i-prev"/></svg></button><button type="button" class="gnav next" aria-label="Следующий скриншот"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="why">
+  <div class="wrap">
+    <h2 data-en="Why Crystal">Почему Crystal</h2>
+    <div class="whygrid">
+      <div class="panel wide">
+        <div>
+          <h3 data-en="Ads don't get through">Реклама не пройдёт</h3>
+          <p data-en="The shield runs on the Brave engine with EasyList, EasyPrivacy and RuAdList. A separate module cuts ads out of YouTube videos before they start.">Щит работает на движке Brave со списками EasyList, EasyPrivacy и RuAdList. Отдельный модуль вырезает рекламу из роликов YouTube ещё до того, как она начнётся.</p>
+          <a class="btn alt" href="#features" data-en="Everything it can do">Всё, что он умеет</a>
+        </div>
+        <div class="mock" aria-hidden="true">
+          <div class="mrow"><b data-en="Shield">Щит</b><i></i><span data-en="Ads and trackers on every site">Реклама и трекеры на всех сайтах</span></div>
+          <div class="mrow"><b>YouTube</b><i></i><span data-en="Videos start right away, no ad breaks">Ролики сразу, без рекламных вставок</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 data-en="Your own VPN">Свой VPN</h3>
+        <p data-en="Cloudflare WARP in one click or your own WireGuard server. Only what you open in Crystal is encrypted, other apps work as usual.">Cloudflare WARP в один клик или свой сервер WireGuard. Шифруется только то, что открыто в Crystal, остальные программы работают как обычно.</p>
+        <div class="sync" aria-hidden="true">
+          <span class="node c">Crystal</span>
+          <svg viewBox="0 0 220 60" preserveAspectRatio="none"><path d="M110 0v20M110 20C110 40 50 30 50 58M110 20C110 40 170 30 170 58" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          <div><span class="node">WARP</span><span class="node">WireGuard</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 data-en="Move in a minute">Переезд за минуту</h3>
+        <p data-en="On first run Crystal finds Chrome, Edge, Opera, Opera GX, Yandex Browser, Brave, Vivaldi and Firefox and brings over bookmarks and history.">При первом запуске Crystal сам найдёт Chrome, Edge, Opera, Opera GX, Яндекс Браузер, Brave, Vivaldi и Firefox и перенесёт закладки с историей.</p>
+        <a class="btn alt" href="#faq" data-en="What about passwords?">А пароли?</a>
+      </div>
+      <div class="panel wide light">
+        <div>
+          <h3 data-en="Light for real">Лёгкий по-настоящему</h3>
+          <p data-en="Crystal is built on WebView2, which Windows already has, so it does not carry a whole Chromium with it. Tabs you have not used for a while fall asleep and give memory back.">Crystal построен на WebView2, который уже есть в Windows, и не тащит с собой целый Chromium. Вкладки, которыми давно не пользуешься, засыпают и отдают память.</p>
+        </div>
+        <dl class="facts">
+          <div><dt data-en="Installer">Установщик</dt><dd data-en="5 MB">5 МБ</dd></div>
+          <div><dt data-en="Engine">Движок</dt><dd data-en="WebView2 from Windows">WebView2 из Windows</dd></div>
+          <div><dt data-en="Sleeping tabs">Спящие вкладки</dt><dd data-en="after 5 idle minutes">через 5 минут без дела</dd></div>
+          <div><dt data-en="Admin rights">Права администратора</dt><dd data-en="not needed">не нужны</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <div class="fhead">
+      <h2 data-en="Everything you use daily, one shortcut away">Всё, что нужно каждый день, в одном сочетании клавиш</h2>
+      <p class="lead" data-en="All of it is in the settings and the command palette. Shortcuts can be found in Settings, Keys.">Всё это есть в настройках и в командной палитре. Полный список сочетаний лежит в разделе «Клавиши».</p>
+    </div>
+    <dl class="feats">
+      <div class="feat"><dt data-en="Command palette">Командная палитра</dt><dd data-en="&lt;kbd&gt;Ctrl+Shift+A&lt;/kbd&gt; finds open tabs, commands, tab sets and sites from history.">Сочетание <kbd>Ctrl+Shift+A</kbd> ищет открытые вкладки, команды, наборы вкладок и сайты из истории.</dd></div>
+      <div class="feat"><dt data-en="Tab sets">Наборы вкладок</dt><dd data-en="Save your work tabs as a set and open them again in one click.">Сохрани рабочие вкладки набором и открой их снова одним кликом.</dd></div>
+      <div class="feat"><dt data-en="Focus mode">Режим фокуса</dt><dd data-en="&lt;kbd&gt;Ctrl+Shift+F&lt;/kbd&gt; hides everything except the page. Move the mouse to the top edge to bring the panel back.">Сочетание <kbd>Ctrl+Shift+F</kbd> прячет всё, кроме страницы. Панель возвращается, если подвести мышь к верхнему краю.</dd></div>
+      <div class="feat"><dt data-en="Notes">Заметки</dt><dd data-en="&lt;kbd&gt;Ctrl+Shift+E&lt;/kbd&gt; opens a notes panel next to the site. Notes are saved by themselves.">Сочетание <kbd>Ctrl+Shift+E</kbd> открывает панель заметок рядом с сайтом. Всё сохраняется само.</dd></div>
+      <div class="feat"><dt data-en="Screenshots">Скриншоты</dt><dd data-en="&lt;kbd&gt;Ctrl+Shift+S&lt;/kbd&gt; saves the page as a picture in Pictures, Crystal.">Сочетание <kbd>Ctrl+Shift+S</kbd> сохраняет страницу картинкой в папку «Изображения», Crystal.</dd></div>
+      <div class="feat"><dt data-en="AI next to the page">ИИ рядом со страницей</dt><dd data-en="Google AI Mode, ChatGPT, Claude, Perplexity or Duck.ai in a side panel. Pick the model with the button in the top bar.">Google AI Mode, ChatGPT, Claude, Perplexity или Duck.ai в боковой панели. Модель выбирается кнопкой в верхней панели.</dd></div>
+      <div class="feat"><dt data-en="Themes and wallpaper">Темы и обои</dt><dd data-en="Six themes, your own accent and background hue, wallpaper on the new tab with dimming, fonts and your own CSS.">Шесть тем, свой акцент и оттенок фона, обои на новой вкладке с затемнением, шрифты и свой CSS.</dd></div>
+      <div class="feat"><dt data-en="Compact tabs">Компактные вкладки</dt><dd data-en="Inactive tabs fold into icons, the active one shows its title. Switching animates smoothly.">Неактивные вкладки сворачиваются в значки, у активной видно название. Переключение плавно анимировано.</dd></div>
+      <div class="feat"><dt data-en="Extensions">Расширения</dt><dd data-en="Install Chrome extensions from a folder and switch them on and off in one place.">Ставь расширения Chrome из папки и включай их в одном месте.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="band" id="install">
+  <div class="wrap">
+    <div class="side">
+      <h2 data-en="Installs in a minute">Установка за минуту</h2>
+      <p data-en="The installer puts Crystal into &lt;code&gt;%LOCALAPPDATA%\Programs\Crystal&lt;/code&gt; without admin rights and adds shortcuts to the desktop and the Start menu.">Установщик ставит Crystal в папку <code>%LOCALAPPDATA%\Programs\Crystal</code> без прав администратора и добавляет ярлыки на рабочий стол и в меню «Пуск».</p>
+    </div>
+    <ol class="steps">
+      <li><div><b data-en="Download the installer">Скачай установщик</b><span data-en="The file &lt;code&gt;Crystal-Setup.exe&lt;/code&gt; from the Download button.">Файл <code>Crystal-Setup.exe</code> по кнопке «Скачать».</span></div></li>
+      <li><div><b data-en="Run it">Запусти его</b><span data-en="If Windows shows “Windows protected your PC”, click “More info”, then “Run anyway”.">Если Windows покажет «Система Windows защитила ваш компьютер», нажми «Подробнее», затем «Выполнить в любом случае».</span></div></li>
+      <li><div><b data-en="Pick a theme">Выбери тему</b><span data-en="Crystal opens by itself and offers to bring over bookmarks and history from your old browser.">Crystal откроется сам и предложит перенести закладки и историю из старого браузера.</span></div></li>
+      <li><div><b data-en="Removing it">Если захочешь удалить</b><span data-en="Windows Settings, Apps, Crystal. History and bookmarks are removed only if you agree.">Параметры Windows, «Приложения», Crystal. История и закладки удаляются только если ты согласишься.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <h2 data-en="Questions">Частые вопросы</h2>
+    <div class="qa">
+      <details><summary data-en="Is it really free?">Это правда бесплатно?</summary><p data-en="Yes. No subscriptions, no ads of our own.">Да. Без подписок и без своей рекламы.</p></details>
+      <details><summary data-en="Do I need Chrome or Edge?">Нужен ли Chrome или Edge?</summary><p data-en="No. Crystal needs the Microsoft Edge WebView2 component. Windows 11 has it built in, Windows 10 almost always does too. If it is missing, the installer offers to download it.">Нет. Crystal нужен компонент Microsoft Edge WebView2. В Windows 11 он встроен, в Windows 10 почти всегда тоже. Если его нет, установщик предложит скачать.</p></details>
+      <details><summary data-en="Will my passwords move over?">Перенесутся ли пароли?</summary><p data-en="No. That would mean decrypting another browser's vault, and we don't do that. Keep passwords in a password manager such as Bitwarden and install its extension.">Нет. Для этого пришлось бы расшифровывать чужое хранилище, а мы так не делаем. Держи пароли в менеджере паролей, например Bitwarden, и поставь его расширение.</p></details>
+      <details><summary data-en="What goes through the VPN?">Что идёт через VPN?</summary><p data-en="Everything opened in Crystal. Other apps on the computer are not touched. If the connection to the server drops, sites won't open until the VPN reconnects, so nothing leaks around it.">Всё, что открыто в Crystal. Остальные программы на компьютере он не трогает. Если связь с сервером пропадёт, сайты не откроются, пока VPN не переподключится, и ничего не уйдёт в обход.</p></details>
+      <details><summary data-en="Why does Windows warn me?">Почему Windows предупреждает об установщике?</summary><p data-en="The installer has no paid digital signature yet, so SmartScreen does not know it. That is the same warning CrystalDiscord shows.">У установщика пока нет платной цифровой подписи, поэтому SmartScreen его не знает. Это то же предупреждение, что и у CrystalDiscord.</p></details>
+      <details><summary data-en="How is it related to CrystalDiscord?">Как браузер связан с CrystalDiscord?</summary><p data-en="Same team, separate app. You don't need the Discord mod to use the browser.">Та же команда, отдельная программа. Чтобы пользоваться браузером, мод для Discord ставить не нужно.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="download">
+  <div class="wrap">
+    <h2 data-en="Download Crystal">Скачать Crystal</h2>
+    <p data-en="Free, for Windows 10 and 11. One file, &lt;code&gt;Crystal-Setup.exe&lt;/code&gt;. Need it without installing? Take the ZIP: unpack and run &lt;code&gt;crystal.exe&lt;/code&gt;.">Бесплатно, для Windows 10 и 11. Один файл <code>Crystal-Setup.exe</code>. Нужен без установки? Бери ZIP: распакуй и запусти <code>crystal.exe</code>.</p>
+    <div class="cta">
+      <a class="btn main big" href="Crystal-Setup.exe" download><svg aria-hidden="true"><use href="#i-down"/></svg><span data-en="Download .exe">Скачать .exe</span></a>
+      <a class="btn alt big" href="Crystal-windows-x64.zip" download data-en="ZIP without installing">ZIP без установки</a>
+    </div>
+  </div>
+</section>
+
+<div class="supm" id="supM" role="dialog" aria-modal="true" aria-labelledby="supT">
+  <div class="sbox">
+    <button class="sx" type="button" data-supx aria-label="Закрыть">×</button>
+    <h2 id="supT" data-en="Support">Поддержка</h2>
+    <p class="ssub" data-en="Ask the community about the browser. For payments and VIP, write to personal support.">Про браузер удобно спросить в сообществе. По оплате и VIP пиши в личную поддержку.</p>
+    <a class="opt" style="--c:#ffffff" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-discord"/></svg></span><span class="ot"><b>Discord</b><span data-en="The CrystalDiscord server: the #support channel and news.">Сервер CrystalDiscord: канал #support и новости.</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+    <a class="opt" style="--c:#d4d4d4" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-tg"/></svg></span><span class="ot"><b>Telegram</b><span data-en="Questions and news.">Вопросы и новости.</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+    <a class="opt" style="--c:#a8a8a8" href="https://t.me/crystaldiscrod" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-tg"/></svg></span><span class="ot"><b data-en="Personal support">Личная поддержка</b><span data-en="Write directly on Telegram: @crystaldiscrod">Напиши напрямую в Telegram: @crystaldiscrod</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+    <a class="opt" style="--c:#8a8a8a" href="https://github.com/crystaldiscordCEO/crystaldiscord/issues/new" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-bug"/></svg></span><span class="ot"><b data-en="Report a bug">Сообщить об ошибке</b><span data-en="Open a GitHub issue describing the problem.">Задача на GitHub с описанием проблемы.</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="fl"><a class="logo" href="#top"><img src="browser-64.png" alt="" width="28" height="28">Crystal</a><span data-en="A browser from the CrystalDiscord team. Free, for Windows 10 and 11.">Браузер от команды CrystalDiscord. Бесплатно, для Windows 10 и 11.</span></div>
+    <div class="fr"><a href="./" data-en="CrystalDiscord mod">Мод CrystalDiscord</a><a href="themes.html" data-en="Themes">Темы</a><a href="terms.html" data-en="Terms">Соглашение</a><a href="privacy.html" data-en="Privacy">Конфиденциальность</a><a class="fsoc" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-discord"/></svg>Discord</a><a class="fsoc" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tg"/></svg>Telegram</a><button type="button" class="fsoc" data-sup data-en="Support">Поддержка</button></div>
+  </div>
+</footer>
+
+<script src="crystal.js?v=3"></script>
+<script src="support.js?v=3"></script>
+<script src="browser.js?v=1"></script>
+</body>
+</html>
