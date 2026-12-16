@@ -28,6 +28,23 @@ pub struct Settings {
     pub ai_button: bool,
     pub marks_bar: bool,
     pub ai_width: u32,
+    pub hue: u16,
+    pub sat: u8,
+    pub backdrop: String,
+    pub backdrop_color: String,
+    pub backdrop_color2: String,
+    pub wallpaper_type: String,
+    pub wallpaper_rev: u32,
+    pub depth: u8,
+    pub tab_color: String,
+    pub field_color: String,
+    pub text_color: String,
+    pub sites_theme: String,
+    pub force_dark: bool,
+    pub font: String,
+    pub font_size: f32,
+    pub css: String,
+    pub motion: bool,
     pub allowed: BTreeSet<String>,
     pub tiles: Vec<Bookmark>,
     pub hidden: BTreeSet<String>,
@@ -53,11 +70,162 @@ impl Default for Settings {
             ai_button: true,
             marks_bar: true,
             ai_width: 400,
+            hue: 215,
+            sat: 10,
+            backdrop: "theme".into(),
+            backdrop_color: "#1c2533".into(),
+            backdrop_color2: "#3b2a5c".into(),
+            wallpaper_type: String::new(),
+            wallpaper_rev: 0,
+            depth: 3,
+            tab_color: String::new(),
+            field_color: String::new(),
+            text_color: String::new(),
+            sites_theme: "auto".into(),
+            force_dark: false,
+            font: "system".into(),
+            font_size: 13.0,
+            css: String::new(),
+            motion: true,
             allowed: BTreeSet::new(),
             tiles: Vec::new(),
             hidden: BTreeSet::new(),
         }
     }
+}
+
+pub const FONTS: [(&str, &str); 6] = [
+    ("system", "Системный"),
+    ("segoe", "Segoe UI"),
+    ("bahnschrift", "Bahnschrift"),
+    ("georgia", "Georgia"),
+    ("trebuchet", "Trebuchet MS"),
+    ("consolas", "Consolas"),
+];
+
+fn hex(color: &str) -> bool {
+    let digits = color.strip_prefix('#').unwrap_or("");
+    matches!(digits.len(), 3 | 6) && digits.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+fn pick(value: &mut String, old: &str, allowed: &[&str]) {
+    if !allowed.contains(&value.as_str()) {
+        *value = if allowed.contains(&old) { old.to_string() } else { allowed[0].to_string() };
+    }
+}
+
+impl Settings {
+    pub fn sanitize(&mut self, old: &Settings) {
+        for (value, before) in [
+            (&mut self.accent, &old.accent),
+            (&mut self.backdrop_color, &old.backdrop_color),
+            (&mut self.backdrop_color2, &old.backdrop_color2),
+            (&mut self.tab_color, &old.tab_color),
+            (&mut self.field_color, &old.field_color),
+            (&mut self.text_color, &old.text_color),
+        ] {
+            if !value.is_empty() && !hex(value) {
+                *value = before.clone();
+            }
+        }
+        pick(&mut self.theme, &old.theme, &["dark", "light", "system"]);
+        pick(&mut self.panel, &old.panel, &["top", "bottom"]);
+        pick(&mut self.backdrop, &old.backdrop, &["theme", "color", "gradient", "image"]);
+        pick(&mut self.sites_theme, &old.sites_theme, &["auto", "dark", "light"]);
+        let fonts: Vec<&str> = FONTS.iter().map(|f| f.0).collect();
+        pick(&mut self.font, &old.font, &fonts);
+        self.wallpaper_type = old.wallpaper_type.clone();
+        self.wallpaper_rev = old.wallpaper_rev;
+        if self.backdrop == "image" && self.wallpaper_type.is_empty() {
+            self.backdrop = "theme".into();
+        }
+        self.radius = self.radius.min(24);
+        self.spacing = self.spacing.min(24);
+        self.depth = self.depth.min(10);
+        self.hue = self.hue.min(360);
+        self.sat = self.sat.min(60);
+        self.sleep = self.sleep.min(1440);
+        self.ai_width = self.ai_width.clamp(280, 900);
+        self.font_size = if self.font_size.is_finite() { self.font_size.clamp(11.0, 17.0) } else { 13.0 };
+        if self.css.chars().count() > 20_000 {
+            self.css = self.css.chars().take(20_000).collect();
+        }
+    }
+
+    pub fn reset_look(&mut self) {
+        let fresh = Settings::default();
+        self.theme = fresh.theme;
+        self.accent = fresh.accent;
+        self.oled = fresh.oled;
+        self.radius = fresh.radius;
+        self.spacing = fresh.spacing;
+        self.panel = fresh.panel;
+        self.nav = fresh.nav;
+        self.ai_button = fresh.ai_button;
+        self.marks_bar = fresh.marks_bar;
+        self.hue = fresh.hue;
+        self.sat = fresh.sat;
+        self.backdrop = fresh.backdrop;
+        self.backdrop_color = fresh.backdrop_color;
+        self.backdrop_color2 = fresh.backdrop_color2;
+        self.wallpaper_type = fresh.wallpaper_type;
+        self.depth = fresh.depth;
+        self.tab_color = fresh.tab_color;
+        self.field_color = fresh.field_color;
+        self.text_color = fresh.text_color;
+        self.sites_theme = fresh.sites_theme;
+        self.force_dark = fresh.force_dark;
+        self.font = fresh.font;
+        self.font_size = fresh.font_size;
+        self.css = fresh.css;
+        self.motion = fresh.motion;
+    }
+}
+
+pub const WALLPAPER_LIMIT: usize = 8 * 1024 * 1024;
+
+pub fn wallpaper(data: &str) -> Result<(&'static str, Vec<u8>), &'static str> {
+    use base64::Engine;
+    let (head, body) = data.split_once(',').ok_or("Это не картинка")?;
+    if !head.ends_with(";base64") {
+        return Err("Это не картинка");
+    }
+    if body.len() > WALLPAPER_LIMIT / 3 * 4 + 8 {
+        return Err("Картинка больше 8 МБ");
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(body.trim()).map_err(|_| "Файл повреждён")?;
+    let kind = match bytes.as_slice() {
+        [0x89, b'P', b'N', b'G', ..] => "image/png",
+        [0xFF, 0xD8, 0xFF, ..] => "image/jpeg",
+        [b'G', b'I', b'F', b'8', ..] => "image/gif",
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => "image/webp",
+        [_, _, _, _, b'f', b't', b'y', b'p', b'a', b'v', b'i', b'f', ..] => "image/avif",
+        _ => return Err("Подходят PNG, JPEG, WebP, GIF и AVIF"),
+    };
+    if bytes.len() > WALLPAPER_LIMIT {
+        return Err("Картинка больше 8 МБ");
+    }
+    Ok((kind, bytes))
+}
+
+#[derive(Clone, Serialize, Deserialize, Default, Debug)]
+pub struct TabSet {
+    pub name: String,
+    pub tabs: Vec<Saved>,
+    pub time: u64,
+}
+
+pub fn save_set(sets: &mut Vec<TabSet>, name: &str, tabs: Vec<Saved>) -> Option<usize> {
+    let name: String = name.trim().chars().take(60).collect();
+    let tabs: Vec<Saved> = tabs.into_iter().filter(|t| address::is_web(&t.url)).take(100).collect();
+    if name.is_empty() || tabs.is_empty() {
+        return None;
+    }
+    let count = tabs.len();
+    sets.retain(|s| !s.name.eq_ignore_ascii_case(&name) && s.name.to_lowercase() != name.to_lowercase());
+    sets.insert(0, TabSet { name, tabs, time: now() });
+    sets.truncate(50);
+    Some(count)
 }
 
 #[derive(Clone, Serialize, Deserialize, Default)]
@@ -346,6 +514,78 @@ mod tests {
         let names: Vec<_> = tiles.iter().map(|t| t.title.as_str()).collect();
         assert_eq!(names, ["c.com", "b.com"]);
         assert_eq!(tiles[0].icon, "https://c.com/i.png");
+    }
+
+    #[test]
+    fn bad_values_are_rejected() {
+        let old = Settings { wallpaper_type: "image/png".into(), wallpaper_rev: 4, ..Default::default() };
+        let mut new = Settings {
+            accent: "red; background:url(x)".into(),
+            tab_color: "#AbC".into(),
+            field_color: "#12345".into(),
+            theme: "neon".into(),
+            font: "Comic".into(),
+            backdrop: "video".into(),
+            wallpaper_type: "text/html".into(),
+            font_size: f32::NAN,
+            radius: 200,
+            ai_width: 5,
+            css: "a".repeat(30_000),
+            ..Default::default()
+        };
+        new.sanitize(&old);
+        assert_eq!((new.accent.as_str(), new.tab_color.as_str(), new.field_color.as_str()), ("", "#AbC", ""));
+        assert_eq!((new.theme.as_str(), new.font.as_str(), new.backdrop.as_str()), ("dark", "system", "theme"));
+        assert_eq!((new.wallpaper_type.as_str(), new.wallpaper_rev), ("image/png", 4));
+        assert_eq!((new.font_size, new.radius, new.ai_width, new.css.len()), (13.0, 24, 280, 20_000));
+        let mut picture = Settings { backdrop: "image".into(), ..Default::default() };
+        picture.sanitize(&Settings::default());
+        assert_eq!(picture.backdrop, "theme");
+    }
+
+    #[test]
+    fn wallpapers_are_checked_by_content() {
+        use base64::Engine;
+        let encode = |b: &[u8]| base64::engine::general_purpose::STANDARD.encode(b);
+        let png = format!("data:image/png;base64,{}", encode(b"\x89PNG\r\n\x1a\nrest"));
+        assert_eq!(wallpaper(&png).unwrap().0, "image/png");
+        let fake = format!("data:image/png;base64,{}", encode(b"<html><script>"));
+        assert!(wallpaper(&fake).is_err());
+        assert!(wallpaper("data:image/png,raw").is_err());
+        assert!(wallpaper("nothing").is_err());
+        let big = format!("data:image/jpeg;base64,{}", "A".repeat(WALLPAPER_LIMIT / 3 * 4 + 100));
+        assert_eq!(wallpaper(&big).unwrap_err(), "Картинка больше 8 МБ");
+    }
+
+    #[test]
+    fn tab_sets_replace_by_name_and_skip_internal_pages() {
+        let page = |url: &str| Saved { url: url.into(), awake: true, ..Default::default() };
+        let mut sets = Vec::new();
+        assert_eq!(save_set(&mut sets, "  ", vec![page("https://a.com/")]), None);
+        assert_eq!(save_set(&mut sets, "Работа", vec![page("crystal:settings")]), None);
+        assert_eq!(save_set(&mut sets, "Работа", vec![page("https://a.com/"), page("crystal:history"), page("https://b.com/")]), Some(2));
+        assert_eq!(save_set(&mut sets, "Учёба", vec![page("https://c.com/")]), Some(1));
+        assert_eq!(save_set(&mut sets, "РАБОТА", vec![page("https://d.com/")]), Some(1));
+        let names: Vec<_> = sets.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["РАБОТА", "Учёба"]);
+        assert_eq!(sets[0].tabs[0].url, "https://d.com/");
+    }
+
+    #[test]
+    fn reset_keeps_everything_but_the_look() {
+        let mut s = Settings { engine: "google".into(), sleep: 15, hue: 40, css: "x".into(), depth: 9, onboarded: true, ..Default::default() };
+        s.reset_look();
+        assert_eq!((s.engine.as_str(), s.sleep, s.onboarded), ("google", 15, true));
+        assert_eq!((s.hue, s.css.as_str(), s.depth), (215, "", 3));
+    }
+
+    #[test]
+    fn old_settings_files_keep_working() {
+        let old: Settings = serde_json::from_str(r#"{"theme":"light","sleep":15,"onboarded":true}"#).unwrap();
+        assert_eq!((old.theme.as_str(), old.sleep, old.onboarded), ("light", 15, true));
+        assert_eq!((old.hue, old.depth, old.motion, old.backdrop.as_str()), (215, 3, true, "theme"));
+        let text = serde_json::to_string(&old).unwrap();
+        assert!(text.contains("\"fontSize\":13.0") && text.contains("\"sitesTheme\":\"auto\""));
     }
 
     #[test]

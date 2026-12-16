@@ -28,13 +28,17 @@ pub enum Action {
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    Palette,
+    Focus,
+    Notes,
+    Screenshot,
 }
 
 const CTRL: u8 = 1;
 const SHIFT: u8 = 2;
 const ALT: u8 = 4;
 
-const TABLE: [(u32, u8, Action); 42] = [
+const TABLE: [(u32, u8, Action); 46] = [
     (0x54, CTRL, Action::NewTab),
     (0x57, CTRL, Action::CloseTab),
     (0x73, CTRL, Action::CloseTab),
@@ -77,6 +81,10 @@ const TABLE: [(u32, u8, Action); 42] = [
     (0xBD, CTRL, Action::ZoomOut),
     (0x6D, CTRL, Action::ZoomOut),
     (0x30, CTRL, Action::ZoomReset),
+    (0x41, CTRL | SHIFT, Action::Palette),
+    (0x46, CTRL | SHIFT, Action::Focus),
+    (0x45, CTRL | SHIFT, Action::Notes),
+    (0x53, CTRL | SHIFT, Action::Screenshot),
 ];
 
 impl Action {
@@ -111,6 +119,9 @@ mod tests {
         assert_eq!(command(0x54, true, true, false), Some(Action::Reopen));
         assert_eq!(command(0x54, true, false, true), None);
         assert_eq!(command(0x54, false, false, false), None);
+        assert_eq!(command(0x46, true, false, false), Some(Action::Find));
+        assert_eq!(command(0x46, true, true, false), Some(Action::Focus));
+        assert_eq!(command(0x41, true, true, false), Some(Action::Palette));
         for (i, a) in TABLE.iter().enumerate() {
             assert!(TABLE[i + 1..].iter().all(|b| (a.0, a.1) != (b.0, b.1)));
         }

@@ -310,9 +310,10 @@ dependencies = [
 
 [[package]]
 name = "crystal"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "adblock",
+ "base64",
  "embed-resource",
  "gtk",
  "rusqlite",

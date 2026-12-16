@@ -52,7 +52,22 @@ pub struct Host<'a> {
     pub fixed: &'a gtk::Fixed,
 }
 
-pub const ARGS: &str = "--process-per-site --disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess,BackForwardCache,OptimizationHints,MediaRouter";
+pub fn args(force_dark: bool) -> String {
+    let mut args = String::from(
+        "--process-per-site --disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess,BackForwardCache,OptimizationHints,MediaRouter",
+    );
+    if force_dark {
+        args.push_str(" --enable-features=WebContentsForceDark");
+    }
+    args
+}
+
+pub fn site_theme(settings: &Settings) -> String {
+    match settings.sites_theme.as_str() {
+        "dark" | "light" => settings.sites_theme.clone(),
+        _ => settings.theme.clone(),
+    }
+}
 
 pub fn place<'a>(
     builder: WebViewBuilder<'a>,
@@ -118,7 +133,7 @@ pub fn build(host: Host, id: u64, url: &str, bounds: Rect) -> wry::Result<WebVie
         use wry::WebViewBuilderExtWindows;
         builder
             .with_environment(host.environment.clone())
-            .with_theme(theme(&host.shared.settings.borrow().theme))
+            .with_theme(theme(&site_theme(&host.shared.settings.borrow())))
     };
     let view = place(
         builder,

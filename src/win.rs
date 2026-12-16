@@ -10,13 +10,16 @@ use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::Com::Urlmon::URLDownloadToFileW;
-use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+use windows::Win32::System::SystemInformation::{GetLocalTime, GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::Threading::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
 };
-use windows::Win32::UI::Shell::{FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, SIGDN_FILESYSPATH};
+use windows::Win32::UI::Shell::{
+    FOLDERID_Pictures, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, KF_FLAG_DEFAULT, SHCreateStreamOnFileEx, SHGetKnownFolderPath,
+    SIGDN_FILESYSPATH,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     ASFW_ANY, AllowSetForegroundWindow, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
 };
@@ -552,6 +555,38 @@ pub fn switch_extension(view: &WebView, id: &str, on: Option<bool>, done: impl F
             };
         }
     })
+}
+
+pub fn pictures() -> Option<std::path::PathBuf> {
+    unsafe {
+        let found = SHGetKnownFolderPath(&FOLDERID_Pictures, KF_FLAG_DEFAULT, None).ok()?;
+        let path = found.to_string().ok();
+        CoTaskMemFree(Some(found.0 as *const _));
+        path.map(Into::into)
+    }
+}
+
+pub fn stamp() -> String {
+    let t = unsafe { GetLocalTime() };
+    format!("{:04}-{:02}-{:02} {:02}-{:02}-{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+}
+
+pub fn capture(view: &WebView, path: &Path, done: impl FnOnce(bool) + 'static) -> Result<()> {
+    use windows::Win32::System::Com::{STGM_CREATE, STGM_WRITE};
+    unsafe {
+        let stream = SHCreateStreamOnFileEx(&HSTRING::from(path), (STGM_CREATE | STGM_WRITE).0, 0x80, true, None)?;
+        let keep = stream.clone();
+        view.webview().CapturePreview(
+            COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
+            &stream,
+            &CapturePreviewCompletedHandler::create(Box::new(move |result| {
+                let _ = keep.Commit(windows::Win32::System::Com::STGC_DEFAULT);
+                drop(keep);
+                done(result.is_ok());
+                Ok(())
+            })),
+        )
+    }
 }
 
 pub fn fetch(url: &str, to: &Path) -> bool {

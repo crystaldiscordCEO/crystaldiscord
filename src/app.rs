@@ -4,7 +4,7 @@ use crate::import;
 use crate::keys::{self, Action};
 use crate::page::{self, Download, Host, Note, Shared};
 use crate::shield::{self, Shield};
-use crate::store::{Bookmark, Disk, Library, Session, Settings, now};
+use crate::store::{Bookmark, Disk, TabSet, Library, Session, Settings, now};
 use crate::system;
 use crate::tabs::{Saved, Tabs};
 use serde::Deserialize;
@@ -39,7 +39,8 @@ pub enum Event {
     Extensions(Vec<(String, String, bool)>),
     ExtensionsChanged,
     Sources(Vec<import::Source>),
-    Imported { name: String, data: import::Imported },
+    Shot(Result<PathBuf, String>),
+    Imported { id: String, name: String, data: import::Imported },
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -115,6 +116,13 @@ enum Command {
     FinishWelcome,
     ForgetBookmarks,
     ClearSiteData,
+    Wallpaper { data: String },
+    ResetLook,
+    Palette { text: String },
+    Run { id: String, #[serde(default)] arg: String },
+    NotesGet,
+    NotesSet { key: String, text: String },
+    RevealShot,
 }
 
 struct Popup {
@@ -132,7 +140,16 @@ struct App {
     registry: Registry,
     extensions: Vec<Extension>,
     extension_note: String,
-    welcome_note: String,
+    imports: std::collections::BTreeMap<String, Value>,
+    exposed: Exposed,
+    notice: String,
+    notes: std::collections::BTreeMap<String, String>,
+    sets: Vec<TabSet>,
+    focus: bool,
+    notes_open: bool,
+    toast: Value,
+    toast_id: u64,
+    last_shot: Option<PathBuf>,
     window: Window,
     context: WebContext,
     proxy: Proxy,
@@ -170,11 +187,128 @@ fn asset(path: &str) -> (&'static str, &'static [u8]) {
     }
 }
 
+#[derive(Default)]
+struct Served {
+    css: String,
+    wallpaper: String,
+}
+
+type Exposed = std::sync::Arc<std::sync::Mutex<Served>>;
+
+fn serve(exposed: &Exposed, dir: &std::path::Path, path: &str) -> wry::http::Response<Cow<'static, [u8]>> {
+    let reply = |kind: &str, body: Cow<'static, [u8]>| {
+        wry::http::Response::builder()
+            .header("Content-Type", kind)
+            .header("Cache-Control", "no-store")
+            .body(body)
+            .unwrap_or_default()
+    };
+    match path {
+        "/user.css" => {
+            let css = exposed.lock().map(|e| e.css.clone()).unwrap_or_default();
+            reply("text/css; charset=utf-8", Cow::Owned(css.into_bytes()))
+        }
+        "/wallpaper" => {
+            let kind = exposed.lock().map(|e| e.wallpaper.clone()).unwrap_or_default();
+            match std::fs::read(dir.join("wallpaper")) {
+                Ok(bytes) if !kind.is_empty() => reply(&kind, Cow::Owned(bytes)),
+                _ => wry::http::Response::builder().status(404).body(Cow::Borrowed(&b""[..])).unwrap_or_default(),
+            }
+        }
+        _ => {
+            let (kind, body) = asset(path);
+            reply(kind, Cow::Borrowed(body))
+        }
+    }
+}
+
 fn own(url: &str) -> bool {
     url.starts_with("crystal://localhost") || url.starts_with("http://crystal.localhost/")
 }
 
 impl App {
+    fn toast(&mut self, text: impl Into<String>, action: &str) {
+        self.toast_id += 1;
+        self.toast = json!({ "id": self.toast_id, "text": text.into(), "action": action });
+        self.dirty = true;
+    }
+
+    fn tell_popup(&self, script: String) {
+        if let Some(popup) = self.popup.as_ref().filter(|p| p.open && p.ready) {
+            let _ = popup.view.evaluate_script(&script);
+        }
+    }
+
+    fn palette(&self, text: &str) -> Value {
+        let words: Vec<String> = text.to_lowercase().split_whitespace().map(Into::into).collect();
+        let fits = |hay: String| words.iter().all(|w| hay.contains(w.as_str()));
+        let tabs: Vec<Value> = self
+            .tabs
+            .list
+            .iter()
+            .filter(|t| fits(format!("{} {}", t.title, t.url).to_lowercase()))
+            .take(8)
+            .map(|t| json!({ "id": t.id, "title": t.title, "url": t.url, "icon": t.icon, "active": t.id == self.tabs.active }))
+            .collect();
+        let sets: Vec<Value> = self
+            .sets
+            .iter()
+            .filter(|s| fits(s.name.to_lowercase()))
+            .take(8)
+            .map(|s| json!({ "name": s.name, "count": s.tabs.len() }))
+            .collect();
+        let sites = if words.is_empty() { json!([]) } else { json!(self.library.suggest(text, 6)) };
+        json!({ "text": text, "tabs": tabs, "sets": sets, "sites": sites })
+    }
+
+    fn open_set(&mut self, name: &str) {
+        let Some(set) = self.sets.iter().find(|s| s.name == name).cloned() else { return };
+        let mut first = None;
+        for mut saved in set.tabs {
+            saved.awake = false;
+            let id = self.tabs.open(saved, None, false);
+            first.get_or_insert(id);
+        }
+        if let Some(id) = first {
+            self.tabs.activate(id);
+            self.show();
+        }
+        self.unsaved = true;
+        self.toast(format!("Открыт набор «{name}»"), "");
+    }
+
+    fn screenshot(&mut self) {
+        #[cfg(windows)]
+        {
+            let Some(view) = self.view() else {
+                return self.toast("Снимок делается со страницы сайта", "");
+            };
+            let host = address::host(&self.tabs.current().url);
+            let folder = crate::win::pictures().unwrap_or_else(|| self.disk.dir.clone()).join("Crystal");
+            let _ = std::fs::create_dir_all(&folder);
+            let name = if host.is_empty() { "Снимок".to_string() } else { host };
+            let path = folder.join(format!("{name} {}.png", crate::win::stamp()));
+            let (proxy, target) = (self.proxy.clone(), path.clone());
+            let started = crate::win::capture(view, &path, move |ok| {
+                let result = if ok { Ok(target) } else { Err("Не получилось сохранить снимок".into()) };
+                let _ = proxy.send_event(Event::Shot(result));
+            });
+            if started.is_err() {
+                self.toast("Не получилось сделать снимок", "");
+            }
+        }
+        #[cfg(not(windows))]
+        self.toast("Снимок страницы работает в Windows", "");
+    }
+
+    fn toggle_notes(&mut self) {
+        self.notes_open = !self.notes_open;
+        if self.notes_open && self.ai {
+            self.set_ai(false);
+        }
+        self.dirty = true;
+    }
+
     fn whole(&self) -> Slot {
         let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
         Slot { x: 0.0, y: 0.0, w: size.width, h: size.height }
@@ -194,14 +328,6 @@ impl App {
             .with_focused(main)
             .with_background_color((10, 11, 13, 255))
             .with_devtools(cfg!(debug_assertions))
-            .with_custom_protocol("crystal".into(), |_, request| {
-                let (kind, body) = asset(request.uri().path());
-                wry::http::Response::builder()
-                    .header("Content-Type", kind)
-                    .header("Cache-Control", "no-store")
-                    .body(Cow::Borrowed(body))
-                    .unwrap_or_default()
-            })
             .with_navigation_handler(|url| own(&url))
             .with_ipc_handler(move |message| {
                 if own(&message.uri().to_string()) {
@@ -209,11 +335,18 @@ impl App {
                 }
             })
             .with_url(url);
+        let builder = if cfg!(windows) || self.ui.is_none() {
+            let exposed = self.exposed.clone();
+            let dir = self.disk.dir.clone();
+            builder.with_custom_protocol("crystal".into(), move |_, request| serve(&exposed, &dir, request.uri().path()))
+        } else {
+            builder
+        };
         #[cfg(windows)]
         let builder = {
             use wry::WebViewBuilderExtWindows;
             builder
-                .with_additional_browser_args(page::ARGS)
+                .with_additional_browser_args(page::args(self.shared.settings.borrow().force_dark))
                 .with_browser_extensions_enabled(true)
                 .with_browser_accelerator_keys(false)
                 .with_default_context_menus(false)
@@ -513,6 +646,7 @@ impl App {
     fn ask(&mut self, text: &str) {
         let url = address::ai_url(text, &self.shared.settings.borrow());
         self.ai = true;
+        self.notes_open = false;
         self.dirty = true;
         if let Some(view) = self.views.get(&AI) {
             let _ = view.load_url(&url);
@@ -592,6 +726,16 @@ impl App {
                     self.show();
                 }
             }
+            Action::Palette => self.say("crystal.palette()".into()),
+            Action::Focus => {
+                self.focus = !self.focus;
+                if self.focus {
+                    self.toast("Режим фокуса. Наведи мышь на верхний край, чтобы показать панель", "");
+                }
+                self.dirty = true;
+            }
+            Action::Notes => self.toggle_notes(),
+            Action::Screenshot => self.screenshot(),
             Action::Print => {
                 if let Some(view) = self.view() {
                     let _ = view.print();
@@ -640,14 +784,32 @@ impl App {
         self.dirty = true;
     }
 
-    fn apply(&mut self, value: Settings) {
-        let old = self.shared.settings.replace(value.clone());
+    fn apply(&mut self, mut value: Settings) {
+        let old = self.shared.settings.borrow().clone();
+        value.sanitize(&old);
+        self.commit(old, value);
+    }
+
+    fn commit(&mut self, old: Settings, value: Settings) {
+        self.shared.settings.replace(value.clone());
         self.disk.save("settings.json", &value);
+        if let Ok(mut exposed) = self.exposed.lock() {
+            exposed.css = value.css.clone();
+            exposed.wallpaper = value.wallpaper_type.clone();
+        }
         #[cfg(windows)]
-        if old.theme != value.theme {
+        {
             use wry::WebViewExtWindows;
-            for view in self.views.values().chain(&self.ui).chain(self.popup.as_ref().map(|p| &p.view)) {
-                let _ = view.set_theme(page::theme(&value.theme));
+            if old.theme != value.theme {
+                for view in self.ui.iter().chain(self.popup.as_ref().map(|p| &p.view)) {
+                    let _ = view.set_theme(page::theme(&value.theme));
+                }
+            }
+            let site = page::site_theme(&value);
+            if page::site_theme(&old) != site {
+                for view in self.views.values() {
+                    let _ = view.set_theme(page::theme(&site));
+                }
             }
         }
         if old.theme != value.theme {
@@ -943,13 +1105,133 @@ impl App {
                 });
             }
             Command::Import { id, name, bookmarks, history } => {
-                self.welcome_note = format!("Переношу из {name}");
+                if self.imports.get(&id).is_some_and(|s| s["state"] == "running") {
+                    return;
+                }
+                self.imports.insert(id.clone(), json!({ "state": "running", "text": "" }));
                 self.dirty = true;
                 let proxy = self.proxy.clone();
                 std::thread::spawn(move || {
                     let data = import::run(&id, bookmarks, history);
-                    let _ = proxy.send_event(Event::Imported { name, data });
+                    let _ = proxy.send_event(Event::Imported { id, name, data });
                 });
+            }
+            Command::Wallpaper { data } => match crate::store::wallpaper(&data) {
+                Ok((kind, bytes)) => {
+                    if crate::store::replace(&self.disk.dir.join("wallpaper"), &bytes).is_ok() {
+                        let old = self.shared.settings.borrow().clone();
+                        let mut value = old.clone();
+                        value.wallpaper_type = kind.into();
+                        value.wallpaper_rev += 1;
+                        value.backdrop = "image".into();
+                        self.notice = String::new();
+                        self.commit(old, value);
+                    }
+                }
+                Err(text) => {
+                    self.notice = text.into();
+                    self.dirty = true;
+                }
+            },
+            Command::ResetLook => {
+                let old = self.shared.settings.borrow().clone();
+                let mut value = old.clone();
+                value.reset_look();
+                let _ = std::fs::remove_file(self.disk.dir.join("wallpaper"));
+                self.commit(old, value);
+            }
+            Command::Palette { text } => {
+                let found = self.palette(&text);
+                self.tell_popup(format!("popup.found({found})"));
+            }
+            Command::Run { id, arg } => match id.as_str() {
+                "tab" => {
+                    if let Ok(tab) = arg.parse() {
+                        self.select(tab);
+                    }
+                }
+                "go" => {
+                    if self.tabs.current().url.is_empty() || address::is_internal(&self.tabs.current().url) {
+                        let url = address::resolve(&arg, &self.shared.settings.borrow());
+                        self.load(self.tabs.active, &url);
+                    } else {
+                        let url = address::resolve(&arg, &self.shared.settings.borrow());
+                        self.open(&url, false);
+                    }
+                }
+                "saveSet" => {
+                    let tabs = self.tabs.list.iter().map(|t| t.saved()).collect();
+                    match crate::store::save_set(&mut self.sets, &arg, tabs) {
+                        Some(count) => {
+                            self.disk.save("sets.json", &self.sets);
+                            self.toast(format!("Набор «{}» сохранён: вкладок {count}", arg.trim()), "");
+                        }
+                        None => self.toast("Нечего сохранить: открой сайты и назови набор", ""),
+                    }
+                }
+                "openSet" => self.open_set(&arg),
+                "deleteSet" => {
+                    self.sets.retain(|s| s.name != arg);
+                    self.disk.save("sets.json", &self.sets);
+                    self.toast(format!("Набор «{arg}» удалён"), "");
+                }
+                "pin" => {
+                    self.tabs.pin(self.tabs.active);
+                    self.unsaved = true;
+                    self.dirty = true;
+                }
+                "theme" => {
+                    let mut value = self.shared.settings.borrow().clone();
+                    value.theme = if value.theme == "dark" { "light".into() } else { "dark".into() };
+                    self.apply(value);
+                }
+                "allow" => self.command(Command::Shield),
+                "filters" => self.update_filters(),
+                name => {
+                    let action = match name {
+                        "newTab" => Some(Action::NewTab),
+                        "closeTab" => Some(Action::CloseTab),
+                        "reopen" => Some(Action::Reopen),
+                        "settings" => Some(Action::Settings),
+                        "history" => Some(Action::History),
+                        "bookmarks" => Some(Action::Bookmarks),
+                        "downloads" => Some(Action::Downloads),
+                        "bookmark" => Some(Action::Bookmark),
+                        "ai" => Some(Action::Ai),
+                        "notes" => Some(Action::Notes),
+                        "focus" => Some(Action::Focus),
+                        "screenshot" => Some(Action::Screenshot),
+                        "mute" => Some(Action::Mute),
+                        "fullscreen" => Some(Action::Fullscreen),
+                        "print" => Some(Action::Print),
+                        "devtools" => Some(Action::DevTools),
+                        "hardReload" => Some(Action::HardReload),
+                        _ => None,
+                    };
+                    if let Some(action) = action {
+                        self.key(action);
+                    }
+                }
+            },
+            Command::NotesGet => {
+                let host = address::host(&self.tabs.current().url);
+                let site = self.notes.get(&host).filter(|_| !host.is_empty()).cloned().unwrap_or_default();
+                let general = self.notes.get("").cloned().unwrap_or_default();
+                self.say(format!("crystal.notes({})", json!({ "host": host, "site": site, "general": general })));
+            }
+            Command::NotesSet { key, text } => {
+                let text: String = text.chars().take(50_000).collect();
+                if text.trim().is_empty() {
+                    self.notes.remove(&key);
+                } else {
+                    self.notes.insert(key, text);
+                }
+                self.disk.save("notes.json", &self.notes);
+            }
+            Command::RevealShot => {
+                if let Some(path) = &self.last_shot {
+                    system::reveal(path);
+                }
             }
             Command::ForgetBookmarks => {
                 self.library.bookmarks.clear();
@@ -1166,7 +1448,13 @@ impl App {
             "extensionNote": self.extension_note,
             "windows": cfg!(windows),
             "welcome": !settings.onboarded,
-            "welcomeNote": self.welcome_note,
+            "imports": self.imports,
+            "notice": self.notice,
+            "focus": self.focus,
+            "notes": self.notes_open,
+            "toast": self.toast,
+            "sets": self.sets.iter().map(|s| json!({ "name": s.name, "count": s.tabs.len() })).collect::<Vec<_>>(),
+            "fonts": crate::store::FONTS,
             "filters": if self.building { "building" }
                 else if self.filters_failed { "failed" }
                 else if self.shared.shield.borrow().ready() { "ready" }
@@ -1235,12 +1523,26 @@ impl App {
                 self.dirty = true;
             }
             Event::ExtensionsChanged => self.refresh_extensions(),
+            Event::Shot(Ok(path)) => {
+                self.last_shot = Some(path);
+                self.toast("Снимок сохранён в «Изображения\\Crystal»", "revealShot");
+            }
+            Event::Shot(Err(text)) => self.toast(text, ""),
             Event::Sources(list) => self.say(format!("crystal.sources({})", json!(list))),
-            Event::Imported { name, data } => {
+            Event::Imported { id, name, data } => {
+                let empty = data.bookmarks.is_empty() && data.history.is_empty();
+                let failed = data.failed;
                 let (marks, visits) = self.library.merge(data.bookmarks, data.history);
                 self.unsaved_library = true;
                 self.save();
-                self.welcome_note = format!("Из {name}: закладок {marks}, истории {visits}");
+                let status = if empty && failed {
+                    json!({ "state": "failed", "text": format!("Не получилось прочитать данные {name}. Закрой {name} и нажми «Повторить».") })
+                } else if marks + visits == 0 {
+                    json!({ "state": "done", "text": "Всё это уже есть в Crystal" })
+                } else {
+                    json!({ "state": "done", "text": format!("Перенесено: закладок {marks}, записей истории {visits}") })
+                };
+                self.imports.insert(id, status);
                 self.dirty = true;
             }
             Event::Extensions(list) => {
@@ -1351,7 +1653,16 @@ pub fn run(url: Option<String>) {
         registry,
         extensions: Vec::new(),
         extension_note: String::new(),
-        welcome_note: String::new(),
+        imports: Default::default(),
+        exposed: Default::default(),
+        notice: String::new(),
+        notes: disk.load("notes.json"),
+        sets: disk.load("sets.json"),
+        focus: false,
+        notes_open: false,
+        toast: Value::Null,
+        toast_id: 0,
+        last_shot: None,
         window,
         context: WebContext::new(Some(dir.join("profile"))),
         proxy,
@@ -1381,6 +1692,11 @@ pub fn run(url: Option<String>) {
         #[cfg(target_os = "linux")]
         fixed,
     };
+    if let Ok(mut exposed) = app.exposed.lock() {
+        let settings = app.shared.settings.borrow();
+        exposed.css = settings.css.clone();
+        exposed.wallpaper = settings.wallpaper_type.clone();
+    }
     if let Err(error) = app.create_ui() {
         fail(&format!("Не удалось запустить WebView2: {error}"));
         return;

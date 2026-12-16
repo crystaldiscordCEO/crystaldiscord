@@ -2,11 +2,34 @@
 const box = document.getElementById("box");
 const send = (cmd, rest = {}) => window.ipc.postMessage(JSON.stringify({ cmd, ...rest }));
 let kind = "";
+let current = null;
 
 function make(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children.filter(c => c != null));
   return node;
+}
+
+function glyph(path, className) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  if (className) svg.setAttribute("class", className);
+  const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  line.setAttribute("d", path);
+  svg.append(line);
+  return svg;
+}
+
+const CROSS = "m4 4 8 8M12 4l-8 8";
+const LENS = "M11.2 7a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0zM10.2 10.2l3.3 3.3";
+const PAGE = "M4 2.5h6l2.5 2.5v8.5H4z";
+const STACK = "M2.5 5.5h11v8h-11zM4.5 3h7";
+const BOLT = "M9 2 4 9h4l-1 5 5-7H8z";
+const STAR = "M4.5 3h7v10L8 10.4 4.5 13z";
+const CLOCK = "M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM8 5v3.2l2.2 1.5";
+
+function fit() {
+  send("popupSize", { h: Math.ceil(box.getBoundingClientRect().height) });
 }
 
 function item(text, run, props = {}) {
@@ -15,7 +38,152 @@ function item(text, run, props = {}) {
   return button;
 }
 
+const COMMANDS = [
+  ["newTab", "Новая вкладка", "Ctrl+T", "new tab"],
+  ["reopen", "Вернуть закрытую вкладку", "Ctrl+Shift+T", "reopen undo"],
+  ["closeTab", "Закрыть вкладку", "Ctrl+W", "close"],
+  ["pin", "Закрепить или открепить вкладку", "", "pin"],
+  ["mute", "Звук вкладки", "Ctrl+M", "mute sound audio"],
+  ["bookmark", "Добавить в закладки", "Ctrl+D", "bookmark star"],
+  ["notes", "Заметки к сайту", "Ctrl+Shift+E", "notes заметка"],
+  ["focus", "Режим фокуса", "Ctrl+Shift+F", "focus zen фокус"],
+  ["screenshot", "Снимок страницы", "Ctrl+Shift+S", "screenshot capture скриншот"],
+  ["ai", "ИИ-панель", "Ctrl+K", "ai chat gpt"],
+  ["saveSet", "Сохранить вкладки как набор", "", "save set workspace набор"],
+  ["theme", "Переключить светлую и тёмную тему", "", "theme dark light тема"],
+  ["settings", "Настройки", "Ctrl+,", "settings options"],
+  ["history", "История", "Ctrl+H", "history"],
+  ["bookmarks", "Все закладки", "Ctrl+Shift+O", "bookmarks"],
+  ["downloads", "Загрузки", "Ctrl+J", "downloads"],
+  ["fullscreen", "Во весь экран", "F11", "fullscreen"],
+  ["print", "Печать", "Ctrl+P", "print"],
+  ["hardReload", "Обновить без кэша", "Ctrl+F5", "reload cache"],
+  ["devtools", "Инструменты разработчика", "F12", "devtools console"],
+  ["allow", "Реклама на этом сайте: разрешить или блокировать", "", "ads adblock реклама"],
+  ["filters", "Обновить списки фильтров", "", "filters adblock"],
+];
+
+const palette = { text: "", found: { tabs: [], sets: [], sites: [] }, items: [], picked: 0, naming: false, input: null, list: null };
+
+function matches(text, ...hay) {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const all = hay.join(" ").toLowerCase();
+  return words.every(w => all.includes(w));
+}
+
+function run(id, arg = "") {
+  send("popupClose");
+  send("run", { id, arg: String(arg) });
+}
+
+function paletteEntries() {
+  const text = palette.text.trim();
+  const entries = [];
+  if (palette.naming) {
+    entries.push({ group: "Новый набор", label: text ? `Сохранить как «${text}»` : "Введи название набора", icon: STACK, act: () => text && run("saveSet", text) });
+    return entries;
+  }
+  for (const tab of palette.found.tabs) {
+    entries.push({ group: "Вкладки", label: tab.title || tab.url || "Новая вкладка", note: tab.active ? "открыта сейчас" : tab.url.replace(/^https?:\/\/(www\.)?/, ""), icon: PAGE, img: tab.icon, act: () => run("tab", tab.id) });
+  }
+  const commands = COMMANDS.filter(c => !text || matches(text, c[1], c[3]));
+  for (const [id, name, keys] of commands.slice(0, text ? 8 : 6)) {
+    entries.push({ group: "Команды", label: name, keys, icon: BOLT, act: () => {
+      if (id === "saveSet") { palette.naming = true; palette.input.value = ""; palette.text = ""; palette.input.placeholder = "Название набора, например «Работа»"; render(); return; }
+      run(id);
+    } });
+  }
+  for (const set of palette.found.sets) {
+    entries.push({ group: "Наборы вкладок", label: `Открыть «${set.name}»`, note: `вкладок: ${set.count}`, icon: STACK, act: () => run("openSet", set.name), remove: () => { send("run", { id: "deleteSet", arg: set.name }); send("palette", { text: palette.text }); } });
+  }
+  for (const site of palette.found.sites) {
+    entries.push({ group: "Сайты", label: site.title || site.url, note: site.url.replace(/^https?:\/\/(www\.)?/, ""), icon: site.bookmark ? STAR : CLOCK, act: () => run("go", site.url) });
+  }
+  if (text && !palette.naming) {
+    entries.push({ group: "Поиск", label: `Найти «${text}»`, icon: LENS, act: () => run("go", text) });
+  }
+  return entries;
+}
+
+function render() {
+  palette.items = paletteEntries();
+  palette.picked = Math.min(palette.picked, Math.max(0, palette.items.length - 1));
+  let group = "";
+  const nodes = [];
+  palette.items.forEach((entry, i) => {
+    if (entry.group !== group) {
+      group = entry.group;
+      nodes.push(make("div", { className: "heading", textContent: group }));
+    }
+    const row = make("div", { className: "item" + (i === palette.picked ? " picked" : "") });
+    if (entry.img) {
+      const image = make("img", { src: entry.img, alt: "" });
+      image.onerror = () => image.replaceWith(glyph(entry.icon, "glyph"));
+      row.append(image);
+    } else row.append(glyph(entry.icon, "glyph"));
+    row.append(make("span", { textContent: entry.label }));
+    if (entry.note) row.append(make("small", { textContent: entry.note }));
+    if (entry.keys) row.append(make("kbd", { textContent: entry.keys }));
+    if (entry.remove) {
+      const x = make("button", { className: "x", title: "Удалить набор" }, glyph(CROSS));
+      x.onmousedown = e => { e.preventDefault(); e.stopPropagation(); entry.remove(); };
+      row.append(x);
+    }
+    row.onmousemove = () => { if (palette.picked !== i) { palette.picked = i; mark(); } };
+    row.onmousedown = e => { e.preventDefault(); entry.act(); };
+    nodes.push(row);
+  });
+  if (!nodes.length) nodes.push(make("p", { className: "hint", textContent: "Ничего не нашлось" }));
+  palette.list.replaceChildren(...nodes);
+  fit();
+}
+
+function mark() {
+  palette.list.querySelectorAll(".item").forEach((row, i) => row.classList.toggle("picked", i === palette.picked));
+  const row = palette.list.querySelectorAll(".item")[palette.picked];
+  if (row) row.scrollIntoView({ block: "nearest" });
+}
+
 const VIEWS = {
+  palette() {
+    palette.text = "";
+    palette.naming = false;
+    palette.picked = 0;
+    palette.found = { tabs: [], sets: [], sites: [] };
+    palette.input = make("input", { type: "text", placeholder: "Вкладки, команды, наборы и сайты", autocomplete: "off", spellcheck: false });
+    palette.input.setAttribute("aria-label", "Командная палитра");
+    palette.list = make("div", { className: "list" });
+    palette.input.oninput = () => {
+      palette.text = palette.input.value;
+      palette.picked = 0;
+      if (!palette.naming) send("palette", { text: palette.text });
+      render();
+    };
+    palette.input.onkeydown = e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!palette.items.length) return;
+        palette.picked = (palette.picked + (e.key === "ArrowDown" ? 1 : -1) + palette.items.length) % palette.items.length;
+        mark();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const entry = palette.items[palette.picked];
+        if (entry) entry.act();
+      } else if (e.key === "Escape" && palette.naming) {
+        e.stopPropagation();
+        palette.naming = false;
+        palette.input.placeholder = "Вкладки, команды, наборы и сайты";
+        palette.input.value = palette.text = "";
+        send("palette", { text: "" });
+        render();
+      }
+    };
+    send("palette", { text: "" });
+    setTimeout(() => palette.input.focus(), 0);
+    const nodes = [make("div", { className: "ask" }, glyph(BOLT), palette.input), palette.list];
+    queueMicrotask(render);
+    return nodes;
+  },
   suggestions({ options, picked }) {
     return options.map((option, i) => {
       const row = make("div", { className: "item" + (i === picked ? " picked" : "") },
@@ -29,10 +197,10 @@ const VIEWS = {
       return row;
     });
   },
-  models({ services, current, open }) {
+  models({ services, current: chosen, open }) {
     const rows = services.map(([id, name]) => {
       const row = item(name, () => send("model", { id }));
-      if (id === current) {
+      if (id === chosen) {
         row.classList.add("picked");
         row.append(make("small", { textContent: "выбрана" }));
       }
@@ -44,7 +212,7 @@ const VIEWS = {
   extensions({ list, note, windows }) {
     const draft = box.querySelector("input[type=text]");
     const link = make("input", { type: "text", className: "text", placeholder: "Ссылка из магазина Chrome", value: draft ? draft.value : "" });
-    const add = make("button", { className: "plain", textContent: "Установить" });
+    const add = make("button", { className: "plain accent", textContent: "Установить" });
     const install = () => { if (link.value.trim()) { send("extensionAdd", { link: link.value }); link.value = ""; } };
     add.onclick = install;
     link.onkeydown = e => { if (e.key === "Enter") install(); };
@@ -65,7 +233,7 @@ const VIEWS = {
     return [
       make("p", { className: "title", textContent: "Расширения" }),
       ...(rows.length ? rows : [make("p", { className: "hint", textContent: windows ? "Расширений пока нет." : "Расширения работают только в Windows." })]),
-      note ? make("p", { className: "hint note", textContent: note }) : null,
+      note ? make("p", { className: "hint", textContent: note }) : null,
       make("hr"),
       make("div", { className: "filter" }, link, add),
       folder,
@@ -84,13 +252,30 @@ const VIEWS = {
   },
 };
 
+function paint(data) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", !!data.dark);
+  root.classList.toggle("light", !data.dark);
+  for (const [name, value] of Object.entries(data.vars || {})) root.style.setProperty(name, value);
+  document.body.classList.toggle("calm", !!data.calm);
+}
+
 window.popup = {
   show(next) {
     kind = next.kind;
-    document.documentElement.classList.toggle("dark", next.data.dark);
+    current = next.data;
+    paint(next.data);
     box.className = kind;
+    box.style.animation = "none";
+    void box.offsetHeight;
+    box.style.animation = "";
     box.replaceChildren(...VIEWS[kind](next.data).filter(Boolean));
-    send("popupSize", { h: Math.ceil(box.getBoundingClientRect().height) });
+    fit();
+  },
+  found(data) {
+    if (kind !== "palette" || data.text !== palette.text || palette.naming) return;
+    palette.found = data;
+    render();
   },
 };
 
@@ -98,8 +283,9 @@ addEventListener("blur", () => { if (kind !== "suggestions") send("popupClose");
 addEventListener("contextmenu", e => { if (e.target.tagName !== "INPUT") e.preventDefault(); });
 addEventListener("keydown", e => {
   if (e.key === "Escape") { send("popupClose"); send("focusPage"); }
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+  if (kind !== "palette" && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
     const all = [...box.querySelectorAll("button, input")].filter(n => !n.hidden);
+    if (!all.length) return;
     const at = all.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1);
     e.preventDefault();
     all[(at + all.length) % all.length].focus();

@@ -6,24 +6,28 @@
 <meta name="referrer" content="no-referrer">
 <title>Crystal</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/user.css" id="usercss">
 </head>
 <body class="shell">
+<div id="reveal" aria-hidden="true"></div>
 <div class="chrome" id="chrome">
 <header class="bar" id="bar">
   <button id="back" class="key" data-cmd="back" title="Назад, Alt+Влево"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button>
   <button id="forward" class="key" data-cmd="forward" title="Вперёд, Alt+Вправо"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
   <button id="reload" class="key" title="Обновить, F5"><svg viewBox="0 0 16 16"><path class="go" d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3"/><path class="halt" d="m4 4 8 8M12 4l-8 8"/></svg></button>
   <ul class="tabs" id="tabs" aria-label="Вкладки"></ul>
-  <button class="key" data-cmd="newTab" title="Новая вкладка, Ctrl+T"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+  <button class="key" id="newTab" data-cmd="newTab" title="Новая вкладка, Ctrl+T"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
   <div class="gap"></div>
   <div class="field" id="field">
     <button type="button" id="shield" class="shield"><svg viewBox="0 0 16 16"><path d="M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z"/></svg><span id="blocked"></span></button>
     <svg id="lens" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.3 3.3"/></svg>
     <input id="address" type="text" autocomplete="off" spellcheck="false" aria-label="Поиск или адрес" placeholder="Поиск или адрес">
     <button type="button" id="star" title="В закладки, Ctrl+D"><svg viewBox="0 0 16 16"><path d="M4.5 3h7v10L8 10.4 4.5 13z"/></svg></button>
-    <button type="button" id="askBar" class="gem" title="Спросить ИИ, Ctrl+Enter"><svg viewBox="0 0 16 16"><path d="M5 2.5h6L14 6.5 8 14 2 6.5zM2 6.5h12M5 2.5 8 14l3-11.5"/></svg></button>
+    <button type="button" id="askBar" class="gem" title="Спросить ИИ, Ctrl+Enter"><svg viewBox="0 0 16 16"><path d="M5 2.5h6l3 4L8 14 2 6.5zM2 6.5h12M5 2.5 8 14l3-11.5"/></svg></button>
+    <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastAction"></button></div>
   </div>
   <button id="downloads" class="key" title="Загрузки, Ctrl+J" hidden><svg viewBox="0 0 16 16"><path d="M8 2.5v7.5M5 7.2l3 3 3-3M3 13.5h10"/></svg></button>
+  <button id="notesBtn" class="key" title="Заметки к сайту, Ctrl+Shift+E"><svg viewBox="0 0 16 16"><path d="M4 2.5h6l2.5 2.5v8.5H4zM9.5 2.5V5.5h3M6 8h4.5M6 10.5h3"/></svg></button>
   <button id="extensions" class="key" title="Расширения"><svg viewBox="0 0 16 16"><path d="M3 5h3.2a1.8 1.8 0 1 1 3.6 0H12.5v3.2a1.7 1.7 0 1 1 0 3.3V13.5H3z"/></svg></button>
   <button id="models" class="key" title="ИИ-модель, Ctrl+K"><svg viewBox="0 0 16 16"><path d="M6.5 3 7.8 6.7 11.5 8 7.8 9.3 6.5 13 5.2 9.3 1.5 8l3.7-1.3zM12.5 2v3.4M10.8 3.7h3.4M12.8 11v2.8M11.4 12.4h2.8"/></svg></button>
   <button id="settings" class="key" title="Настройки, Ctrl+,"><svg viewBox="0 0 16 16"><path d="M2 5h7M12 5h2M2 11h2M7 11h7"/><circle cx="10.5" cy="5" r="1.5"/><circle cx="5.5" cy="11" r="1.5"/></svg></button>

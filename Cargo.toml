@@ -1,10 +1,11 @@
 [package]
 name = "crystal"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 
 [dependencies]
 adblock = "0.13.7"
+base64 = "0.23.1"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

@@ -5,7 +5,12 @@ const address = $("address"), inner = $("inner");
 
 let state = null, boot = { combos: [], engines: [], services: [], version: "" };
 let editing = null, picked = -1, options = [], shownPage = null, dragged = 0, lastLayout = "";
-let sources = null, settingsTab = "look", marksKey = "", popup = null, closed = { kind: "", at: 0 }, wantFocus = false, clock = 0;
+let sources = null, settingsTab = "look", popup = null, closed = { kind: "", at: 0 }, wantFocus = false, clock = 0;
+let tabsKey = "", marksKey = "", extensionsKey = "", seenTabs = new Set();
+let preview = {}, currentVars = {}, lastCss = null, cssRev = 0;
+let toastId = 0, toastTimer = 0, peekTimer = 0;
+let notesData = null, notesTab = "site", notesHost = null, notesTimer = 0;
+const importChoices = {};
 
 function make(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -23,25 +28,133 @@ function glyph(path) {
 }
 
 const CROSS = "m4 4 8 8M12 4l-8 8";
+const CHECK = "M3.5 8.5 6.5 11.5 12.5 4.5";
 const SOUND = "M3 6v4h2.5L9 13V3L5.5 6zM11.5 5.5a4 4 0 0 1 0 5";
 const SILENT = "M3 6v4h2.5L9 13V3L5.5 6zM11 6l4 4M15 6l-4 4";
+const LENS = "M11.2 7a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0zM10.2 10.2l3.3 3.3";
+const GEM = "M5 2.5h6l3 4L8 14 2 6.5zM2 6.5h12M5 2.5 8 14l3-11.5";
+const CLOCK = "M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM8 5v3.2l2.2 1.5";
+const PLUS = "M8 3v10M3 8h10";
 const NAMES = { "": "Новая вкладка", "crystal:welcome": "Добро пожаловать", "crystal:history": "История", "crystal:bookmarks": "Закладки", "crystal:downloads": "Загрузки", "crystal:settings": "Настройки" };
 
-const current = () => state.tabs.find(t => t.id === state.active);
+const current = () => state.tabs.find(t => t.id === state.active) || state.tabs[0];
 const internal = url => url === "" || url.startsWith("crystal:");
 const nameOf = tab => tab.title || NAMES[tab.url] || tab.url;
+const motion = () => state ? look().motion : true;
+const zen = () => document.body.classList.contains("zen");
+
+const FONT_STACKS = {
+  system: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
+  segoe: '"Segoe UI", system-ui, sans-serif',
+  bahnschrift: 'Bahnschrift, "Segoe UI", system-ui, sans-serif',
+  georgia: 'Georgia, "Times New Roman", serif',
+  trebuchet: '"Trebuchet MS", "Segoe UI", sans-serif',
+  consolas: 'Consolas, "Cascadia Mono", monospace',
+};
+
+function look() {
+  return { ...state.settings, ...preview };
+}
+
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+function isDark() {
+  const theme = state ? look().theme : "dark";
+  return theme === "dark" || (theme === "system" && systemDark.matches);
+}
+
+function hexRgb(hex) {
+  let digits = String(hex || "#000").slice(1);
+  if (digits.length === 3) digits = [...digits].map(c => c + c).join("");
+  const n = parseInt(digits, 16) || 0;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function onColor(hex) {
+  const lin = c => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  const [r, g, b] = hexRgb(hex);
+  return .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b) > .42 ? "#0b0d10" : "#ffffff";
+}
+
+function rgba(hex, alpha) {
+  const [r, g, b] = hexRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+const hsl = (h, s, l) => `hsl(${h} ${Math.max(0, Math.min(100, s)).toFixed(1)}% ${l}%)`;
+
+function backdrop(s, shell) {
+  if (s.backdrop === "color") return s.backdropColor;
+  if (s.backdrop === "gradient") return `linear-gradient(135deg, ${s.backdropColor}, ${s.backdropColor2})`;
+  if (s.backdrop === "image" && s.wallpaperType) return `url("/wallpaper?v=${s.wallpaperRev}") center / cover no-repeat fixed, ${shell}`;
+  return shell;
+}
+
+function computeVars(s, dark) {
+  const h = s.hue, k = s.sat;
+  const v = dark ? {
+    "--shell": hsl(h, k * .8, 3.5), "--page": hsl(h, k, 6), "--lift": hsl(h, k, 10), "--hover": hsl(h, k, 15),
+    "--edge": hsl(h, k * .9, 21), "--ink": hsl(h, Math.min(k, 12), 94), "--mute": hsl(h, k * .5 + 6, 62),
+    "--shadow": "0, 0, 0", "--shine": "255, 255, 255",
+  } : {
+    "--shell": hsl(h, k, 88), "--page": hsl(h, k * .6, 97.5), "--lift": hsl(h, k * .4, 100), "--hover": hsl(h, k, 83),
+    "--edge": hsl(h, k, 76), "--ink": hsl(h, 25, 11), "--mute": hsl(h, 10, 38),
+    "--shadow": "30, 40, 55", "--shine": "255, 255, 255",
+  };
+  if (dark && s.oled) Object.assign(v, { "--shell": "#000", "--page": "#000", "--lift": hsl(h, k, 6), "--hover": hsl(h, k, 11), "--edge": hsl(h, k * .9, 17) });
+  const accent = s.accent || (dark ? "#6ea8ff" : "#1f62c9");
+  v["--flash"] = accent;
+  v["--on-flash"] = onColor(accent);
+  v["--glow"] = rgba(accent, dark ? .18 : .14);
+  if (s.textColor) v["--ink"] = s.textColor;
+  v["--tab"] = s.tabColor || v["--hover"];
+  v["--tab-ink"] = s.tabColor ? onColor(s.tabColor) : v["--ink"];
+  v["--field"] = s.fieldColor || v["--lift"];
+  v["--field-ink"] = s.fieldColor ? onColor(s.fieldColor) : v["--ink"];
+  v["--radius"] = s.radius + "px";
+  v["--pad"] = s.spacing + "px";
+  v["--depth"] = String(s.depth / 10);
+  v["--font"] = FONT_STACKS[s.font] || FONT_STACKS.system;
+  v["--size"] = s.fontSize + "px";
+  v["--backdrop"] = backdrop(s, v["--shell"]);
+  return v;
+}
+
+function applyLook() {
+  if (!state) return;
+  const s = look();
+  const dark = isDark();
+  const root = document.documentElement;
+  root.classList.toggle("dark", dark);
+  root.classList.toggle("light", !dark);
+  currentVars = computeVars(s, dark);
+  for (const [name, value] of Object.entries(currentVars)) root.style.setProperty(name, value);
+  document.body.classList.toggle("art", s.backdrop === "gradient" || (s.backdrop === "image" && !!s.wallpaperType));
+  document.body.classList.toggle("bottom", s.panel === "bottom");
+  document.body.classList.toggle("calm", !s.motion);
+  $("side").style.setProperty("--side", s.aiWidth + "px");
+  if (state.settings.css !== lastCss) {
+    lastCss = state.settings.css;
+    $("usercss").href = "/user.css?v=" + (++cssRev);
+  }
+}
+systemDark.onchange = applyLook;
 
 function layout() {
   const box = node => {
     const r = node.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   };
-  const message = { page: box($("slot")), ai: $("side").hidden ? null : box($("side")) };
+  const message = { page: box($("slot")), ai: state && state.ai && !$("side").hidden ? box($("side")) : null };
   const key = JSON.stringify(message);
   if (key !== lastLayout) {
     lastLayout = key;
     send("layout", message);
   }
+}
+
+function letter(tab) {
+  if (internal(tab.url)) return make("img", { className: "icon", src: "/icon.svg", alt: "", draggable: false });
+  return make("b", { className: "icon", textContent: nameOf(tab).slice(0, 1).toUpperCase() });
 }
 
 function tabIcon(tab) {
@@ -53,18 +166,21 @@ function tabIcon(tab) {
   return letter(tab);
 }
 
-function letter(tab) {
-  if (internal(tab.url)) return make("img", { className: "icon", src: "/icon.svg", alt: "", draggable: false });
-  return make("b", { className: "icon", textContent: nameOf(tab).slice(0, 1).toUpperCase() });
+function closeTab(id, row) {
+  if (row && motion()) {
+    row.classList.add("out");
+    setTimeout(() => send("close", { id }), 130);
+  } else send("close", { id });
 }
 
-function tabRow(tab) {
+function tabRow(tab, fresh) {
   const asleep = !tab.live && !internal(tab.url);
   const row = make("li", { className: "tab", draggable: true, title: nameOf(tab) + (asleep ? "\nСпит, проснётся по клику" : "") });
   row.classList.toggle("pinned", tab.pinned);
   row.classList.toggle("active", tab.id === state.active);
   row.classList.toggle("asleep", asleep);
   row.classList.toggle("loading", tab.loading);
+  row.classList.toggle("fresh", fresh);
   row.append(tabIcon(tab));
   if (!tab.pinned) row.append(make("span", { className: "name", textContent: nameOf(tab) }));
   if (!tab.pinned && (tab.playing || tab.muted)) {
@@ -72,17 +188,19 @@ function tabRow(tab) {
     sound.onmousedown = e => { e.stopPropagation(); send("mute", { id: tab.id }); };
     row.append(sound);
   }
-  const shut = make("button", { className: "shut", title: "Закрыть, Ctrl+W" }, glyph(CROSS));
-  shut.onmousedown = e => e.stopPropagation();
-  shut.onclick = e => { e.stopPropagation(); send("close", { id: tab.id }); };
-  if (!tab.pinned) row.append(shut);
+  if (!tab.pinned) {
+    const shut = make("button", { className: "shut", title: "Закрыть, Ctrl+W" }, glyph(CROSS));
+    shut.onmousedown = e => e.stopPropagation();
+    shut.onclick = e => { e.stopPropagation(); closeTab(tab.id, row); };
+    row.append(shut);
+  }
   row.onmousedown = e => {
     if (e.button === 0) send("activate", { id: tab.id });
-    if (e.button === 1) { e.preventDefault(); send("close", { id: tab.id }); }
+    if (e.button === 1) { e.preventDefault(); closeTab(tab.id, row); }
   };
   row.oncontextmenu = e => {
     e.preventDefault();
-    openPopup("tab", row, 200, () => ({ id: tab.id, pinned: tab.pinned, muted: tab.muted, awake: tab.awake, internal: internal(tab.url) }), true);
+    openPopup("tab", row, 210, () => ({ id: tab.id, pinned: tab.pinned, muted: tab.muted, awake: tab.awake, internal: internal(tab.url) }), true);
   };
   row.ondragstart = e => { dragged = tab.id; e.dataTransfer.effectAllowed = "move"; };
   row.ondragover = e => { if (dragged) { e.preventDefault(); row.classList.add("over"); } };
@@ -94,14 +212,18 @@ function tabRow(tab) {
     if (from >= 0 && from !== to) send("move", { id: dragged, to: from < to ? to - 1 : to });
     dragged = 0;
   };
-  row.ondragend = () => { dragged = 0; renderTabs(); };
+  row.ondragend = () => { dragged = 0; tabsKey = ""; renderTabs(); };
   return row;
 }
 
-let tabsKey = "", extensionsKey = "";
+function renderTabs() {
+  const first = seenTabs.size === 0;
+  $("tabs").replaceChildren(...state.tabs.map(tab => tabRow(tab, !first && !seenTabs.has(tab.id))));
+  seenTabs = new Set(state.tabs.map(t => t.id));
+}
+
 function renderMarks() {
   const bar = $("marks");
-  if (!bar) return;
   const show = state.settings.marksBar && state.bar.length > 0;
   bar.hidden = !show;
   const key = JSON.stringify([show, state.bar]);
@@ -109,25 +231,30 @@ function renderMarks() {
   marksKey = key;
   if (!show) return bar.replaceChildren();
   bar.replaceChildren(...state.bar.slice(0, 40).map(b => {
-    const letter = make("b", { textContent: (b.title || b.url).slice(0, 1).toUpperCase() });
-    const link = make("a", { href: b.url, title: b.title || b.url }, letter, make("span", { textContent: b.title || b.url }));
+    const link = make("a", { href: b.url, title: b.title || b.url },
+      make("b", { textContent: (b.title || b.url).replace(/^https?:\/\/(www\.)?/, "").slice(0, 1).toUpperCase() }),
+      make("span", { textContent: b.title || b.url }));
     link.onclick = e => { e.preventDefault(); e.ctrlKey ? send("open", { url: b.url, background: true }) : send("go", { text: b.url }); };
     link.onauxclick = e => { if (e.button === 1) { e.preventDefault(); send("open", { url: b.url, background: true }); } };
     return link;
   }));
 }
-function renderTabs() {
-  $("tabs").replaceChildren(...state.tabs.map(tabRow));
-}
 
 function openPopup(kind, anchor, width, data, focus) {
   const r = anchor.getBoundingClientRect();
-  const x = Math.max(5, Math.min(kind === "tab" || kind === "suggestions" ? r.left : r.right - width, innerWidth - width - 6));
+  let x, y = r.bottom + 6;
+  if (kind === "palette") {
+    x = r.left + (r.width - width) / 2;
+    y = r.top + 56;
+  } else if (kind === "tab" || kind === "suggestions") x = r.left;
+  else x = r.right - width;
+  x = Math.max(6, Math.min(x, innerWidth - width - 6));
   popup = { kind, anchor, width, data };
-  send("popup", { kind, focus, rect: { x, y: r.bottom + 5, w: width, h: 10 }, data: { ...data(), dark: isDark() } });
+  send("popup", { kind, focus, rect: { x, y, w: width, h: 10 }, data: { ...data(), dark: isDark(), vars: currentVars, calm: !motion() } });
 }
 
 function togglePopup(kind, anchor, width, data) {
+  if (popup && popup.kind === kind) return closePopup();
   if (closed.kind === kind && performance.now() - closed.at < 250) return;
   openPopup(kind, anchor, width, data, true);
 }
@@ -136,11 +263,16 @@ function closePopup() {
   if (popup) send("popupClose");
 }
 
+function openPalette() {
+  if (popup && popup.kind === "palette") return closePopup();
+  openPopup("palette", $("slot"), Math.min(620, innerWidth - 40), () => ({}), true);
+}
+
 function stopEditing() {
   editing = null;
   options = [];
   picked = -1;
-  closePopup();
+  if (popup && popup.kind === "suggestions") closePopup();
   address.value = shownAddress();
 }
 
@@ -169,6 +301,7 @@ function go(text, ai) {
 function bindField(input, gem) {
   input.onfocus = () => {
     editing = input;
+    hideToast(true);
     if (input === address && !internal(current().url)) input.value = readable(current().url);
     input.select();
   };
@@ -176,7 +309,7 @@ function bindField(input, gem) {
   input.oninput = () => {
     if (input.value.trim()) return send("suggest", { text: input.value });
     options = [];
-    closePopup();
+    if (popup && popup.kind === "suggestions") closePopup();
   };
   input.onkeydown = e => {
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && options.length) {
@@ -206,22 +339,25 @@ $("star").onclick = () => {
 $("reload").onclick = () => send(current().loading ? "stop" : "reload");
 $("shield").onclick = () => send("shield");
 for (const node of document.querySelectorAll("[data-cmd]")) node.onclick = () => send(node.dataset.cmd);
-const CODES = { bookmarks: 0x4F * 8 + 3, history: 0x48 * 8 + 1, downloads: 0x4A * 8 + 1, settings: 0xBC * 8 + 1 };
+const CODES = { bookmarks: 0x4F * 8 + 3, history: 0x48 * 8 + 1, downloads: 0x4A * 8 + 1, settings: 0xBC * 8 + 1, notes: 0x45 * 8 + 3 };
 const openPage = name => send("key", { code: CODES[name] });
 $("settings").onclick = () => openPage("settings");
 $("downloads").onclick = () => openPage("downloads");
-$("models").onclick = () => togglePopup("models", $("models"), 230, () => ({ services: boot.services, current: state.settings.ai, open: state.ai }));
-$("extensions").onclick = () => togglePopup("extensions", $("extensions"), 360, () => ({ list: state.extensions, note: state.extensionNote, windows: state.windows }));
+$("notesBtn").onclick = () => openPage("notes");
+$("models").onclick = () => togglePopup("models", $("models"), 240, () => ({ services: boot.services, current: state.settings.ai, open: state.ai }));
+$("extensions").onclick = () => togglePopup("extensions", $("extensions"), 370, () => ({ list: state.extensions, note: state.extensionNote, windows: state.windows }));
 $("bar").onmousedown = e => {
   if (e.button !== 0 || e.target.closest("button, .tab, .field")) return;
   send(e.detail === 2 ? "maximize" : "drag");
 };
 for (const edge of document.querySelectorAll("[data-edge]")) {
   edge.onmousedown = e => { if (e.button === 0) send("resize", { edge: edge.dataset.edge }); };
+  if (edge.dataset.edge.includes("n")) edge.onmouseenter = () => { if (zen() && !document.body.classList.contains("peek")) { peek(true); endPeek(2500); } };
 }
-addEventListener("contextmenu", e => { if (e.target.tagName !== "INPUT") e.preventDefault(); });
+
+addEventListener("contextmenu", e => { if (!e.target.matches("input, textarea")) e.preventDefault(); });
 addEventListener("keydown", e => {
-  if (e.key === "Escape" && state && document.body.classList.contains("settings")) {
+  if (e.key === "Escape" && state && document.body.classList.contains("settings") && !e.target.matches("input, textarea, select")) {
     send("close", { id: state.active });
     return;
   }
@@ -234,17 +370,129 @@ addEventListener("keydown", e => {
 
 $("grip").onpointerdown = e => {
   e.target.setPointerCapture(e.pointerId);
-  const right = document.querySelector(".stage").getBoundingClientRect().right;
+  const right = $("stage").getBoundingClientRect().right;
+  let width = state.settings.aiWidth;
   e.target.onpointermove = move => {
-    const width = Math.max(280, Math.min(right - move.clientX, innerWidth * 0.6));
+    width = Math.round(Math.max(280, Math.min(right - move.clientX, innerWidth * .6, 900)));
     $("side").style.setProperty("--side", width + "px");
     layout();
   };
   e.target.onpointerup = () => {
     e.target.onpointermove = null;
-    try { localStorage.side = $("side").style.getPropertyValue("--side"); } catch {}
+    change("aiWidth", width);
   };
 };
+
+function peek(on) {
+  document.body.classList.toggle("peek", on);
+  layout();
+}
+
+function endPeek(delay) {
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => {
+    if (!editing && !popup && zen()) peek(false);
+    else if (zen()) endPeek(900);
+  }, delay);
+}
+$("reveal").onmouseenter = () => { peek(true); endPeek(2500); };
+$("chrome").onmouseenter = () => clearTimeout(peekTimer);
+$("chrome").onmouseleave = () => { if (zen()) endPeek(650); };
+
+function hideToast(now) {
+  const el = $("toast");
+  clearTimeout(toastTimer);
+  if (el.hidden) return;
+  if (now || !motion()) { el.hidden = true; return; }
+  el.classList.add("leaving");
+  setTimeout(() => { el.hidden = true; el.classList.remove("leaving"); }, 200);
+}
+
+function showToast(toast) {
+  if (!toast || toast.id === toastId) return;
+  toastId = toast.id;
+  const el = $("toast");
+  $("toastText").textContent = toast.text;
+  const action = $("toastAction");
+  action.hidden = !toast.action;
+  action.textContent = toast.action === "revealShot" ? "Показать" : "";
+  action.onclick = e => { e.stopPropagation(); send(toast.action); hideToast(); };
+  el.onmousedown = e => { if (e.target !== action) { e.preventDefault(); hideToast(true); address.focus(); } };
+  el.classList.remove("leaving");
+  el.hidden = false;
+  if (zen()) { peek(true); endPeek(4300); }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => hideToast(), 4000);
+}
+
+function saveNotes() {
+  clearTimeout(notesTimer);
+  notesTimer = 0;
+  const area = $("noteText");
+  if (!area || !notesData) return;
+  const key = notesTab === "site" ? notesData.host : "";
+  if (notesTab === "site" && !key) return;
+  if (notesTab === "site") notesData.site = area.value; else notesData.general = area.value;
+  send("notesSet", { key, text: area.value });
+  const foot = $("noteState");
+  if (foot) foot.textContent = "Сохранено";
+}
+
+function fillNotes() {
+  const area = $("noteText");
+  if (!area) return;
+  const host = notesData ? notesData.host : "";
+  if (!host && notesTab === "site") notesTab = "general";
+  const seg = $("noteSeg");
+  seg.replaceChildren(...[["site", host || "Этот сайт"], ["general", "Общие"]].map(([id, text]) => {
+    const button = make("button", { className: id === notesTab ? "picked" : "", textContent: text, disabled: id === "site" && !host, title: id === "site" ? "Заметки видны только на этом сайте" : "Заметки видны на любом сайте" });
+    button.onclick = () => { if (notesTimer) saveNotes(); notesTab = id; fillNotes(); $("noteText").focus(); };
+    return button;
+  }));
+  area.value = notesData ? (notesTab === "site" ? notesData.site : notesData.general) : "";
+  area.placeholder = notesTab === "site" ? `Заметки про ${host}. Они откроются снова, когда ты вернёшься на этот сайт.` : "Общие заметки: списки, мысли, ссылки.";
+  $("noteState").textContent = notesData ? "Сохраняется само" : "Загружаю";
+}
+
+function renderSide() {
+  const side = $("side");
+  const show = state.ai || state.notes;
+  side.hidden = $("grip").hidden = !show;
+  if (!state.notes) {
+    if (side.dataset.mode === "notes") {
+      if (notesTimer) saveNotes();
+      side.replaceChildren();
+    }
+    side.dataset.mode = state.ai ? "ai" : "";
+    notesHost = null;
+    return;
+  }
+  if (side.dataset.mode !== "notes") {
+    side.dataset.mode = "notes";
+    const area = make("textarea", { id: "noteText", spellcheck: true });
+    area.oninput = () => {
+      $("noteState").textContent = "Сохраняю";
+      clearTimeout(notesTimer);
+      notesTimer = setTimeout(saveNotes, 450);
+    };
+    area.onblur = () => { if (notesTimer) saveNotes(); };
+    const shut = make("button", { className: "key", title: "Закрыть заметки" }, glyph(CROSS));
+    shut.onclick = () => openPage("notes");
+    side.replaceChildren(make("div", { className: "notes" },
+      make("header", {}, make("div", { className: "seg", id: "noteSeg" }), shut),
+      area,
+      make("footer", {}, make("span", { id: "noteState" }), make("span", { textContent: "Ctrl+Shift+E" }))));
+    notesData = null;
+    notesTab = "site";
+    fillNotes();
+  }
+  if (state.host !== notesHost) {
+    if (notesTimer) saveNotes();
+    notesHost = state.host;
+    notesTab = state.host ? "site" : "general";
+    send("notesGet");
+  }
+}
 
 function link(entry, remove, time) {
   const open = make("button", { className: "link" },
@@ -284,65 +532,6 @@ function tick() {
   clock = setTimeout(tick, 60000 - now % 60000 + 50);
 }
 
-const LENS = "M11.2 7a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0zM10.2 10.2l3.3 3.3";
-const GEM = "M5 2.5h6l3 4L8 14 2 6.5zM2 6.5h12M5 2.5 8 14l3-11.5";
-const CLOCK = "M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM8 5v3.2l2.2 1.5";
-const PLUS = "M8 3v10M3 8h10";
-
-function engineButtons(group, options, key) {
-  return make("div", { className: "pills" }, ...options.map(([value, text]) => {
-    const button = make("button", { className: "pill" + (state.settings[key] === value ? " picked" : ""), textContent: text });
-    button.onclick = () => change(key, value);
-    return button;
-  }));
-}
-
-function importRow(src) {
-  const marks = make("label", { className: "pick" }, make("input", { type: "checkbox", checked: src.bookmarks > 0, disabled: !src.bookmarks }), `Закладки (${src.bookmarks})`);
-  const hist = make("label", { className: "pick" }, make("input", { type: "checkbox", checked: src.history > 0, disabled: !src.history }), `История (${src.history})`);
-  const run = make("button", { className: "plain", textContent: "Перенести" });
-  run.onclick = () => {
-    const bookmarks = marks.querySelector("input").checked;
-    const history = hist.querySelector("input").checked;
-    if (bookmarks || history) {
-      run.textContent = "Переношу...";
-      send("import", { id: src.id, name: src.name, bookmarks, history });
-    }
-  };
-  return make("div", { className: "source" }, make("b", { textContent: src.name }), marks, hist, run);
-}
-
-function renderSources() {
-  const box = $("sources");
-  if (!box) return;
-  if (sources === null) return box.replaceChildren(make("p", { className: "hint", textContent: "Ищу установленные браузеры..." }));
-  if (!sources.length) return box.replaceChildren(make("p", { className: "hint", textContent: "Другие браузеры не найдены. Можно пропустить этот шаг." }));
-  box.replaceChildren(...sources.map(importRow));
-}
-
-function welcomePage() {
-  sources = null;
-  const theme = make("div", { className: "block" }, make("h2", { textContent: "Тема" }),
-    engineButtons("theme", [["dark", "Тёмная"], ["light", "Светлая"], ["system", "Как в Windows"]], "theme"));
-  const engineSel = make("select", {}, ...[...boot.engines].map(([v, t]) => make("option", { value: v, textContent: t })));
-  engineSel.value = state.settings.engine;
-  engineSel.onchange = () => change("engine", engineSel.value);
-  const search = make("div", { className: "block" }, make("h2", { textContent: "Поиск" }), make("div", { className: "setting" }, make("span", { textContent: "Поисковик по умолчанию" }), engineSel));
-  const note = make("p", { className: "hint note", id: "welcomeNote" });
-  const pass = make("p", { className: "hint", textContent: "Пароли Crystal не переносит: это небезопасно. Храни их в менеджере (Bitwarden, KeePassXC) и поставь его расширением через кнопку расширений." });
-  const done = make("button", { className: "big", textContent: "Готово" });
-  done.onclick = () => send("finishWelcome");
-  inner.replaceChildren(
-    make("h1", { textContent: "Добро пожаловать в Crystal" }),
-    make("p", { className: "hint", textContent: "Настрой вид и перенеси закладки с историей из браузера, которым пользуешься." }),
-    theme, search,
-    make("div", { className: "block" }, make("h2", { textContent: "Перенос из другого браузера" }), make("div", { id: "sources" }), pass, note),
-    done,
-  );
-  renderSources();
-  send("sources");
-}
-
 function homePage() {
   const past = make("button", { className: "past" }, glyph(CLOCK), "История");
   past.onclick = () => openPage("history");
@@ -350,13 +539,18 @@ function homePage() {
   input.setAttribute("aria-label", "Поиск или адрес");
   const gem = make("button", { className: "gem", title: "Спросить ИИ, Ctrl+Enter" }, glyph(GEM));
   bindField(input, gem);
-  inner.replaceChildren(past, make("div", { className: "clock", id: "clock" }), make("div", { className: "date", id: "date" }),
-    make("div", { className: "field" }, glyph(LENS), input, gem), make("div", { className: "tiles", id: "tiles" }));
+  const field = make("div", { className: "field rise", style: "animation-delay:.06s" }, glyph(LENS), input, gem);
+  const tip = make("p", { className: "hint tip rise", style: "animation-delay:.1s" }, make("kbd", { textContent: "Ctrl+Shift+A" }), " вкладки, команды и наборы вкладок");
+  inner.replaceChildren(past,
+    make("img", { className: "mark rise", src: "/icon.svg", alt: "" }),
+    make("div", { className: "clock rise", id: "clock" }),
+    make("div", { className: "date rise", id: "date", style: "animation-delay:.03s" }),
+    field, tip, make("div", { className: "tiles", id: "tiles" }));
   tick();
   send("data", { kind: "home", text: "" });
 }
 
-function tileNode(tile) {
+function tileNode(tile, i) {
   const letterOf = () => tile.title.slice(0, 1).toUpperCase();
   const face = make("button", { className: "face", title: tile.url });
   if (tile.icon) {
@@ -368,18 +562,20 @@ function tileNode(tile) {
   face.onauxclick = e => { if (e.button === 1) send("open", { url: tile.url, background: true }); };
   const drop = make("button", { className: "drop", title: "Убрать" }, glyph(CROSS));
   drop.onclick = () => send("untile", { url: tile.url });
-  return make("div", { className: "tile" }, face, make("span", { textContent: tile.title }), drop);
+  const node = make("div", { className: "tile" }, face, make("span", { textContent: tile.title }), drop);
+  node.style.setProperty("--i", i);
+  return node;
 }
 
 function addTile() {
   const old = document.querySelector(".adder");
   if (old) return old.remove();
   const input = make("input", { className: "text", type: "text", placeholder: "Адрес сайта" });
-  const save = make("button", { className: "plain", textContent: "Добавить" });
+  const save = make("button", { className: "plain accent", textContent: "Добавить" });
+  const form = make("div", { className: "filter adder" }, input, save);
   const done = () => { if (input.value.trim()) send("tile", { text: input.value }); };
   save.onclick = done;
   input.onkeydown = e => { if (e.key === "Enter") done(); if (e.key === "Escape") form.remove(); };
-  const form = make("div", { className: "filter adder" }, input, save);
   inner.append(form);
   input.focus();
 }
@@ -390,7 +586,7 @@ function listPage(kind, title, empty, extra) {
   search.oninput = () => send("data", { kind, text: search.value });
   const rows = make("ul", { className: "rows", id: "rows" });
   rows.dataset.empty = empty;
-  inner.replaceChildren(sections(kind), make("h1", { textContent: title }), make("div", { className: "filter" }, search, extra), rows);
+  inner.replaceChildren(sections(kind), make("h1", { className: "rise", textContent: title }), make("div", { className: "filter" }, search, extra), rows);
   send("data", { kind, text: "" });
 }
 
@@ -414,27 +610,12 @@ function downloadRow(item) {
     item.state === "failed" ? null : button);
 }
 
-function setting(label, control, hint) {
-  const row = make("label", { className: "setting" }, make("span", { textContent: label }), control);
-  if (hint) row.append(make("small", { textContent: hint }));
-  return row;
-}
-
 function change(key, value) {
   send("settings", { value: { ...state.settings, [key]: value } });
 }
 
-function choice(key, pairs, cast = String) {
-  const select = make("select", {}, ...pairs.map(([value, text]) => make("option", { value, textContent: text })));
-  select.value = state.settings[key];
-  select.onchange = () => change(key, cast(select.value));
-  return select;
-}
-
-function toggle(key) {
-  const box = make("input", { type: "checkbox", checked: state.settings[key] });
-  box.onchange = () => change(key, box.checked);
-  return box;
+function set(patch) {
+  send("settings", { value: { ...state.settings, ...patch } });
 }
 
 const FILTERS = {
@@ -444,18 +625,18 @@ const FILTERS = {
   none: "Списков пока нет.",
 };
 
-const ACCENTS = ["#7c7cf0", "#2f74d0", "#30b06a", "#c56a3a", "#e0ad2e", "#e06aa0", "#e9edf1"];
+const ACCENTS = ["#8b8cf5", "#2f74d0", "#4cc38a", "#c5683a", "#e0ad2e", "#ec6fa5", "#eef2f5"];
 const PRESETS = [
-  { id: "grafit", name: "Графит", mode: "dark", accent: "#2f74d0", oled: false, bg: "#191c21", fg: "#3b424b" },
-  { id: "bumaga", name: "Бумага", mode: "light", accent: "#2f74d0", oled: false, bg: "#f4f6f8", fg: "#c8ced4" },
-  { id: "moh", name: "Мох", mode: "dark", accent: "#30b06a", oled: false, bg: "#111f19", fg: "#2b3c33" },
-  { id: "pesok", name: "Песок", mode: "light", accent: "#c56a3a", oled: false, bg: "#f3ece1", fg: "#d9cab4" },
-  { id: "pustota", name: "Пустота", mode: "dark", accent: "#e9edf1", oled: true, bg: "#000000", fg: "#232830" },
-  { id: "sumerki", name: "Сумерки", mode: "dark", accent: "#9a7cf0", oled: false, bg: "#16131f", fg: "#2e2740" },
+  { name: "Графит", theme: "dark", accent: "", oled: false, hue: 215, sat: 10, bg: "#15181d", fg: "#30363f", dot: "#6ea8ff" },
+  { name: "Бумага", theme: "light", accent: "#1f62c9", oled: false, hue: 210, sat: 12, bg: "#f3f5f8", fg: "#c9d0d8", dot: "#1f62c9" },
+  { name: "Мох", theme: "dark", accent: "#4cc38a", oled: false, hue: 150, sat: 22, bg: "#0f1d17", fg: "#25382e", dot: "#4cc38a" },
+  { name: "Песок", theme: "light", accent: "#c5683a", oled: false, hue: 34, sat: 34, bg: "#f2ebdf", fg: "#dbcab1", dot: "#c5683a" },
+  { name: "Пустота", theme: "dark", accent: "#eef2f5", oled: true, hue: 215, sat: 0, bg: "#000000", fg: "#22262c", dot: "#eef2f5" },
+  { name: "Сумерки", theme: "dark", accent: "#a78bfa", oled: false, hue: 262, sat: 24, bg: "#15111f", fg: "#2d2540", dot: "#a78bfa" },
 ];
-const ENGINE_NOTE = "Без слежки и персональной выдачи";
+const THEME_KEYS = ["theme", "accent", "oled", "radius", "spacing", "hue", "sat", "backdrop", "backdropColor", "backdropColor2", "depth", "tabColor", "fieldColor", "textColor", "font", "fontSize", "css", "motion", "panel"];
 const ICONS = {
-  look: "M5 2.5h3.2a1.8 1.8 0 1 1 3.6 0H13.5v3.2a1.7 1.7 0 1 0 0 3.3V13.5H3z",
+  look: "M8 2.5a5.5 5.5 0 1 0 0 11c.9 0 1.3-.6 1.3-1.2 0-.8-.6-1-.6-1.7 0-.6.5-1 1.1-1h1.3a2.4 2.4 0 0 0 2.4-2.4C13.5 4.5 11.1 2.5 8 2.5zM5 8h.01M6.5 5.5h.01M9.5 5.5h.01",
   layout: "M2.5 3.5h11v9h-11zM2.5 7h11M6 7v5.5",
   search: "M6.5 3 7.8 6.7 11.5 8 7.8 9.3 6.5 13 5.2 9.3 1.5 8l3.7-1.3zM12.5 2v3.4M10.8 3.7h3.4",
   memory: "M4 5.5h8v5H4zM6 3.5v2M10 3.5v2M6 10.5v2M10 10.5v2M2 7h2M2 9h2M12 7h2M12 9h2",
@@ -479,56 +660,198 @@ function swt(on, run) {
   sw.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); act(); } };
   return sw;
 }
+
 function seg(options, value, run) {
   return make("div", { className: "seg" }, ...options.map(([v, t]) =>
     Object.assign(make("button", { className: v === value ? "picked" : "", textContent: t }), { onclick: () => run(v) })));
 }
-function slider(key, min, max, step, unit) {
-  const input = make("input", { className: "slider", type: "range", min, max, step, value: state.settings[key] });
-  const val = make("span", { className: "val", textContent: state.settings[key] + (unit || "") });
-  input.oninput = () => (val.textContent = input.value + (unit || ""));
+
+function slider(key, min, max, step, unit, extra = "") {
+  const value = look()[key];
+  const input = make("input", { className: "slider " + extra, type: "range", min, max, step, value });
+  const val = make("span", { className: "val", textContent: value + unit });
+  input.oninput = () => {
+    val.textContent = input.value + unit;
+    preview[key] = Number(input.value);
+    applyLook();
+    layout();
+  };
   input.onchange = () => change(key, Number(input.value));
   return make("div", { className: "control" }, input, val);
 }
-function srow(label, hint, control) {
-  return make("div", { className: "row" },
+
+function colorControl(key, fallback) {
+  const value = state.settings[key];
+  const chip = make("span", { className: "chip" });
+  if (value) chip.style.background = value;
+  const input = make("input", { type: "color", value: value || fallback });
+  input.oninput = () => { chip.style.background = input.value; preview[key] = input.value; applyLook(); };
+  input.onchange = () => change(key, input.value);
+  const parts = [make("span", { textContent: value ? value.toUpperCase() : "Как в теме" }), make("label", { className: "color" }, chip, input)];
+  if (value) {
+    const reset = make("button", { className: "plain", textContent: "Сбросить" });
+    reset.onclick = () => change(key, "");
+    parts.push(reset);
+  }
+  return make("div", { className: "control" }, ...parts);
+}
+
+function srow(label, hint, control, stack) {
+  return make("div", { className: "row" + (stack ? " stack" : "") },
     make("div", { className: "label" }, make("b", { textContent: label }), hint ? make("small", { textContent: hint }) : null),
     make("div", { className: "control" }, control));
 }
+
 function toggleRow(label, hint, key) {
   return srow(label, hint, swt(state.settings[key], v => change(key, v)));
 }
-function set(patch) {
-  send("settings", { value: { ...state.settings, ...patch } });
+
+function presetCards(compact) {
+  const s = state.settings;
+  return make("div", { className: "cards" }, ...PRESETS.map(p => {
+    const chosen = s.theme === p.theme && s.accent === p.accent && s.oled === p.oled && s.hue === p.hue && s.sat === p.sat;
+    const demo = make("div", { className: "demo", style: `background:${p.bg}` },
+      make("i", { style: `width:36%;background:${p.dot}` }),
+      make("i", { style: `width:78%;background:${p.fg}` }),
+      make("i", { style: `width:58%;background:${p.fg}` }),
+      make("span", { className: "dot", style: `background:${p.dot}` }));
+    if (compact) demo.style.height = "58px";
+    const card = make("button", { className: "theme" + (chosen ? " picked" : "") }, demo, make("b", {}, p.name, chosen ? glyph(CHECK) : null));
+    card.onclick = () => set({ theme: p.theme, accent: p.accent, oled: p.oled, hue: p.hue, sat: p.sat });
+    return card;
+  }));
+}
+
+function pickWallpaper() {
+  const input = make("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif,image/avif" });
+  input.onchange = () => {
+    const file = input.files[0];
+    if (!file) return;
+    const note = $("wallNote");
+    if (file.size > 8 * 1024 * 1024) { if (note) note.textContent = "Картинка больше 8 МБ, выбери поменьше"; return; }
+    if (note) note.textContent = "Загружаю картинку";
+    const reader = new FileReader();
+    reader.onload = () => send("wallpaper", { data: reader.result });
+    reader.onerror = () => { if (note) note.textContent = "Не получилось прочитать файл"; };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+function themeTools() {
+  const note = make("p", { className: "note" });
+  const copy = make("button", { className: "plain", textContent: "Скопировать тему" });
+  const paste = make("button", { className: "plain", textContent: "Вставить тему" });
+  const reset = make("button", { className: "plain", textContent: "Сбросить всё" });
+  const holder = make("div");
+  copy.onclick = async () => {
+    const theme = Object.fromEntries(THEME_KEYS.map(k => [k, state.settings[k]]));
+    const text = JSON.stringify({ crystal: 1, ...theme }, null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      note.textContent = "Тема скопирована. Отправь её кому угодно или вставь в другом Crystal.";
+    } catch {
+      const area = make("textarea", { className: "text", rows: 8, value: text, readOnly: true });
+      holder.replaceChildren(area);
+      area.select();
+      note.textContent = "Скопируй текст темы вручную: Ctrl+C.";
+    }
+  };
+  paste.onclick = () => {
+    const area = make("textarea", { className: "text", rows: 7, placeholder: "Вставь сюда текст темы" });
+    const apply = make("button", { className: "plain accent", textContent: "Применить" });
+    apply.onclick = () => {
+      try {
+        const theme = JSON.parse(area.value);
+        const patch = Object.fromEntries(THEME_KEYS.filter(k => k in theme).map(k => [k, theme[k]]));
+        if (!Object.keys(patch).length) throw new Error();
+        set(patch);
+        holder.replaceChildren();
+        note.textContent = "Тема применена.";
+      } catch {
+        note.textContent = "Это не похоже на тему Crystal.";
+      }
+    };
+    holder.replaceChildren(area, make("div", { className: "filter", style: "margin-top:8px" }, apply));
+    area.focus();
+  };
+  reset.onclick = () => {
+    if (reset.dataset.sure) { preview = {}; send("resetLook"); note.textContent = "Вид сброшен."; delete reset.dataset.sure; reset.textContent = "Сбросить всё"; }
+    else { reset.dataset.sure = 1; reset.textContent = "Точно сбросить?"; }
+  };
+  return make("div", {}, holder, make("div", { className: "filter", style: "margin:10px 0 0" }, copy, paste, reset), note);
 }
 
 function sectionLook() {
-  const presets = make("div", { className: "cards" }, ...PRESETS.map(p => {
-    const picked = state.settings.theme === p.mode && state.settings.accent === p.accent && state.settings.oled === p.oled;
-    const demo = make("div", { className: "demo", style: `background:${p.bg}` },
-      make("i", { style: `width:36%;background:${p.accent}` }),
-      make("i", { style: `width:78%;background:${p.fg}` }),
-      make("i", { style: `width:58%;background:${p.fg}` }),
-      make("span", { className: "dot", style: `background:${p.accent}` }));
-    const card = make("button", { className: "theme" + (picked ? " picked" : "") }, demo, make("b", { textContent: p.name }));
-    card.onclick = () => set({ theme: p.mode, accent: p.accent, oled: p.oled });
-    return card;
-  }));
+  const s = state.settings;
+  const known = ACCENTS.includes(s.accent);
   const swatches = make("div", { className: "swatches" }, ...ACCENTS.map(hex => {
-    const dot = make("button", { className: "swatch" + (state.settings.accent === hex ? " picked" : ""), style: `background:${hex}` });
-    dot.title = "Акцент";
+    const dot = make("button", { className: "swatch" + (s.accent === hex ? " picked" : ""), style: `background:${hex}`, title: hex });
     dot.onclick = () => change("accent", hex);
     return dot;
   }));
+  const custom = make("label", { className: "swatch custom" + (s.accent && !known ? " picked" : ""), title: "Свой цвет" });
+  const pickerInput = make("input", { type: "color", value: s.accent || "#6ea8ff" });
+  pickerInput.oninput = () => { preview.accent = pickerInput.value; applyLook(); };
+  pickerInput.onchange = () => change("accent", pickerInput.value);
+  custom.append(pickerInput);
+  swatches.append(custom);
+
+  const back = seg([["theme", "Как в теме"], ["color", "Цвет"], ["gradient", "Градиент"], ["image", "Картинка"]], s.backdrop, v => {
+    if (v === "image" && !s.wallpaperType) return pickWallpaper();
+    change("backdrop", v);
+  });
+  const backRows = [srow("Фон", "Виден за вкладками и адресной строкой, в отступах вокруг страницы и на новой вкладке. Сами сайты не меняются.", back, true)];
+  if (s.backdrop === "color") backRows.push(srow("Цвет фона", null, colorControl("backdropColor", "#1c2533")));
+  if (s.backdrop === "gradient") backRows.push(srow("Начало градиента", null, colorControl("backdropColor", "#1c2533")), srow("Конец градиента", null, colorControl("backdropColor2", "#3b2a5c")));
+  if (s.backdrop === "image" || state.notice) {
+    const choose = make("button", { className: "plain", textContent: s.wallpaperType ? "Выбрать другую" : "Выбрать картинку" });
+    choose.onclick = pickWallpaper;
+    backRows.push(srow("Картинка", "PNG, JPEG, WebP, GIF или AVIF до 8 МБ. Хранится только на этом компьютере.", choose));
+  }
+  backRows.push(make("p", { className: "note bad", id: "wallNote", textContent: state.notice || "" }));
+
+  const css = make("textarea", { className: "text", rows: 6, spellcheck: false, value: s.css, placeholder: ".tab.active { box-shadow: inset 0 -2px var(--flash) }" });
+  let cssTimer = 0;
+  css.oninput = () => { clearTimeout(cssTimer); cssTimer = setTimeout(() => change("css", css.value), 700); };
+
   return [
     make("h1", { textContent: "Внешний вид" }),
-    make("p", { className: "lede", textContent: "Тема, акцент и форма. Всё меняется сразу." }),
-    make("div", { className: "group", textContent: "ТЕМЫ" }), presets,
+    make("p", { className: "lede", textContent: "Тема, цвета, фон и шрифт. Всё меняется сразу." }),
+    make("div", { className: "group", textContent: "ТЕМЫ" }), presetCards(false),
     make("div", { className: "group", textContent: "ЦВЕТ" }),
     make("div", { className: "card" },
-      srow("Режим", "Как в Windows при «Авто»", seg([["dark", "Тёмный"], ["light", "Светлый"], ["system", "Авто"]], state.settings.theme, v => change("theme", v))),
+      srow("Режим", "«Авто» следует за Windows", seg([["dark", "Тёмный"], ["light", "Светлый"], ["system", "Авто"]], s.theme, v => change("theme", v))),
       srow("Акцент", "Кнопки, ссылки, выделение", swatches),
-      toggleRow("Чистый чёрный", "Для OLED-экранов", "oled")),
+      srow("Оттенок фона", null, slider("hue", 0, 360, 1, "°", "hue")),
+      srow("Насыщенность фона", "0: чистый серый", slider("sat", 0, 60, 1, "")),
+      toggleRow("Чистый чёрный", "Для OLED-экранов, в тёмном режиме", "oled")),
+    make("div", { className: "group", textContent: "ФОН ОКНА" }),
+    make("div", { className: "card" }, ...backRows),
+    make("div", { className: "group", textContent: "ОБЪЁМ" }),
+    make("div", { className: "card" }, srow("Объём", "0: плоско. Больше: тени, блик и обводка у вкладки, адресной строки и страницы", slider("depth", 0, 10, 1, ""))),
+    make("div", { className: "group", textContent: "ЦВЕТА ЧАСТЕЙ" }),
+    make("div", { className: "card" },
+      srow("Открытая вкладка", "Текст на ней сам станет чёрным или белым", colorControl("tabColor", "#2a3240")),
+      srow("Адресная строка", "И поле поиска на новой вкладке", colorControl("fieldColor", "#1a2029")),
+      srow("Текст", "Подписи, вкладки, меню", colorControl("textColor", "#eef2f5"))),
+    make("div", { className: "group", textContent: "САЙТЫ" }),
+    make("div", { className: "card" },
+      srow("Тема сайтов", "Сайты с тёмной темой, например GitHub и YouTube, подстроятся сами", seg([["auto", "Как у браузера"], ["dark", "Тёмная"], ["light", "Светлая"]], s.sitesTheme, v => change("sitesTheme", v))),
+      srow("Тёмные сайты принудительно", "Затемняет и сайты без своей тёмной темы. Применится после перезапуска Crystal", swt(s.forceDark, v => change("forceDark", v)))),
+    make("div", { className: "group", textContent: "ТЕКСТ" }),
+    make("div", { className: "card" },
+      srow("Шрифт", null, (() => {
+        const select = make("select", {}, ...(state.fonts || []).map(([id, name]) => make("option", { value: id, textContent: name })));
+        select.value = s.font;
+        select.onchange = () => change("font", select.value);
+        return select;
+      })()),
+      srow("Размер текста", null, slider("fontSize", 11, 17, .5, "px"))),
+    make("div", { className: "group", textContent: "ДВИЖЕНИЕ" }),
+    make("div", { className: "card" }, toggleRow("Анимации", "Плавное появление вкладок, меню, разделов и подсказок", "motion")),
+    make("div", { className: "group", textContent: "СВОЙ CSS" }),
+    make("div", { className: "card", style: "padding:16px 20px" }, css, themeTools()),
   ];
 }
 
@@ -553,7 +876,8 @@ function sectionLayout() {
 
 function sectionSearch() {
   const pills = make("div", { className: "pills" }, ...[...boot.engines, ["custom", "Свой адрес"]].map(([id, name]) => {
-    const pill = make("button", { className: "pill" + (state.settings.engine === id ? " picked" : "") }, state.settings.engine === id ? glyph("M3.5 8.5 6.5 11.5 12.5 4.5") : null, name);
+    const on = state.settings.engine === id;
+    const pill = make("button", { className: "pill" + (on ? " picked" : "") }, on ? glyph(CHECK) : null, name);
     pill.onclick = () => change("engine", id);
     return pill;
   }));
@@ -561,12 +885,12 @@ function sectionSearch() {
     make("h1", { textContent: "Поиск и ИИ" }),
     make("p", { className: "lede", textContent: "Поисковая система и ИИ-модель сбоку." }),
     make("div", { className: "group", textContent: "ПОИСКОВАЯ СИСТЕМА" }),
-    make("div", { className: "card" }, srow("Поисковик", ENGINE_NOTE, pills)),
+    make("div", { className: "card" }, srow("Поисковик", "Без слежки и персональной выдачи", pills, true)),
   ];
   if (state.settings.engine === "custom") {
     const custom = make("input", { className: "text", type: "text", value: state.settings.customEngine, placeholder: "https://site.com/?q=%s", style: "width:320px" });
     custom.onchange = () => change("customEngine", custom.value.trim());
-    parts.push(make("div", { className: "card" }, srow("Адрес поиска", "На место %s встанет запрос", custom)));
+    parts.push(make("div", { className: "card", style: "margin-top:12px" }, srow("Адрес поиска", "На место %s встанет запрос", custom)));
   }
   const service = make("select", {}, ...boot.services.map(([id, name]) => make("option", { value: id, textContent: name })));
   service.value = state.settings.ai;
@@ -587,30 +911,41 @@ function sectionMemory() {
       srow("Усыплять вкладки", "Вкладки со звуком, загрузкой или начатым текстом не засыпают",
         seg([[1, "1 мин"], [5, "5 мин"], [15, "15 мин"], [60, "час"], [0, "никогда"]].map(([v, t]) => [String(v), t]), String(state.settings.sleep), v => change("sleep", Number(v)))),
       toggleRow("Возвращать вкладки после запуска", null, "restore")),
-    make("p", { className: "hint", style: "margin-top:16px", textContent: "Под нагрузкой (мало свободной памяти) фоновые вкладки засыпают через минуту." }),
+    make("p", { className: "note", textContent: "Когда свободной памяти мало, фоновые вкладки засыпают через минуту. Открытые наборы вкладок тоже спят, пока на них не нажмёшь." }),
   ];
 }
 
 function sectionData() {
-  const clearBtn = (text, cmd, extra) => {
+  const clearBtn = (text, cmd) => {
     const b = make("button", { className: "plain", textContent: text });
-    b.onclick = () => { if (b.dataset.sure) { send(cmd, extra || {}); b.textContent = "Готово"; } else { b.dataset.sure = 1; b.textContent = "Точно?"; } };
+    b.onclick = () => { if (b.dataset.sure) { send(cmd); b.textContent = "Готово"; b.disabled = true; } else { b.dataset.sure = 1; b.textContent = "Точно?"; } };
     return b;
   };
+  const sets = state.sets.length
+    ? make("div", { className: "card" }, ...state.sets.map(set => {
+        const open = make("button", { className: "plain", textContent: "Открыть" });
+        open.onclick = () => { send("run", { id: "openSet", arg: set.name }); send("close", { id: state.active }); };
+        const del = make("button", { className: "plain", textContent: "Удалить" });
+        del.onclick = () => send("run", { id: "deleteSet", arg: set.name });
+        return srow(set.name, `Вкладок: ${set.count}`, make("div", { className: "control" }, open, del));
+      }))
+    : make("p", { className: "note", textContent: "Наборов пока нет. Открой нужные сайты, нажми Ctrl+Shift+A и выбери «Сохранить вкладки как набор»." });
   return [
     make("h1", { textContent: "Данные" }),
-    make("p", { className: "lede", textContent: "История, закладки и данные сайтов хранятся на этом компьютере." }),
+    make("p", { className: "lede", textContent: "История, закладки, наборы вкладок и данные сайтов хранятся на этом компьютере." }),
     make("div", { className: "card" },
       srow("История", "Открыть раздел истории", Object.assign(make("button", { className: "plain", textContent: "Открыть" }), { onclick: () => send("go", { text: "crystal:history" }) })),
       srow("Очистить историю", null, clearBtn("Очистить", "forgetAll")),
       srow("Очистить закладки", null, clearBtn("Очистить", "forgetBookmarks")),
       srow("Данные сайтов", "Cookie, кэш и вход на сайты", clearBtn("Очистить", "clearSiteData"))),
+    make("div", { className: "group", textContent: "НАБОРЫ ВКЛАДОК" }),
+    sets,
   ];
 }
 
 function sectionExt() {
-  const openStore = make("button", { className: "plain", textContent: "Открыть Chrome Web Store" });
-  openStore.onclick = () => send("open", { url: "https://chromewebstore.google.com/", background: false });
+  const openStore = make("button", { className: "plain accent", textContent: "Открыть Chrome Web Store" });
+  openStore.onclick = () => { send("open", { url: "https://chromewebstore.google.com/", background: false }); };
   const folder = make("button", { className: "plain", textContent: "Загрузить из папки" });
   folder.onclick = () => send("extensionFolder");
   const list = state.extensions.length
@@ -618,15 +953,15 @@ function sectionExt() {
         const check = swt(e.enabled, v => send("extensionSwitch", { id: e.id, on: v }));
         const remove = make("button", { className: "plain", textContent: "Удалить" });
         remove.onclick = () => { if (remove.dataset.sure) send("extensionRemove", { id: e.id }); else { remove.dataset.sure = 1; remove.textContent = "Точно?"; } };
-        return srow(e.name, e.page && e.enabled ? "Есть окно, откроется кнопкой расширений" : null, make("div", { className: "control" }, check, remove));
+        return srow(e.name, e.page && e.enabled ? "Есть своё окно, откроется кнопкой расширений" : null, make("div", { className: "control" }, check, remove));
       }))
-    : make("p", { className: "hint", textContent: state.windows ? "Расширений пока нет. Вставь ссылку из магазина в окне кнопки расширений или загрузи из папки." : "Расширения работают только в Windows." });
+    : make("div", { className: "card" }, srow(state.windows ? "Расширений пока нет" : "Расширения работают только в Windows", state.windows ? "Вставь ссылку из магазина в окне кнопки расширений или загрузи распакованное из папки" : null, make("span")));
   return [
     make("h1", { textContent: "Расширения" }),
     make("p", { className: "lede", textContent: "Расширения и менеджеры паролей из магазина Chrome." }),
     make("div", { className: "filter" }, openStore, folder),
     list,
-    state.extensionNote ? make("p", { className: "hint", textContent: state.extensionNote }) : null,
+    state.extensionNote ? make("p", { className: "note", textContent: state.extensionNote }) : null,
   ];
 }
 
@@ -656,18 +991,23 @@ function sectionSystem() {
     make("div", { className: "card" },
       srow("Версия", null, make("span", { className: "val", textContent: "Crystal " + boot.version })),
       srow("Движок", "Страницы рисует системный WebView2", make("span", { className: "val", textContent: "WebView2" })),
-      srow("Данные", "Папка профиля", make("span", { className: "val", textContent: "%LOCALAPPDATA%\\Crystal" }))),
-    make("p", { className: "hint", style: "margin-top:16px", textContent: "Браузером по умолчанию Crystal пока не становится автоматически, выбери его в параметрах Windows." }),
+      srow("Данные", "Папка профиля", make("span", { className: "val", textContent: "%LOCALAPPDATA%\\Crystal" })),
+      srow("Снимки страниц", "Сохраняются в папку «Изображения», раздел Crystal", make("span", { className: "val", textContent: "Ctrl+Shift+S" }))),
+    make("p", { className: "note", textContent: "Браузером по умолчанию Crystal пока не становится сам: выбери его в параметрах Windows." }),
   ];
 }
 
 function sectionKeys() {
   const rows = [
+    ["Командная палитра: вкладки, команды, наборы", ["Ctrl+Shift+A"]],
     ["Открыть, закрыть, вернуть вкладку", ["Ctrl+T", "Ctrl+W", "Ctrl+Shift+T"]],
     ["Переключить вкладку", ["Ctrl+Tab", "Ctrl+1..9"]],
     ["Адресная строка", ["Ctrl+L"]],
     ["Спросить ИИ из адреса", ["Ctrl+Enter"]],
     ["Панель ИИ-модели", ["Ctrl+K"]],
+    ["Заметки к сайту", ["Ctrl+Shift+E"]],
+    ["Режим фокуса", ["Ctrl+Shift+F"]],
+    ["Снимок страницы", ["Ctrl+Shift+S"]],
     ["Закладка, все закладки", ["Ctrl+D", "Ctrl+Shift+O"]],
     ["История, загрузки", ["Ctrl+H", "Ctrl+J"]],
     ["Звук вкладки", ["Ctrl+M"]],
@@ -676,39 +1016,102 @@ function sectionKeys() {
   ];
   const table = make("table", { className: "kbd-table" }, ...rows.map(([text, keys]) =>
     make("tr", {}, make("td", { textContent: text }), make("td", {}, ...keys.map(k => make("kbd", { textContent: k }))))));
-  return [make("h1", { textContent: "Клавиши" }), make("p", { className: "lede", textContent: "Горячие клавиши Crystal." }), make("div", { className: "card", style: "padding:6px 18px" }, table)];
+  return [make("h1", { textContent: "Клавиши" }), make("p", { className: "lede", textContent: "Горячие клавиши Crystal." }), make("div", { className: "card", style: "padding:6px 20px" }, table)];
 }
 
 const RENDERERS = { look: sectionLook, layout: sectionLayout, search: sectionSearch, memory: sectionMemory, data: sectionData, ext: sectionExt, security: sectionSecurity, system: sectionSystem, keys: sectionKeys };
 
-function fillSection() {
+function fillSection(animate) {
   const body = $("cfgbody");
   if (!body) return;
   const top = body.scrollTop;
-  body.replaceChildren(make("button", { className: "close", title: "Закрыть, Esc" }, glyph(CROSS)), ...RENDERERS[settingsTab]().filter(Boolean));
-  body.querySelector(".close").onclick = () => send("close", { id: state.active });
-  body.scrollTop = top;
+  const page = make("div", { className: "page" }, ...RENDERERS[settingsTab]().filter(Boolean));
+  if (!animate) page.style.animation = "none";
+  const shut = make("button", { className: "close", title: "Закрыть, Esc" }, glyph(CROSS));
+  shut.onclick = () => send("close", { id: state.active });
+  body.replaceChildren(shut, page);
+  body.scrollTop = animate ? 0 : top;
   for (const b of document.querySelectorAll(".config .nav > button[data-sec]")) b.classList.toggle("picked", b.dataset.sec === settingsTab);
 }
 
 function settingsPage() {
   const nav = make("aside", { className: "nav" });
-  const search = make("input", { className: "navsearch text", type: "text", placeholder: "Найти настройку", "aria-label": "Найти настройку" });
+  const search = make("input", { className: "navsearch", type: "text", placeholder: "Найти раздел" });
+  search.setAttribute("aria-label", "Найти раздел");
   const buttons = SECTIONS.map(([id, name]) => {
-    const b = make("button", { "data-sec": id, className: id === settingsTab ? "picked" : "" }, glyph(ICONS[id]), make("span", { textContent: name }));
-    b.onclick = () => { settingsTab = id; fillSection(); };
+    const b = make("button", { className: id === settingsTab ? "picked" : "" }, glyph(ICONS[id]), make("span", { textContent: name }));
+    b.dataset.sec = id;
+    b.onclick = () => { if (settingsTab !== id) { settingsTab = id; fillSection(true); } };
     return b;
   });
   search.oninput = () => {
     const q = search.value.toLowerCase();
-    buttons.forEach(b => (b.hidden = q && !b.textContent.toLowerCase().includes(q)));
+    buttons.forEach(b => (b.hidden = !!q && !b.textContent.toLowerCase().includes(q)));
   };
   nav.append(
     make("div", { className: "brand" }, make("img", { src: "/icon.svg", alt: "" }), make("div", {}, make("b", { textContent: "Настройки" }), make("small", { textContent: "Crystal" }))),
     search, ...buttons,
     make("div", { className: "foot" }, make("kbd", { textContent: "Esc" }), "закрыть"));
   inner.replaceChildren(make("div", { className: "config" }, nav, make("section", { className: "body", id: "cfgbody" })));
-  fillSection();
+  fillSection(true);
+}
+
+function importRow(src) {
+  const status = (state.imports || {})[src.id];
+  const choice = importChoices[src.id] || (importChoices[src.id] = { bookmarks: src.bookmarks > 0, history: src.history > 0 });
+  const box = (key, count, label) => {
+    const input = make("input", { type: "checkbox", checked: choice[key] && count > 0, disabled: !count });
+    input.onchange = () => (choice[key] = input.checked);
+    return make("label", { className: "pick" }, input, `${label} (${count})`);
+  };
+  const running = status && status.state === "running";
+  const done = status && status.state === "done";
+  const button = make("button", { className: "plain" + (done ? "" : " accent"), disabled: running || done },
+    done ? glyph(CHECK) : null, running ? "Переношу" : done ? "Перенесено" : status ? "Повторить" : "Перенести");
+  button.style.display = "inline-flex";
+  button.style.alignItems = "center";
+  button.style.gap = "6px";
+  button.onclick = () => {
+    if (choice.bookmarks || choice.history) send("import", { id: src.id, name: src.name, bookmarks: choice.bookmarks && src.bookmarks > 0, history: choice.history && src.history > 0 });
+  };
+  const row = make("div", { className: "source" }, make("b", { textContent: src.name }), box("bookmarks", src.bookmarks, "Закладки"), box("history", src.history, "История"), button);
+  if (status && status.text) row.append(make("div", { className: "status " + status.state, textContent: status.text }));
+  return row;
+}
+
+function renderSources() {
+  const box = $("sources");
+  if (!box) return;
+  if (sources === null) return box.replaceChildren(make("p", { className: "hint", textContent: "Ищу установленные браузеры" }));
+  if (!sources.length) return box.replaceChildren(make("p", { className: "hint", textContent: "Другие браузеры не найдены. Этот шаг можно пропустить." }));
+  box.replaceChildren(...sources.map(importRow));
+}
+
+function welcomePage() {
+  sources = null;
+  const engineSel = make("select", {}, ...boot.engines.map(([v, t]) => make("option", { value: v, textContent: t })));
+  engineSel.value = state.settings.engine;
+  engineSel.onchange = () => change("engine", engineSel.value);
+  const done = make("button", { className: "big", textContent: "Начать" });
+  done.onclick = () => send("finishWelcome");
+  inner.replaceChildren(
+    make("img", { className: "mark rise", src: "/icon.svg", alt: "", style: "width:46px;height:46px;margin-bottom:16px" }),
+    make("h1", { className: "rise", textContent: "Добро пожаловать в Crystal" }),
+    make("p", { className: "hint rise", textContent: "Выбери тему и перенеси закладки с историей из браузера, которым пользуешься. Всё это можно поменять потом в настройках." }),
+    make("div", { className: "block rise", style: "animation-delay:.05s" }, make("h2", { textContent: "Тема" }), make("div", { id: "welcomeThemes" })),
+    make("div", { className: "block rise", style: "animation-delay:.1s" }, make("h2", { textContent: "Поиск" }),
+      make("div", { className: "card" }, srow("Поисковик по умолчанию", null, engineSel))),
+    make("div", { className: "block rise", style: "animation-delay:.15s" }, make("h2", { textContent: "Перенос из другого браузера" }), make("div", { id: "sources" }),
+      make("p", { className: "note", textContent: "Пароли Crystal не переносит: для этого пришлось бы расшифровывать чужое хранилище. Держи их в менеджере паролей, например Bitwarden, и поставь его расширением." })),
+    done);
+  renderWelcomeThemes();
+  renderSources();
+  send("sources");
+}
+
+function renderWelcomeThemes() {
+  const holder = $("welcomeThemes");
+  if (holder) holder.replaceChildren(presetCards(true));
 }
 
 function renderPage() {
@@ -716,16 +1119,28 @@ function renderPage() {
   const key = internal(url) ? state.active + url : null;
   const same = key === shownPage;
   shownPage = key;
+  $("slot").classList.toggle("blank", url === "");
   inner.classList.toggle("home", url === "");
-  if (key === null) return inner.replaceChildren();
+  if (key === null) {
+    if (inner.firstChild) inner.replaceChildren();
+    return;
+  }
   if (url === "crystal:welcome") {
     if (!same) welcomePage();
-    const note = $("welcomeNote");
-    if (note) note.textContent = state.welcomeNote || "";
+    else {
+      const mark = JSON.stringify([state.settings.theme, state.settings.accent, state.settings.hue, state.settings.sat, state.settings.oled, state.imports]);
+      if (inner.dataset.mark !== mark) { renderWelcomeThemes(); renderSources(); }
+      inner.dataset.mark = mark;
+    }
   } else if (url === "crystal:settings") {
-    const mark = JSON.stringify([state.settings, state.filters, state.extensions, state.extensionNote]);
+    const { css, ...rest } = state.settings;
+    const mark = JSON.stringify([rest, state.filters, state.extensions, state.extensionNote, state.notice, state.sets, state.fonts]);
     if (!same) { settingsPage(); inner.dataset.mark = mark; }
-    else if (inner.dataset.mark !== mark) { fillSection(); inner.dataset.mark = mark; }
+    else if (inner.dataset.mark !== mark) {
+      inner.dataset.mark = mark;
+      const active = document.activeElement;
+      if (!(active && active.matches("textarea") && active.closest(".config"))) fillSection(false);
+    }
   } else if (url === "crystal:downloads") {
     const list = state.downloads.slice().reverse();
     inner.replaceChildren(sections("downloads"), make("h1", { textContent: "Загрузки" }), list.length
@@ -752,32 +1167,13 @@ function renderPage() {
   }
 }
 
-const system = matchMedia("(prefers-color-scheme: dark)");
-function isDark() {
-  const theme = state ? state.settings.theme : "dark";
-  return theme === "dark" || (theme === "system" && system.matches);
-}
-function applyVars() {
-  const root = document.documentElement.style;
-  const s = state ? state.settings : null;
-  if (!s) return;
-  if (s.accent) root.setProperty("--flash", s.accent); else root.removeProperty("--flash");
-  root.setProperty("--radius", (s.radius ?? 10) + "px");
-  root.setProperty("--pad", (s.spacing ?? 6) + "px");
-  document.documentElement.classList.toggle("oled", !!s.oled);
-  document.body.classList.toggle("bottom", s.panel === "bottom");
-}
-function paint() {
-  document.documentElement.classList.toggle("dark", isDark());
-  applyVars();
-}
 function focusField() {
   wantFocus = false;
+  if (zen()) { peek(true); endPeek(3000); }
   const input = $("home") || address;
   input.focus();
   input.select();
 }
-system.onchange = paint;
 
 window.crystal = {
   boot(value) { boot = value; },
@@ -785,15 +1181,20 @@ window.crystal = {
     wantFocus = true;
     setTimeout(() => { if (wantFocus && state) focusField(); }, 60);
   },
+  palette() { if (state) openPalette(); },
   popupClosed() {
     if (popup) closed = { kind: popup.kind, at: performance.now() };
     popup = null;
+    if (zen() && !editing) endPeek(500);
   },
   state(next) {
     const before = state && state.active + current().url;
     state = next;
+    for (const key of Object.keys(preview)) if (state.settings[key] === preview[key]) delete preview[key];
     const tab = current();
-    paint();
+    applyLook();
+    document.body.classList.toggle("zen", !!state.focus);
+    if (!state.focus) document.body.classList.remove("peek");
     const key = JSON.stringify([state.active, state.tabs.map(t => [t.id, nameOf(t), t.icon, t.loading, t.playing, t.muted, t.live, t.awake, t.pinned])]);
     if (key !== tabsKey && !dragged) { tabsKey = key; renderTabs(); }
     if (before !== state.active + tab.url) {
@@ -819,23 +1220,25 @@ window.crystal = {
       : `Реклама на ${state.host} разрешена. Нажми, чтобы блокировать`;
     $("blocked").textContent = state.guarded ? tab.blocked : "выкл";
     $("models").classList.toggle("on", state.ai);
+    $("notesBtn").classList.toggle("on", state.notes);
     const extensions = JSON.stringify([state.extensions, state.extensionNote]);
     if (extensions !== extensionsKey) {
       extensionsKey = extensions;
       if (popup && popup.kind === "extensions") openPopup(popup.kind, popup.anchor, popup.width, popup.data, false);
     }
-    document.body.classList.toggle("settings", current().url === "crystal:settings");
+    document.body.classList.toggle("settings", tab.url === "crystal:settings");
     $("back").hidden = $("forward").hidden = $("reload").hidden = !state.settings.nav;
     $("models").hidden = !state.settings.aiButton;
     renderMarks();
     document.body.classList.toggle("maximized", state.maximized);
     $("maximize").title = state.maximized ? "Свернуть в окно" : "Развернуть";
-    $("downloads").hidden = !state.downloads.length;
-    $("side").hidden = $("grip").hidden = !state.ai;
     const active = state.downloads.filter(d => d.state === "active");
+    $("downloads").hidden = !state.downloads.length;
     $("downloads").classList.toggle("busy", active.length > 0);
     document.body.classList.toggle("full", state.fullscreen);
+    renderSide();
     renderPage();
+    showToast(state.toast);
     layout();
     if (wantFocus) focusField();
   },
@@ -849,6 +1252,12 @@ window.crystal = {
     picked = 0;
     showSuggestions();
   },
+  notes(data) {
+    if (!state || !state.notes || data.host !== state.host) return;
+    notesData = data;
+    if (!data.host) notesTab = "general";
+    fillNotes();
+  },
   data(kind, data) {
     const url = current().url;
     if (kind === "history" && url === "crystal:history") {
@@ -858,12 +1267,14 @@ window.crystal = {
     } else if (kind === "home" && $("tiles")) {
       const add = make("button", { className: "face add", title: "Добавить сайт" }, glyph(PLUS));
       add.onclick = addTile;
-      $("tiles").replaceChildren(...data.tiles.map(tileNode), make("div", { className: "tile" }, add, make("span", { textContent: "Добавить" })));
+      const tiles = data.tiles.map(tileNode);
+      const plus = make("div", { className: "tile" }, add, make("span", { textContent: "Добавить" }));
+      plus.style.setProperty("--i", tiles.length);
+      $("tiles").replaceChildren(...tiles, plus);
     }
   },
 };
 
-try { if (localStorage.side) $("side").style.setProperty("--side", localStorage.side); } catch {}
 new ResizeObserver(layout).observe($("slot"));
-paint();
+new ResizeObserver(layout).observe($("side"));
 send("ready");
