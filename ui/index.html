@@ -19,11 +19,12 @@
   <button class="key" id="newTab" data-cmd="newTab" title="Новая вкладка, Ctrl+T"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
   <div class="gap"></div>
   <div class="field" id="field">
-    <button type="button" id="shield" class="shield"><svg viewBox="0 0 16 16"><path d="M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z"/></svg><span id="blocked"></span></button>
     <svg id="lens" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.3 3.3"/></svg>
+    <svg id="lock" viewBox="0 0 16 16" hidden><path d="M4.5 7.5h7v6h-7zM6 7.5V5.5a2 2 0 0 1 4 0v2"/></svg>
     <input id="address" type="text" autocomplete="off" spellcheck="false" aria-label="Поиск или адрес" placeholder="Поиск или адрес">
-    <button type="button" id="star" title="В закладки, Ctrl+D"><svg viewBox="0 0 16 16"><path d="M4.5 3h7v10L8 10.4 4.5 13z"/></svg></button>
-    <button type="button" id="askBar" class="gem" title="Спросить ИИ, Ctrl+Enter"><svg viewBox="0 0 16 16"><path d="M5 2.5h6l3 4L8 14 2 6.5zM2 6.5h12M5 2.5 8 14l3-11.5"/></svg></button>
+    <button type="button" id="shield" class="shield"><svg viewBox="0 0 16 16"><path d="M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z"/><path class="slash" d="m3 3 10 10"/></svg><b id="blocked" class="badge" hidden></b></button>
+    <button type="button" id="star" title="В закладки, Ctrl+D"><svg viewBox="0 0 16 16"><path d="M8 2.2 9.8 6l4 .5-3 2.8.8 4L8 11.3l-3.6 2 .8-4-3-2.8 4-.5z"/></svg></button>
+    <button type="button" id="askBar" class="gem" title="Спросить ИИ, Ctrl+Enter"><svg viewBox="0 0 16 16"><path d="M8 1.8 9.4 6.6 14.2 8 9.4 9.4 8 14.2 6.6 9.4 1.8 8 6.6 6.6z"/></svg></button>
     <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastAction"></button></div>
   </div>
   <button id="downloads" class="key" title="Загрузки, Ctrl+J" hidden><svg viewBox="0 0 16 16"><path d="M8 2.5v7.5M5 7.2l3 3 3-3M3 13.5h10"/></svg></button>

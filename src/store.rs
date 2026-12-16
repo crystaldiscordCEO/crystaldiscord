@@ -45,6 +45,9 @@ pub struct Settings {
     pub font_size: f32,
     pub css: String,
     pub motion: bool,
+    pub wall_dim: u8,
+    pub wall_home: bool,
+    pub tab_style: String,
     pub allowed: BTreeSet<String>,
     pub tiles: Vec<Bookmark>,
     pub hidden: BTreeSet<String>,
@@ -87,6 +90,9 @@ impl Default for Settings {
             font_size: 13.0,
             css: String::new(),
             motion: true,
+            wall_dim: 30,
+            wall_home: true,
+            tab_style: "compact".into(),
             allowed: BTreeSet::new(),
             tiles: Vec::new(),
             hidden: BTreeSet::new(),
@@ -132,6 +138,8 @@ impl Settings {
         pick(&mut self.panel, &old.panel, &["top", "bottom"]);
         pick(&mut self.backdrop, &old.backdrop, &["theme", "color", "gradient", "image"]);
         pick(&mut self.sites_theme, &old.sites_theme, &["auto", "dark", "light"]);
+        pick(&mut self.tab_style, &old.tab_style, &["compact", "full"]);
+        self.wall_dim = self.wall_dim.min(85);
         let fonts: Vec<&str> = FONTS.iter().map(|f| f.0).collect();
         pick(&mut self.font, &old.font, &fonts);
         self.wallpaper_type = old.wallpaper_type.clone();
@@ -179,6 +187,9 @@ impl Settings {
         self.font_size = fresh.font_size;
         self.css = fresh.css;
         self.motion = fresh.motion;
+        self.wall_dim = fresh.wall_dim;
+        self.wall_home = fresh.wall_home;
+        self.tab_style = fresh.tab_style;
     }
 }
 

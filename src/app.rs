@@ -117,6 +117,7 @@ enum Command {
     ForgetBookmarks,
     ClearSiteData,
     Wallpaper { data: String },
+    WallpaperRemove,
     ResetLook,
     Palette { text: String },
     Run { id: String, #[serde(default)] arg: String },
@@ -1141,6 +1142,17 @@ impl App {
                     self.dirty = true;
                 }
             },
+            Command::WallpaperRemove => {
+                let _ = std::fs::remove_file(self.disk.dir.join("wallpaper"));
+                let old = self.shared.settings.borrow().clone();
+                let mut value = old.clone();
+                value.wallpaper_type.clear();
+                if value.backdrop == "image" {
+                    value.backdrop = "theme".into();
+                }
+                self.notice.clear();
+                self.commit(old, value);
+            }
             Command::ResetLook => {
                 let old = self.shared.settings.borrow().clone();
                 let mut value = old.clone();

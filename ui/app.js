@@ -6,7 +6,7 @@ const address = $("address"), inner = $("inner");
 let state = null, boot = { combos: [], engines: [], services: [], version: "" };
 let editing = null, picked = -1, options = [], shownPage = null, dragged = 0, lastLayout = "";
 let sources = null, settingsTab = "look", popup = null, closed = { kind: "", at: 0 }, wantFocus = false, clock = 0;
-let tabsKey = "", marksKey = "", extensionsKey = "", seenTabs = new Set();
+let tabsKey = "", marksKey = "", extensionsKey = "";
 let preview = {}, currentVars = {}, lastCss = null, cssRev = 0;
 let toastId = 0, toastTimer = 0, peekTimer = 0;
 let notesData = null, notesTab = "site", notesHost = null, notesTimer = 0;
@@ -85,7 +85,10 @@ const hsl = (h, s, l) => `hsl(${h} ${Math.max(0, Math.min(100, s)).toFixed(1)}% 
 function backdrop(s, shell) {
   if (s.backdrop === "color") return s.backdropColor;
   if (s.backdrop === "gradient") return `linear-gradient(135deg, ${s.backdropColor}, ${s.backdropColor2})`;
-  if (s.backdrop === "image" && s.wallpaperType) return `url("/wallpaper?v=${s.wallpaperRev}") center / cover no-repeat fixed, ${shell}`;
+  if (s.backdrop === "image" && s.wallpaperType) {
+    const tint = `color-mix(in srgb, ${shell} ${s.wallDim}%, transparent)`;
+    return `linear-gradient(${tint}, ${tint}) fixed, url("/wallpaper?v=${s.wallpaperRev}") center / cover no-repeat fixed, ${shell}`;
+  }
   return shell;
 }
 
@@ -128,7 +131,9 @@ function applyLook() {
   root.classList.toggle("light", !dark);
   currentVars = computeVars(s, dark);
   for (const [name, value] of Object.entries(currentVars)) root.style.setProperty(name, value);
-  document.body.classList.toggle("art", s.backdrop === "gradient" || (s.backdrop === "image" && !!s.wallpaperType));
+  const art = s.backdrop === "gradient" || s.backdrop === "color" || (s.backdrop === "image" && !!s.wallpaperType);
+  document.body.classList.toggle("art", art);
+  document.body.classList.toggle("wallhome", art && s.wallHome);
   document.body.classList.toggle("bottom", s.panel === "bottom");
   document.body.classList.toggle("calm", !s.motion);
   $("side").style.setProperty("--side", s.aiWidth + "px");
@@ -166,49 +171,44 @@ function tabIcon(tab) {
   return letter(tab);
 }
 
-function closeTab(id, row) {
-  if (row && motion()) {
-    row.classList.add("out");
-    setTimeout(() => send("close", { id }), 130);
-  } else send("close", { id });
+const rows = new Map();
+let firstTabs = true;
+
+function closeTab(id) {
+  send("close", { id });
 }
 
-function tabRow(tab, fresh) {
-  const asleep = !tab.live && !internal(tab.url);
-  const row = make("li", { className: "tab", draggable: true, title: nameOf(tab) + (asleep ? "\nСпит, проснётся по клику" : "") });
-  row.classList.toggle("pinned", tab.pinned);
-  row.classList.toggle("active", tab.id === state.active);
-  row.classList.toggle("asleep", asleep);
-  row.classList.toggle("loading", tab.loading);
-  row.classList.toggle("fresh", fresh);
-  row.append(tabIcon(tab));
-  if (!tab.pinned) row.append(make("span", { className: "name", textContent: nameOf(tab) }));
-  if (!tab.pinned && (tab.playing || tab.muted)) {
-    const sound = make("button", { title: tab.muted ? "Включить звук" : "Выключить звук" }, glyph(tab.muted ? SILENT : SOUND));
-    sound.onmousedown = e => { e.stopPropagation(); send("mute", { id: tab.id }); };
-    row.append(sound);
-  }
-  if (!tab.pinned) {
-    const shut = make("button", { className: "shut", title: "Закрыть, Ctrl+W" }, glyph(CROSS));
-    shut.onmousedown = e => e.stopPropagation();
-    shut.onclick = e => { e.stopPropagation(); closeTab(tab.id, row); };
-    row.append(shut);
-  }
+function iconKey(tab) {
+  return [tab.icon, tab.loading, internal(tab.url), nameOf(tab).slice(0, 1)].join("|");
+}
+
+function buildRow(id) {
+  const get = () => state.tabs.find(t => t.id === id);
+  const row = make("li", { className: "tab", draggable: true });
+  const name = make("span", { className: "name" });
+  const sound = make("button", { className: "sound" });
+  sound.onmousedown = e => { e.stopPropagation(); send("mute", { id }); };
+  const shut = make("button", { className: "shut", title: "Закрыть, Ctrl+W" }, glyph(CROSS));
+  shut.onmousedown = e => e.stopPropagation();
+  shut.onclick = e => { e.stopPropagation(); closeTab(id); };
+  row.append(make("span", { className: "ic" }), name, sound, shut, make("i", { className: "dot" }));
   row.onmousedown = e => {
-    if (e.button === 0) send("activate", { id: tab.id });
-    if (e.button === 1) { e.preventDefault(); closeTab(tab.id, row); }
+    if (e.button === 0) send("activate", { id });
+    if (e.button === 1) { e.preventDefault(); closeTab(id); }
   };
   row.oncontextmenu = e => {
     e.preventDefault();
-    openPopup("tab", row, 210, () => ({ id: tab.id, pinned: tab.pinned, muted: tab.muted, awake: tab.awake, internal: internal(tab.url) }), true);
+    const tab = get();
+    if (tab) openPopup("tab", row, 210, () => ({ id, pinned: tab.pinned, muted: tab.muted, awake: tab.awake, internal: internal(tab.url) }), true);
   };
-  row.ondragstart = e => { dragged = tab.id; e.dataTransfer.effectAllowed = "move"; };
+  row.ondragstart = e => { dragged = id; e.dataTransfer.effectAllowed = "move"; };
   row.ondragover = e => { if (dragged) { e.preventDefault(); row.classList.add("over"); } };
   row.ondragleave = () => row.classList.remove("over");
   row.ondrop = e => {
     e.preventDefault();
+    row.classList.remove("over");
     const from = state.tabs.findIndex(t => t.id === dragged);
-    const to = state.tabs.findIndex(t => t.id === tab.id);
+    const to = state.tabs.findIndex(t => t.id === id);
     if (from >= 0 && from !== to) send("move", { id: dragged, to: from < to ? to - 1 : to });
     dragged = 0;
   };
@@ -216,10 +216,61 @@ function tabRow(tab, fresh) {
   return row;
 }
 
+function updateRow(row, tab) {
+  const asleep = !tab.live && !internal(tab.url);
+  row.title = nameOf(tab) + (asleep ? "\nСпит, проснётся по клику" : "");
+  row.classList.toggle("pinned", tab.pinned);
+  row.classList.toggle("active", tab.id === state.active);
+  row.classList.toggle("asleep", asleep);
+  row.classList.toggle("loading", tab.loading);
+  row.classList.toggle("playing", tab.playing && !tab.muted);
+  const key = iconKey(tab);
+  if (row.dataset.icon !== key) {
+    row.dataset.icon = key;
+    row.firstChild.replaceChildren(tabIcon(tab));
+  }
+  const name = row.children[1];
+  if (name.textContent !== nameOf(tab)) name.textContent = nameOf(tab);
+  const sound = row.children[2];
+  const audio = tab.playing || tab.muted;
+  sound.hidden = !audio;
+  const look = tab.muted ? "muted" : "playing";
+  if (audio && sound.dataset.look !== look) {
+    sound.dataset.look = look;
+    sound.title = tab.muted ? "Включить звук" : "Выключить звук";
+    sound.replaceChildren(glyph(tab.muted ? SILENT : SOUND));
+  }
+}
+
 function renderTabs() {
-  const first = seenTabs.size === 0;
-  $("tabs").replaceChildren(...state.tabs.map(tab => tabRow(tab, !first && !seenTabs.has(tab.id))));
-  seenTabs = new Set(state.tabs.map(t => t.id));
+  const list = $("tabs");
+  list.classList.toggle("compact", state.settings.tabStyle === "compact");
+  const live = new Set(state.tabs.map(t => t.id));
+  for (const [id, row] of rows) {
+    if (live.has(id)) continue;
+    rows.delete(id);
+    if (motion()) {
+      row.classList.add("gone");
+      setTimeout(() => row.remove(), 360);
+    } else row.remove();
+  }
+  let previous = null;
+  for (const tab of state.tabs) {
+    let row = rows.get(tab.id);
+    const fresh = !row;
+    if (fresh) {
+      row = buildRow(tab.id);
+      rows.set(tab.id, row);
+      if (!firstTabs && motion()) row.classList.add("born");
+    }
+    updateRow(row, tab);
+    let anchor = previous ? previous.nextSibling : list.firstChild;
+    while (anchor && anchor.classList.contains("gone")) anchor = anchor.nextSibling;
+    if (row !== anchor) list.insertBefore(row, anchor);
+    if (fresh && row.classList.contains("born")) requestAnimationFrame(() => requestAnimationFrame(() => row.classList.remove("born")));
+    previous = row;
+  }
+  firstTabs = false;
 }
 
 function renderMarks() {
@@ -634,7 +685,7 @@ const PRESETS = [
   { name: "Пустота", theme: "dark", accent: "#eef2f5", oled: true, hue: 215, sat: 0, bg: "#000000", fg: "#22262c", dot: "#eef2f5" },
   { name: "Сумерки", theme: "dark", accent: "#a78bfa", oled: false, hue: 262, sat: 24, bg: "#15111f", fg: "#2d2540", dot: "#a78bfa" },
 ];
-const THEME_KEYS = ["theme", "accent", "oled", "radius", "spacing", "hue", "sat", "backdrop", "backdropColor", "backdropColor2", "depth", "tabColor", "fieldColor", "textColor", "font", "fontSize", "css", "motion", "panel"];
+const THEME_KEYS = ["theme", "accent", "oled", "radius", "spacing", "hue", "sat", "backdrop", "backdropColor", "backdropColor2", "depth", "tabColor", "fieldColor", "textColor", "font", "fontSize", "css", "motion", "panel", "wallDim", "wallHome", "tabStyle"];
 const ICONS = {
   look: "M8 2.5a5.5 5.5 0 1 0 0 11c.9 0 1.3-.6 1.3-1.2 0-.8-.6-1-.6-1.7 0-.6.5-1 1.1-1h1.3a2.4 2.4 0 0 0 2.4-2.4C13.5 4.5 11.1 2.5 8 2.5zM5 8h.01M6.5 5.5h.01M9.5 5.5h.01",
   layout: "M2.5 3.5h11v9h-11zM2.5 7h11M6 7v5.5",
@@ -722,16 +773,39 @@ function presetCards(compact) {
   }));
 }
 
+function shrink(dataUrl, type) {
+  return new Promise(resolve => {
+    if (type === "image/gif") return resolve(dataUrl);
+    const image = new Image();
+    image.onload = () => {
+      const limit = Math.min(3840, Math.round(Math.max(screen.width, screen.height) * (devicePixelRatio || 1)));
+      const scale = Math.min(1, limit / Math.max(image.naturalWidth, image.naturalHeight));
+      if (scale === 1 && dataUrl.length < 2000000) return resolve(dataUrl);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.9));
+    };
+    image.onerror = () => resolve(dataUrl);
+    image.src = dataUrl;
+  });
+}
+
 function pickWallpaper() {
   const input = make("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif,image/avif" });
   input.onchange = () => {
     const file = input.files[0];
     if (!file) return;
     const note = $("wallNote");
-    if (file.size > 8 * 1024 * 1024) { if (note) note.textContent = "Картинка больше 8 МБ, выбери поменьше"; return; }
-    if (note) note.textContent = "Загружаю картинку";
+    if (file.size > 40 * 1024 * 1024) { if (note) note.textContent = "Файл больше 40 МБ, выбери поменьше"; return; }
+    if (note) note.textContent = "Готовлю картинку";
     const reader = new FileReader();
-    reader.onload = () => send("wallpaper", { data: reader.result });
+    reader.onload = async () => send("wallpaper", { data: await shrink(reader.result, file.type) });
     reader.onerror = () => { if (note) note.textContent = "Не получилось прочитать файл"; };
     reader.readAsDataURL(file);
   };
@@ -805,10 +879,21 @@ function sectionLook() {
   if (s.backdrop === "color") backRows.push(srow("Цвет фона", null, colorControl("backdropColor", "#1c2533")));
   if (s.backdrop === "gradient") backRows.push(srow("Начало градиента", null, colorControl("backdropColor", "#1c2533")), srow("Конец градиента", null, colorControl("backdropColor2", "#3b2a5c")));
   if (s.backdrop === "image" || state.notice) {
-    const choose = make("button", { className: "plain", textContent: s.wallpaperType ? "Выбрать другую" : "Выбрать картинку" });
+    const choose = make("button", { className: "plain", textContent: s.wallpaperType ? "Заменить" : "Выбрать картинку" });
     choose.onclick = pickWallpaper;
-    backRows.push(srow("Картинка", "PNG, JPEG, WebP, GIF или AVIF до 8 МБ. Хранится только на этом компьютере.", choose));
+    const parts = [];
+    if (s.wallpaperType) parts.push(make("img", { className: "thumb", src: `/wallpaper?v=${s.wallpaperRev}`, alt: "" }));
+    parts.push(choose);
+    if (s.wallpaperType) {
+      const drop = make("button", { className: "icon-btn", title: "Убрать картинку" }, glyph("M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 9h5.6l.7-9M7 7v4.5M9 7v4.5"));
+      drop.onclick = () => send("wallpaperRemove");
+      parts.push(drop);
+    }
+    backRows.push(srow("Картинка", "Файл с компьютера. Crystal уменьшает его до размера экрана и хранит у себя, в сеть картинка не уходит.", make("div", { className: "control" }, ...parts)));
+    if (s.wallpaperType) backRows.push(srow("Затемнение", "Фон тонет в цвете темы, текст на нём читается лучше", slider("wallDim", 0, 85, 1, "%")));
   }
+  if (s.backdrop !== "theme") backRows.push(srow("Фон на новой вкладке", "Вместо свечения сам фон, чёткий", swt(s.wallHome, v => change("wallHome", v))));
+
   backRows.push(make("p", { className: "note bad", id: "wallNote", textContent: state.notice || "" }));
 
   const css = make("textarea", { className: "text", rows: 6, spellcheck: false, value: s.css, placeholder: ".tab.active { box-shadow: inset 0 -2px var(--flash) }" });
@@ -861,7 +946,8 @@ function sectionLayout() {
     make("p", { className: "lede", textContent: "Где живут вкладки и сколько воздуха вокруг." }),
     make("div", { className: "group", textContent: "ПАНЕЛЬ" }),
     make("div", { className: "card" },
-      srow("Где панель", "Вкладки и адрес у верхнего или нижнего края", seg([["top", "Сверху"], ["bottom", "Снизу"]], state.settings.panel, v => change("panel", v)))),
+      srow("Где панель", "Вкладки и адрес у верхнего или нижнего края", seg([["top", "Сверху"], ["bottom", "Снизу"]], state.settings.panel, v => change("panel", v))),
+      srow("Неактивные вкладки", "Значками экономят место: открытая вкладка показывает название, прошлая плавно сворачивается", seg([["compact", "Значки"], ["full", "С названием"]], state.settings.tabStyle, v => change("tabStyle", v)))),
     make("div", { className: "group", textContent: "ФОРМА" }),
     make("div", { className: "card" },
       srow("Скругления", null, slider("radius", 0, 18, 1, "")),
@@ -1195,7 +1281,7 @@ window.crystal = {
     applyLook();
     document.body.classList.toggle("zen", !!state.focus);
     if (!state.focus) document.body.classList.remove("peek");
-    const key = JSON.stringify([state.active, state.tabs.map(t => [t.id, nameOf(t), t.icon, t.loading, t.playing, t.muted, t.live, t.awake, t.pinned])]);
+    const key = JSON.stringify([state.active, state.settings.tabStyle, state.tabs.map(t => [t.id, nameOf(t), t.icon, t.loading, t.playing, t.muted, t.live, t.awake, t.pinned, t.url === "" || t.url.startsWith("crystal:")])]);
     if (key !== tabsKey && !dragged) { tabsKey = key; renderTabs(); }
     if (before !== state.active + tab.url) {
       if (document.activeElement === address) address.blur();
@@ -1212,13 +1298,19 @@ window.crystal = {
     $("star").classList.toggle("on", state.bookmarked);
     const shield = $("shield");
     shield.hidden = !state.host;
-    $("lens").hidden = !!state.host;
+    const secure = /^https:/.test(tab.url);
+    $("lock").hidden = !secure;
+    $("lens").hidden = secure;
     shield.disabled = !state.settings.shield;
-    shield.classList.toggle("on", state.guarded);
+    shield.classList.toggle("off", !state.guarded);
     shield.title = !state.settings.shield ? "Блокировка выключена в настройках"
       : state.guarded ? `Реклама на ${state.host} блокируется. Нажми, чтобы разрешить`
       : `Реклама на ${state.host} разрешена. Нажми, чтобы блокировать`;
-    $("blocked").textContent = state.guarded ? tab.blocked : "выкл";
+    const badge = $("blocked");
+    const count = state.guarded ? tab.blocked : 0;
+    badge.hidden = count === 0;
+    const label = count > 99 ? "99+" : String(count);
+    if (badge.textContent !== label) badge.textContent = label;
     $("models").classList.toggle("on", state.ai);
     $("notesBtn").classList.toggle("on", state.notes);
     const extensions = JSON.stringify([state.extensions, state.extensionNote]);
