@@ -47,6 +47,38 @@ fn fill(template: &str, text: &str) -> String {
     template.replace("%s", &query)
 }
 
+pub fn suggest_url(text: &str, settings: &Settings) -> Option<String> {
+    let text = text.trim();
+    if text.is_empty() || text.chars().count() > 120 || text.starts_with("crystal:") || is_web(text) {
+        return None;
+    }
+    let template = match settings.engine.as_str() {
+        "google" => "https://suggestqueries.google.com/complete/search?client=firefox&ie=utf-8&oe=utf-8&q=%s",
+        "bing" => "https://api.bing.com/osjson.aspx?query=%s",
+        "brave" => "https://search.brave.com/api/suggest?q=%s",
+        _ => "https://duckduckgo.com/ac/?type=list&q=%s",
+    };
+    Some(fill(template, text))
+}
+
+pub fn parse_suggestions(body: &[u8], typed: &str) -> Vec<String> {
+    let Ok(value) = serde_json::from_slice::<serde_json::Value>(body) else { return Vec::new() };
+    let typed = typed.trim().to_lowercase();
+    let mut out: Vec<String> = Vec::new();
+    for item in value.get(1).and_then(|v| v.as_array()).into_iter().flatten() {
+        let Some(text) = item.as_str() else { continue };
+        let text = text.trim();
+        if text.is_empty() || text.to_lowercase() == typed || out.iter().any(|o| o.to_lowercase() == text.to_lowercase()) {
+            continue;
+        }
+        out.push(text.to_string());
+        if out.len() == 6 {
+            break;
+        }
+    }
+    out
+}
+
 pub fn is_web(url: &str) -> bool {
     url.starts_with("http://") || url.starts_with("https://")
 }
@@ -143,6 +175,25 @@ pub fn ai_url(text: &str, settings: &Settings) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn suggestions_follow_the_engine_and_skip_addresses() {
+        let mut settings = Settings::default();
+        assert!(suggest_url("кот", &settings).unwrap().starts_with("https://duckduckgo.com/ac/?type=list&q=%D0%BA"));
+        settings.engine = "google".into();
+        assert!(suggest_url("rust lang", &settings).unwrap().ends_with("q=rust+lang"));
+        assert_eq!(suggest_url("https://example.com", &settings), None);
+        assert_eq!(suggest_url("crystal:settings", &settings), None);
+        assert_eq!(suggest_url("   ", &settings), None);
+    }
+
+    #[test]
+    fn suggestions_are_parsed_from_opensearch_json() {
+        let body = r#"["кот",["кот","Кот в сапогах","кот бегемот","кот в сапогах",5]]"#;
+        assert_eq!(parse_suggestions(body.as_bytes(), "Кот"), vec!["Кот в сапогах", "кот бегемот"]);
+        assert!(parse_suggestions(b"<html>", "x").is_empty());
+        assert!(parse_suggestions(br#"{"a":1}"#, "x").is_empty());
+    }
 
     fn go(text: &str) -> String {
         resolve(text, &Settings::default())

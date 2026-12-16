@@ -1,10 +1,12 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const send = (cmd, rest = {}) => window.ipc.postMessage(JSON.stringify({ cmd, ...rest }));
+addEventListener("error", e => send("log", { text: `${e.message} ${e.filename || ""}:${e.lineno || 0}` }));
+addEventListener("unhandledrejection", e => send("log", { text: String(e.reason) }));
 const address = $("address"), inner = $("inner");
 
 let state = null, boot = { combos: [], engines: [], services: [], version: "" };
-let editing = null, picked = -1, options = [], shownPage = null, dragged = 0, lastLayout = "";
+let editing = null, picked = -1, options = [], lookup = null, shownPage = null, dragged = 0, lastLayout = "";
 let sources = null, settingsTab = "look", popup = null, closed = { kind: "", at: 0 }, wantFocus = false, clock = 0;
 let tabsKey = "", marksKey = "", extensionsKey = "", vpnPopupKey = "", vpnDraft = "", vpnHad = false;
 let preview = {}, currentVars = {}, lastCss = null, cssRev = 0;
@@ -319,8 +321,39 @@ function openPalette() {
   openPopup("palette", $("slot"), Math.min(620, innerWidth - 40), () => ({}), true);
 }
 
+let seenDownloads = null, downloadsTimer = 0, downloadsShown = "";
+
+function downloadsData() {
+  return { list: state.downloads.slice(-4).reverse(), again: !!(popup && popup.kind === "downloads") };
+}
+
+function watchDownloads() {
+  const list = state.downloads;
+  if (seenDownloads === null) {
+    seenDownloads = new Set(list.map(d => d.id));
+    return;
+  }
+  const fresh = list.some(d => !seenDownloads.has(d.id));
+  list.forEach(d => seenDownloads.add(d.id));
+  const open = popup && popup.kind === "downloads";
+  if (!fresh && !open) return;
+  if (fresh && !open && (state.fullscreen || document.body.classList.contains("zen"))) return;
+  const shown = JSON.stringify(list.slice(-4));
+  if (shown !== downloadsShown || fresh) {
+    downloadsShown = shown;
+    const auto = fresh && !open ? true : popup.auto;
+    openPopup("downloads", $("downloads"), 340, downloadsData, false);
+    popup.auto = auto;
+  }
+  clearTimeout(downloadsTimer);
+  if (popup.auto && !list.some(d => d.state === "active")) {
+    downloadsTimer = setTimeout(() => { if (popup && popup.kind === "downloads" && popup.auto) closePopup(); }, 6000);
+  }
+}
+
 function stopEditing() {
   editing = null;
+  lookup = null;
   options = [];
   picked = -1;
   if (popup && popup.kind === "suggestions") closePopup();
@@ -337,9 +370,19 @@ function shownAddress() {
   try { return new URL(url).host.replace(/^www\./, "") || readable(url); } catch { return url; }
 }
 
+function buildOptions() {
+  const { text, found, search, remote } = lookup;
+  const typed = { text, url: text, title: text, note: search ? "Искать" : "Открыть адрес", typed: true, address: !search };
+  const phrases = remote.slice(0, 5).map(p => ({ text: p, url: p, title: p, search: true }));
+  options = [typed, ...phrases, ...found.slice(0, phrases.length ? 3 : 5)];
+  picked = Math.min(picked, options.length - 1);
+  showSuggestions();
+}
+
 function showSuggestions() {
   const field = editing.closest(".field");
-  openPopup("suggestions", field, field.getBoundingClientRect().width, () => ({ options, picked }), false);
+  const again = !!(popup && popup.kind === "suggestions");
+  openPopup("suggestions", field, field.getBoundingClientRect().width, () => ({ options, picked, again }), false);
 }
 
 function go(text, ai) {
@@ -358,7 +401,11 @@ function bindField(input, gem) {
   };
   input.onblur = () => setTimeout(() => { if (editing === input && document.activeElement !== input) stopEditing(); }, 150);
   input.oninput = () => {
-    if (input.value.trim()) return send("suggest", { text: input.value });
+    if (input.value.trim()) {
+      if (options.length) options[0] = { ...options[0], text: input.value, url: input.value, title: input.value };
+      return send("suggest", { text: input.value });
+    }
+    lookup = null;
     options = [];
     if (popup && popup.kind === "suggestions") closePopup();
   };
@@ -374,7 +421,7 @@ function bindField(input, gem) {
     } else if (e.key === "Enter") {
       e.preventDefault();
       const option = options[picked];
-      const text = !e.ctrlKey && option ? option.text || option.url : input.value;
+      const text = !e.ctrlKey && option && picked > 0 ? option.text || option.url : input.value;
       if (text.trim()) go(text, e.ctrlKey);
     }
   };
@@ -393,7 +440,10 @@ for (const node of document.querySelectorAll("[data-cmd]")) node.onclick = () =>
 const CODES = { bookmarks: 0x4F * 8 + 3, history: 0x48 * 8 + 1, downloads: 0x4A * 8 + 1, settings: 0xBC * 8 + 1, notes: 0x45 * 8 + 3 };
 const openPage = name => send("key", { code: CODES[name] });
 $("settings").onclick = () => openPage("settings");
-$("downloads").onclick = () => openPage("downloads");
+$("downloads").onclick = () => {
+  downloadsShown = "";
+  togglePopup("downloads", $("downloads"), 340, downloadsData);
+};
 $("notesBtn").onclick = () => openPage("notes");
 $("vpnBtn").onclick = () => {
   if (!state.vpn.configured) return send("openVpn");
@@ -470,7 +520,7 @@ function showToast(toast) {
   $("toastText").textContent = toast.text;
   const action = $("toastAction");
   action.hidden = !toast.action;
-  action.textContent = toast.action === "revealShot" ? "Показать" : "";
+  action.textContent = { revealShot: "Показать", update: "Перезапустить", restart: "Перезапустить" }[toast.action] || "";
   action.onclick = e => { e.stopPropagation(); send(toast.action); hideToast(); };
   el.onmousedown = e => { if (e.target !== action) { e.preventDefault(); hideToast(true); address.focus(); } };
   el.classList.remove("leaving");
@@ -977,6 +1027,7 @@ function sectionSearch() {
     make("p", { className: "lede", textContent: "Поисковая система и ИИ-модель сбоку." }),
     make("div", { className: "group", textContent: "ПОИСКОВАЯ СИСТЕМА" }),
     make("div", { className: "card" }, srow("Поисковик", "Без слежки и персональной выдачи", pills, true)),
+    make("div", { className: "card", style: "margin-top:12px" }, toggleRow("Подсказки поисковика", "Варианты запросов под адресной строкой. Пока включён VPN, текст поисковику не отправляется", "suggest")),
   ];
   if (state.settings.engine === "custom") {
     const custom = make("input", { className: "text", type: "text", value: state.settings.customEngine, placeholder: "https://site.com/?q=%s", style: "width:320px" });
@@ -1132,15 +1183,32 @@ function sectionVpn() {
 }
 
 function sectionSystem() {
+  const up = state.update || {};
+  const check = make("button", { className: "plain", textContent: up.busy ? "Проверяю…" : "Проверить", disabled: !!up.busy });
+  check.onclick = () => send("checkUpdates");
+  const status = up.ready
+    ? `Скачана версия ${up.ready}. Она установится при перезапуске`
+    : up.error ? `Последняя проверка не удалась: ${up.error}` : "Crystal проверяет обновления сам, раз в 6 часов";
+  const versionRow = srow("Версия", status, make("span", { className: "val", textContent: "Crystal " + boot.version }));
+  const updateRow = up.ready
+    ? srow("Обновление готово", null, (() => { const b = make("button", { className: "plain accent", textContent: "Перезапустить и обновить" }); b.onclick = () => send("update"); return b; })())
+    : srow("Проверить обновления", null, check);
+  const defaults = make("button", { className: "plain", textContent: "Открыть параметры Windows" });
+  defaults.onclick = () => send("defaultBrowser");
   return [
     make("h1", { textContent: "Система" }),
-    make("p", { className: "lede", textContent: "О браузере и файлах." }),
+    make("p", { className: "lede", textContent: "О браузере, обновлениях и файлах." }),
     make("div", { className: "card" },
-      srow("Версия", null, make("span", { className: "val", textContent: "Crystal " + boot.version })),
+      versionRow,
+      updateRow,
+      toggleRow("Обновляться автоматически", "Новая версия скачивается в фоне и ставится при следующем запуске", "updates")),
+    make("div", { className: "group", textContent: "БРАУЗЕР ПО УМОЛЧАНИЮ" }),
+    make("div", { className: "card" },
+      srow("Сделать Crystal главным", "Windows разрешает выбрать браузер по умолчанию только в своих параметрах. Там нажми «Сделать по умолчанию» у Crystal", defaults)),
+    make("div", { className: "card", style: "margin-top:12px" },
       srow("Движок", "Страницы рисует системный WebView2", make("span", { className: "val", textContent: "WebView2" })),
       srow("Данные", "Папка профиля", make("span", { className: "val", textContent: "%LOCALAPPDATA%\\Crystal" })),
       srow("Снимки страниц", "Сохраняются в папку «Изображения», раздел Crystal", make("span", { className: "val", textContent: "Ctrl+Shift+S" }))),
-    make("p", { className: "note", textContent: "Браузером по умолчанию Crystal пока не становится сам: выбери его в параметрах Windows." }),
   ];
 }
 
@@ -1402,6 +1470,7 @@ window.crystal = {
     const active = state.downloads.filter(d => d.state === "active");
     $("downloads").hidden = !state.downloads.length;
     $("downloads").classList.toggle("busy", active.length > 0);
+    watchDownloads();
     document.body.classList.toggle("full", state.fullscreen);
     renderSide();
     renderPage();
@@ -1415,9 +1484,15 @@ window.crystal = {
   },
   suggest(text, found, search) {
     if (!editing || text !== editing.value) return;
-    options = [{ text, url: text, title: text, note: search ? "Искать" : "Открыть адрес" }, ...found.slice(0, 5)];
+    const remote = lookup && text.startsWith(lookup.text) ? lookup.remote.filter(p => p.toLowerCase().startsWith(text.trim().toLowerCase())) : [];
+    lookup = { text, found, search, remote };
     picked = 0;
-    showSuggestions();
+    buildOptions();
+  },
+  remote(text, list) {
+    if (!editing || !lookup || text !== editing.value || lookup.text !== text) return;
+    lookup.remote = list;
+    buildOptions();
   },
   notes(data) {
     if (!state || !state.notes || data.host !== state.host) return;

@@ -512,6 +512,13 @@ pub fn find(view: &WebView) {
     }
 }
 
+pub fn show_quietly(view: &WebView) {
+    unsafe {
+        let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(view.hwnd(), windows::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE);
+        let _ = view.controller().SetIsVisible(true);
+    }
+}
+
 pub fn raise(view: &WebView) {
     unsafe {
         let flags = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE;
@@ -655,6 +662,24 @@ impl Drop for Net {
 }
 
 pub fn post_json(host: &str, path: &str, agent: &str, headers: &str, body: &str) -> std::result::Result<(u16, String), String> {
+    let (status, bytes) = http("POST", host, path, agent, headers, body.as_bytes(), 1_000_000)?;
+    Ok((status, String::from_utf8_lossy(&bytes).into_owned()))
+}
+
+pub fn get(url: &str, agent: &str, limit: usize) -> std::result::Result<(u16, Vec<u8>), String> {
+    let parsed = url::Url::parse(url).map_err(|e| e.to_string())?;
+    if parsed.scheme() != "https" {
+        return Err("нужен https".into());
+    }
+    let host = parsed.host_str().ok_or("нет адреса")?;
+    let path = match parsed.query() {
+        Some(query) => format!("{}?{query}", parsed.path()),
+        None => parsed.path().to_string(),
+    };
+    http("GET", host, &path, agent, "", &[], limit)
+}
+
+fn http(method: &str, host: &str, path: &str, agent: &str, headers: &str, body: &[u8], limit: usize) -> std::result::Result<(u16, Vec<u8>), String> {
     use windows::Win32::Networking::WinHttp::*;
     use windows::core::PCWSTR;
     let fail = |what: &str| format!("{what}: {}", windows::core::Error::from_thread().message());
@@ -663,19 +688,19 @@ pub fn post_json(host: &str, path: &str, agent: &str, headers: &str, body: &str)
         if session.0.is_null() {
             return Err(fail("сеть недоступна"));
         }
-        let _ = WinHttpSetTimeouts(session.0, 10_000, 10_000, 15_000, 20_000);
+        let _ = WinHttpSetTimeouts(session.0, 10_000, 10_000, 15_000, 30_000);
         let connect = Net(WinHttpConnect(session.0, &HSTRING::from(host), INTERNET_DEFAULT_HTTPS_PORT, 0));
         if connect.0.is_null() {
             return Err(fail("нет соединения"));
         }
-        let request = Net(WinHttpOpenRequest(connect.0, w!("POST"), &HSTRING::from(path), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), WINHTTP_FLAG_SECURE));
+        let request = Net(WinHttpOpenRequest(connect.0, &HSTRING::from(method), &HSTRING::from(path), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), WINHTTP_FLAG_SECURE));
         if request.0.is_null() {
             return Err(fail("запрос не создан"));
         }
         let headers: Vec<u16> = headers.encode_utf16().collect();
-        let bytes = body.as_bytes();
-        WinHttpSendRequest(request.0, Some(&headers), Some(bytes.as_ptr() as *const _), bytes.len() as u32, bytes.len() as u32, 0)
-            .map_err(|e| e.message())?;
+        let extra = if headers.is_empty() { None } else { Some(headers.as_slice()) };
+        let data = if body.is_empty() { None } else { Some(body.as_ptr() as *const _) };
+        WinHttpSendRequest(request.0, extra, data, body.len() as u32, body.len() as u32, 0).map_err(|e| e.message())?;
         WinHttpReceiveResponse(request.0, std::ptr::null_mut()).map_err(|e| e.message())?;
         let mut status = 0u32;
         let mut size = std::mem::size_of::<u32>() as u32;
@@ -691,14 +716,14 @@ pub fn post_json(host: &str, path: &str, agent: &str, headers: &str, body: &str)
             out.resize(start + available as usize, 0);
             let mut read = 0u32;
             if WinHttpReadData(request.0, out[start..].as_mut_ptr() as *mut _, available, &mut read).is_err() {
-                break;
+                return Err(fail("связь оборвалась"));
             }
             out.truncate(start + read as usize);
-            if out.len() > 1_000_000 {
-                break;
+            if out.len() > limit {
+                return Err("ответ слишком большой".into());
             }
         }
-        Ok((status as u16, String::from_utf8_lossy(&out).into_owned()))
+        Ok((status as u16, out))
     }
 }
 
@@ -721,6 +746,12 @@ pub fn low_memory() -> bool {
         ..Default::default()
     };
     unsafe { GlobalMemoryStatusEx(&mut status).is_ok() && status.dwMemoryLoad >= 88 }
+}
+
+pub fn launch(path: &Path) {
+    unsafe {
+        let _ = windows::Win32::UI::Shell::ShellExecuteW(None, w!("open"), &HSTRING::from(path.as_os_str()), windows::core::PCWSTR::null(), windows::core::PCWSTR::null(), windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL);
+    }
 }
 
 pub fn reveal(path: &Path) {
@@ -750,5 +781,92 @@ pub fn single(dir: &Path, url: Option<&str>, wake: impl Fn() + Send + 'static) -
             }
         });
         true
+    }
+}
+
+const CLASS: &str = r"Software\Classes\CrystalHTML";
+const CLIENT: &str = r"Software\Clients\StartMenuInternet\Crystal";
+
+fn reg_text(path: &str, name: &str, value: &str) {
+    use windows::Win32::System::Registry::*;
+    unsafe {
+        let mut key = HKEY::default();
+        if RegCreateKeyExW(HKEY_CURRENT_USER, &HSTRING::from(path), None, windows::core::PCWSTR::null(), REG_OPTION_NON_VOLATILE, KEY_WRITE, None, &mut key, None).is_err() {
+            return;
+        }
+        let wide: Vec<u8> = value.encode_utf16().chain(Some(0)).flat_map(|unit| unit.to_le_bytes()).collect();
+        let name = if name.is_empty() { None } else { Some(HSTRING::from(name)) };
+        let _ = match &name {
+            Some(name) => RegSetValueExW(key, name, None, REG_SZ, Some(&wide)),
+            None => RegSetValueExW(key, windows::core::PCWSTR::null(), None, REG_SZ, Some(&wide)),
+        };
+        let _ = RegCloseKey(key);
+    }
+}
+
+fn reg_read(path: &str) -> Option<String> {
+    use windows::Win32::System::Registry::*;
+    unsafe {
+        let mut key = HKEY::default();
+        if RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(path), None, KEY_READ, &mut key).is_err() {
+            return None;
+        }
+        let mut buffer = [0u16; 1024];
+        let mut size = (buffer.len() * 2) as u32;
+        let result = RegQueryValueExW(key, windows::core::PCWSTR::null(), None, None, Some(buffer.as_mut_ptr() as *mut u8), Some(&mut size));
+        let _ = RegCloseKey(key);
+        if result.is_err() {
+            return None;
+        }
+        let units = (size as usize / 2).min(buffer.len());
+        Some(String::from_utf16_lossy(&buffer[..units]).trim_end_matches('\0').to_string())
+    }
+}
+
+pub fn ensure_registered() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    let want = format!("\"{}\" \"%1\"", exe.display());
+    if reg_read(&format!(r"{CLASS}\shell\open\command")).as_deref() != Some(want.as_str()) {
+        register_browser();
+    }
+}
+
+pub fn register_browser() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    let exe = exe.display().to_string();
+    let icon = format!("{exe},0");
+    let open = format!("\"{exe}\" \"%1\"");
+    reg_text(CLASS, "", "Crystal HTML Document");
+    reg_text(&format!(r"{CLASS}\Application"), "ApplicationName", "Crystal");
+    reg_text(&format!(r"{CLASS}\Application"), "ApplicationIcon", &icon);
+    reg_text(&format!(r"{CLASS}\DefaultIcon"), "", &icon);
+    reg_text(&format!(r"{CLASS}\shell\open\command"), "", &open);
+    reg_text(CLIENT, "", "Crystal");
+    reg_text(&format!(r"{CLIENT}\DefaultIcon"), "", &icon);
+    reg_text(&format!(r"{CLIENT}\shell\open\command"), "", &format!("\"{exe}\""));
+    let caps = format!(r"{CLIENT}\Capabilities");
+    reg_text(&caps, "ApplicationName", "Crystal");
+    reg_text(&caps, "ApplicationIcon", &icon);
+    reg_text(&caps, "ApplicationDescription", "Лёгкий браузер с блокировкой рекламы и VPN");
+    reg_text(&format!(r"{caps}\StartMenu"), "StartMenuInternet", "Crystal");
+    for scheme in ["http", "https"] {
+        reg_text(&format!(r"{caps}\URLAssociations"), scheme, "CrystalHTML");
+    }
+    for ext in [".htm", ".html", ".shtml", ".xht", ".xhtml", ".svg"] {
+        reg_text(&format!(r"{caps}\FileAssociations"), ext, "CrystalHTML");
+        reg_text(&format!(r"Software\Classes\{ext}\OpenWithProgids"), "CrystalHTML", "");
+    }
+    reg_text(r"Software\RegisteredApplications", "Crystal", r"Software\Clients\StartMenuInternet\Crystal\Capabilities");
+    unsafe {
+        windows::Win32::UI::Shell::SHChangeNotify(windows::Win32::UI::Shell::SHCNE_ASSOCCHANGED, windows::Win32::UI::Shell::SHCNF_IDLIST, None, None);
+    }
+}
+
+pub fn open_default_apps() {
+    unsafe {
+        let shown = windows::Win32::UI::Shell::ShellExecuteW(None, w!("open"), w!("ms-settings:defaultapps?registeredAppUser=Crystal"), windows::core::PCWSTR::null(), windows::core::PCWSTR::null(), windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL);
+        if (shown.0 as isize) <= 32 {
+            let _ = windows::Win32::UI::Shell::ShellExecuteW(None, w!("open"), w!("ms-settings:defaultapps"), windows::core::PCWSTR::null(), windows::core::PCWSTR::null(), windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL);
+        }
     }
 }

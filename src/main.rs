@@ -12,6 +12,7 @@ mod store;
 mod system;
 mod tabs;
 mod tunnel;
+mod update;
 mod vpn;
 #[cfg(windows)]
 mod win;
@@ -24,6 +25,11 @@ fn main() {
             system::wait_for(pid);
         }
         args.drain(..args.len().min(2));
+    }
+    #[cfg(windows)]
+    if args.first().is_some_and(|a| a == "--register") {
+        win::register_browser();
+        return;
     }
     if args.first().is_some_and(|a| a == "--build-filters") {
         let dir = args.get(1).map_or_else(system::data_dir, Into::into);

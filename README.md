@@ -75,3 +75,12 @@ Crystal не переносит сохранённые пароли из дру�
     cargo build --release --target x86_64-pc-windows-gnu
 
 Тесты: `cargo test`.
+
+## Выпуск обновления
+
+1. Подними версию в `Cargo.toml` и `setup/Cargo.toml` (они должны совпадать).
+2. Склонируй ветку `gh-pages` репозитория сайта и запусти `scripts/release.sh путь/к/gh-pages`.
+3. Скрипт соберёт `Crystal-Setup.exe`, ZIP и `crystal/latest.json` с хешем установщика.
+4. Закоммить и запушь `gh-pages`. Все установленные Crystal увидят новую версию в течение 6 часов, скачают её в фоне и поставят при следующем запуске.
+
+Установщик `Crystal-Setup.exe` понимает ключи `--update --after PID --dir ПАПКА [--launch]` (тихое обновление) и `--uninstall`.

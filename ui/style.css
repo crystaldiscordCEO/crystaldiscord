@@ -319,6 +319,24 @@ body.calm #box { animation: none; }
 .item .x:hover { background: var(--edge); color: var(--ink); }
 .item .x svg { width: 11px; height: 11px; }
 .suggestions .item small { margin: 0; flex: 1 1 0; }
+.suggestions .item .glyph { width: 14px; height: 14px; }
+.dl { display: flex; align-items: center; gap: 11px; padding: 8px 8px 8px 10px; border-radius: 8px; }
+.dl.done { cursor: pointer; }
+.dl.done:hover { background: var(--hover); }
+.dl > .glyph { width: 18px; height: 18px; flex: none; color: var(--mute); }
+.dl.failed > .glyph { color: var(--warn); }
+.dl .meta { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.dl .meta b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl .meta small { color: var(--mute); font-size: 12px; }
+.dl .meta small.bad { color: var(--warn); }
+.dl .bar { height: 3px; margin-top: 3px; border-radius: 2px; background: var(--edge); overflow: hidden; }
+.dl .bar i { display: block; height: 100%; border-radius: 2px; background: var(--flash); transition: width .25s var(--ease); }
+.dl .bar.wait i { animation: crawl 1.2s ease-in-out infinite; }
+.dl .act { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 7px; color: var(--mute); }
+.dl .act:hover { background: var(--edge); color: var(--ink); }
+.dl .act svg { width: 15px; height: 15px; }
+@keyframes crawl { from { transform: translateX(-110%); } to { transform: translateX(360%); } }
+body.calm .dl .bar.wait i { animation: none; }
 #box hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--edge) 80%, transparent); margin: 6px 0; }
 #box .title { font-weight: 600; padding: 6px 10px 8px; }
 #box .heading { font-size: 11px; color: var(--mute); padding: 10px 10px 4px; letter-spacing: .04em; }

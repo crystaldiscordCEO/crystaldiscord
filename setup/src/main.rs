@@ -16,24 +16,30 @@ mod setup {
     use std::path::{Path, PathBuf};
     use std::process::Command;
 
-    use windows::Win32::Foundation::ERROR_SUCCESS;
+    use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS};
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
+    use windows::Win32::UI::Controls::{
+        TASKDIALOG_BUTTON, TASKDIALOGCONFIG, TDCBF_CANCEL_BUTTON, TDF_ALLOW_DIALOG_CANCELLATION, TDF_VERIFICATION_FLAG_CHECKED,
+        TaskDialogIndirect,
+    };
     use windows::Win32::Globalization::GetUserDefaultUILanguage;
     use windows::Win32::System::Com::{
         CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile,
     };
     use windows::Win32::System::Registry::{
         HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_DWORD, REG_OPTION_NON_VOLATILE, REG_SZ,
-        RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
+        RegCloseKey, RegCreateKeyExW, RegDeleteKeyValueW, RegDeleteTreeW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
     };
     use windows::Win32::UI::Shell::{
-        FOLDERID_Desktop, FOLDERID_Programs, FOLDERID_UserProgramFiles, IShellLinkW, KF_FLAG_DEFAULT,
-        SHGetKnownFolderPath, ShellExecuteW, ShellLink,
+        FOLDERID_Desktop, FOLDERID_Programs, FOLDERID_UserProgramFiles, IShellLinkW, KF_FLAG_DEFAULT, SHCNE_ASSOCCHANGED,
+        SHCNF_IDLIST, SHChangeNotify, SHGetKnownFolderPath, ShellExecuteW, ShellLink,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        IDRETRY, IDYES, MB_DEFBUTTON2, MB_ICONERROR, MB_ICONINFORMATION, MB_ICONQUESTION, MB_ICONWARNING, MB_OK,
+        IDCANCEL, IDRETRY, IDYES, MB_YESNOCANCEL, MB_DEFBUTTON2, MB_ICONERROR, MB_ICONINFORMATION, MB_ICONQUESTION, MB_ICONWARNING, MB_OK,
         MB_RETRYCANCEL, MB_SETFOREGROUND, MB_YESNO, MESSAGEBOX_RESULT, MESSAGEBOX_STYLE, MessageBoxW, SW_SHOWNORMAL,
     };
-    use windows::core::{GUID, HSTRING, Interface, PCWSTR};
+    use windows::core::{BOOL, GUID, HSTRING, Interface, PCWSTR};
 
     const EXE: &[u8] = include_bytes!("../payload/crystal.exe");
     const LOADER: &[u8] = include_bytes!("../payload/WebView2Loader.dll");
@@ -45,8 +51,13 @@ mod setup {
     const NO_WINDOW: u32 = 0x0800_0000;
 
     pub fn run() {
-        if std::env::args().any(|arg| arg == "--uninstall") {
+        let args: Vec<String> = std::env::args().skip(1).collect();
+        if args.iter().any(|arg| arg == "--uninstall") {
             uninstall();
+            return;
+        }
+        if args.iter().any(|arg| arg == "--update") {
+            update(&args);
             return;
         }
         if !runtime()
@@ -60,14 +71,16 @@ mod setup {
         {
             open(RUNTIME_URL);
         }
+        let Some(default) = welcome() else { return };
         match install() {
             Ok(Some(exe)) => {
+                let _ = Command::new(&exe).arg("--register").status();
                 if runtime() {
-                    let mut command = Command::new(&exe);
-                    if let Some(dir) = exe.parent() {
-                        command.current_dir(dir);
-                    }
-                    let _ = command.spawn();
+                    start(&exe);
+                }
+                if default {
+                    std::thread::sleep(std::time::Duration::from_millis(2500));
+                    open("ms-settings:defaultapps?registeredAppUser=Crystal");
                 }
             }
             Ok(None) => {}
@@ -75,6 +88,108 @@ mod setup {
                 let text = format!("{}\n\n{error}", say("Не удалось установить Crystal.", "Could not install Crystal."));
                 ask(&text, MB_OK | MB_ICONERROR);
             }
+        }
+    }
+
+    fn start(exe: &Path) {
+        let mut command = Command::new(exe);
+        if let Some(dir) = exe.parent() {
+            command.current_dir(dir);
+        }
+        let _ = command.spawn();
+    }
+
+    fn welcome() -> Option<bool> {
+        let title = HSTRING::from("Crystal");
+        let main = HSTRING::from(format!("{} Crystal {VERSION}", say("Установить", "Install")));
+        let content = HSTRING::from(say(
+            "Браузер поставится в твою папку пользователя, права администратора не нужны. Ярлыки появятся на рабочем столе и в меню «Пуск».",
+            "The browser goes into your user folder, no admin rights needed. Shortcuts appear on the desktop and in the Start menu.",
+        ));
+        let check = HSTRING::from(say("Сделать Crystal браузером по умолчанию", "Make Crystal the default browser"));
+        let footer = HSTRING::from(say(
+            "Windows попросит подтвердить выбор в своих параметрах: нажми «Сделать по умолчанию» у Crystal.",
+            "Windows will ask you to confirm in its settings: press “Set default” next to Crystal.",
+        ));
+        let label = HSTRING::from(say("Установить", "Install"));
+        let buttons = [TASKDIALOG_BUTTON { nButtonID: 100, pszButtonText: PCWSTR(label.as_ptr()) }];
+        let mut config = TASKDIALOGCONFIG {
+            cbSize: std::mem::size_of::<TASKDIALOGCONFIG>() as u32,
+            dwFlags: TDF_ALLOW_DIALOG_CANCELLATION | TDF_VERIFICATION_FLAG_CHECKED,
+            dwCommonButtons: TDCBF_CANCEL_BUTTON,
+            pszWindowTitle: PCWSTR(title.as_ptr()),
+            pszMainInstruction: PCWSTR(main.as_ptr()),
+            pszContent: PCWSTR(content.as_ptr()),
+            cButtons: buttons.len() as u32,
+            pButtons: buttons.as_ptr(),
+            nDefaultButton: 100,
+            pszVerificationText: PCWSTR(check.as_ptr()),
+            pszFooter: PCWSTR(footer.as_ptr()),
+            ..Default::default()
+        };
+        unsafe {
+            if let Ok(module) = GetModuleHandleW(None) {
+                config.hInstance = module.into();
+                config.Anonymous1.pszMainIcon = PCWSTR(1 as *const u16);
+            }
+            let mut pressed = 0i32;
+            let mut checked = BOOL(0);
+            match TaskDialogIndirect(&config, Some(&mut pressed), None, Some(&mut checked)) {
+                Ok(()) => (pressed == 100).then_some(checked.as_bool()),
+                Err(_) => {
+                    let answer = ask(
+                        say("Установить Crystal?\n\n«Да»: установить и сделать браузером по умолчанию.\n«Нет»: просто установить.", "Install Crystal?\n\nYes: install and make it the default browser.\nNo: just install."),
+                        MB_YESNOCANCEL | MB_ICONQUESTION,
+                    );
+                    if answer == IDCANCEL { None } else { Some(answer == IDYES) }
+                }
+            }
+        }
+    }
+
+    fn update(args: &[String]) {
+        let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
+        if let Some(pid) = value("--after").and_then(|p| p.parse::<u32>().ok()) {
+            unsafe {
+                if let Ok(process) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
+                    let _ = WaitForSingleObject(process, 30_000);
+                    let _ = CloseHandle(process);
+                }
+            }
+        }
+        let Some(dir) = value("--dir").map(PathBuf::from).or_else(home) else { return };
+        let launch = args.iter().any(|a| a == "--launch");
+        let mut written = false;
+        for _ in 0..40 {
+            let result = fs::write(dir.join("crystal.exe"), EXE).and_then(|()| fs::write(dir.join("WebView2Loader.dll"), LOADER));
+            match result {
+                Ok(()) => {
+                    written = true;
+                    break;
+                }
+                Err(error) if busy(&error) => std::thread::sleep(std::time::Duration::from_millis(500)),
+                Err(_) => break,
+            }
+        }
+        if written {
+            let remover = dir.join("uninstall.exe");
+            if remover.exists() {
+                if let Ok(me) = std::env::current_exe() {
+                    let _ = fs::copy(me, &remover);
+                }
+                register(&dir);
+            }
+        } else if launch {
+            ask(
+                say(
+                    "Обновление Crystal не установилось. Скачай новую версию с сайта.",
+                    "The Crystal update did not install. Download the new version from the website.",
+                ),
+                MB_OK | MB_ICONWARNING,
+            );
+        }
+        if launch {
+            start(&dir.join("crystal.exe"));
         }
     }
 
@@ -138,7 +253,15 @@ mod setup {
             let _ = gone(&folder.join("Crystal.lnk"));
         }
         unsafe {
-            let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(KEY));
+            for key in [KEY, r"Software\Classes\CrystalHTML", r"Software\Clients\StartMenuInternet\Crystal"] {
+                let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(key));
+            }
+            let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(r"Software\RegisteredApplications"), &HSTRING::from("Crystal"));
+            for ext in [".htm", ".html", ".shtml", ".xht", ".xhtml", ".svg"] {
+                let path = format!(r"Software\Classes\{ext}\OpenWithProgids");
+                let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(path), &HSTRING::from("CrystalHTML"));
+            }
+            SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None);
         }
         if let Some(data) = std::env::var_os("LOCALAPPDATA").map(|base| PathBuf::from(base).join("Crystal")) {
             if data.exists()

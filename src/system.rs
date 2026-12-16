@@ -3,7 +3,7 @@ use std::path::Path;
 use std::path::PathBuf;
 
 #[cfg(windows)]
-pub use crate::win::{fetch, low_memory, post_json, reveal, single, wait_for};
+pub use crate::win::{fetch, get, launch, low_memory, post_json, reveal, single, wait_for};
 
 #[cfg(not(windows))]
 pub fn fetch(url: &str, to: &Path) -> bool {
@@ -29,6 +29,20 @@ pub fn post_json(host: &str, path: &str, agent: &str, headers: &str, body: &str)
 }
 
 #[cfg(not(windows))]
+pub fn get(url: &str, agent: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
+    let output = std::process::Command::new("curl")
+        .args(["-sL", "--max-time", "30", "--max-filesize", &limit.to_string(), "-w", "\n%{http_code}", "-A", agent])
+        .arg(url)
+        .output()
+        .map_err(|e| e.to_string())?;
+    let mut body = output.stdout;
+    let cut = body.iter().rposition(|&b| b == b'\n').ok_or("пустой ответ")?;
+    let code = String::from_utf8_lossy(&body[cut + 1..]).trim().parse().unwrap_or(0);
+    body.truncate(cut);
+    Ok((code, body))
+}
+
+#[cfg(not(windows))]
 pub fn wait_for(_pid: u32) {
     std::thread::sleep(std::time::Duration::from_millis(700));
 }
@@ -43,6 +57,11 @@ pub fn reveal(path: &Path) {
     if let Some(dir) = path.parent() {
         let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
     }
+}
+
+#[cfg(not(windows))]
+pub fn launch(path: &Path) {
+    let _ = std::process::Command::new("xdg-open").arg(path).spawn();
 }
 
 #[cfg(not(windows))]

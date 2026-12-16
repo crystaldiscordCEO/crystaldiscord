@@ -1,6 +1,8 @@
 "use strict";
 const box = document.getElementById("box");
 const send = (cmd, rest = {}) => window.ipc.postMessage(JSON.stringify({ cmd, ...rest }));
+addEventListener("error", e => send("log", { text: `${e.message} ${e.filename || ""}:${e.lineno || 0}` }));
+addEventListener("unhandledrejection", e => send("log", { text: String(e.reason) }));
 let kind = "";
 let current = null;
 
@@ -27,9 +29,14 @@ const STACK = "M2.5 5.5h11v8h-11zM4.5 3h7";
 const BOLT = "M9 2 4 9h4l-1 5 5-7H8z";
 const STAR = "M4.5 3h7v10L8 10.4 4.5 13z";
 const CLOCK = "M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM8 5v3.2l2.2 1.5";
+const FILE = "M4 1.8h5.2L12.5 5v9.2H4zM9 1.8V5.3h3.5";
+const FOLDER = "M1.8 4.2h4.3l1.4 1.5h6.7v7.5H1.8z";
+const FAILED = "M8 2.2 14.3 13.5H1.7zM8 6.5v3.2M8 11.6v.1";
+const size = bytes => bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + " КБ" : (bytes / 1048576).toFixed(1) + " МБ";
 
 function fit() {
-  send("popupSize", { h: Math.ceil(box.getBoundingClientRect().height) });
+  const edges = box.offsetHeight - box.clientHeight;
+  send("popupSize", { h: Math.ceil(box.scrollHeight + edges) });
 }
 
 function item(text, run, props = {}) {
@@ -187,9 +194,12 @@ const VIEWS = {
   },
   suggestions({ options, picked }) {
     return options.map((option, i) => {
-      const row = make("div", { className: "item" + (i === picked ? " picked" : "") },
+      const icon = option.search ? LENS : option.typed ? (option.address ? PAGE : LENS) : option.bookmark ? STAR : CLOCK;
+      const note = option.search ? "" : option.note || option.url.replace(/^https?:\/\/(www\.)?/, "");
+      const row = make("div", { className: "item" + (i === picked ? " picked" : "") + (option.search ? " phrase" : "") },
+        glyph(icon, "glyph"),
         make("span", { textContent: option.title || option.url }),
-        make("small", { textContent: option.note || option.url.replace(/^https?:\/\/(www\.)?/, "") }));
+        note ? make("small", { textContent: note }) : null);
       row.onmousedown = e => {
         e.preventDefault();
         send(e.ctrlKey ? "ask" : "go", { text: option.text || option.url });
@@ -197,6 +207,34 @@ const VIEWS = {
       };
       return row;
     });
+  },
+  downloads({ list }) {
+    const rows = list.map(d => {
+      const info = d.state === "active"
+        ? (d.total > 0 ? `${size(d.received)} из ${size(d.total)}` : size(d.received))
+        : d.state === "done" ? `${size(d.received)}, готово` : "Не скачалось";
+      const meta = make("div", { className: "meta" },
+        make("b", { textContent: d.name || "Файл" }),
+        make("small", { className: d.state === "failed" ? "bad" : "", textContent: info }));
+      if (d.state === "active") {
+        const bar = make("div", { className: "bar" + (d.total > 0 ? "" : " wait") }, make("i", { style: `width:${d.total > 0 ? Math.min(100, d.received / d.total * 100).toFixed(1) : 30}%` }));
+        meta.append(bar);
+      }
+      const row = make("div", { className: "dl " + d.state }, glyph(d.state === "failed" ? FAILED : FILE, "glyph"), meta);
+      if (d.state === "done") {
+        row.title = "Открыть файл";
+        row.onclick = () => { send("openFile", { id: d.id }); send("popupClose"); };
+        const folder = make("button", { className: "act", title: "Показать в папке" }, glyph(FOLDER));
+        folder.onclick = e => { e.stopPropagation(); send("reveal", { id: d.id }); send("popupClose"); };
+        row.append(folder);
+      } else if (d.state === "active") {
+        const stop = make("button", { className: "act", title: "Отменить" }, glyph(CROSS));
+        stop.onclick = e => { e.stopPropagation(); send("cancel", { id: d.id }); };
+        row.append(stop);
+      }
+      return row;
+    });
+    return [make("p", { className: "title", textContent: "Загрузки" }), ...rows, make("hr"), item("Все загрузки", () => send("run", { id: "downloads", arg: "" }))];
   },
   models({ services, current: chosen, open }) {
     const rows = services.map(([id, name]) => {
@@ -278,13 +316,16 @@ function paint(data) {
 
 window.popup = {
   show(next) {
+    const again = next.kind === kind && next.data && next.data.again;
     kind = next.kind;
     current = next.data;
     paint(next.data);
     box.className = kind;
-    box.style.animation = "none";
-    void box.offsetHeight;
-    box.style.animation = "";
+    if (!again) {
+      box.style.animation = "none";
+      void box.offsetHeight;
+      box.style.animation = "";
+    }
     box.replaceChildren(...VIEWS[kind](next.data).filter(Boolean));
     fit();
   },

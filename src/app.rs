@@ -46,6 +46,8 @@ pub enum Event {
     Imported { id: String, name: String, data: import::Imported },
     Vpn,
     VpnProfile(Result<vpn::Profile, String>),
+    Suggested { text: String, list: Vec<String> },
+    Update(Result<Option<(crate::update::Release, PathBuf)>, String>),
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -97,6 +99,11 @@ enum Command {
     Settings { value: Settings },
     Cancel { id: u64 },
     Reveal { id: u64 },
+    OpenFile { id: u64 },
+    Update,
+    CheckUpdates,
+    Log { text: String },
+    DefaultBrowser,
     FocusPage,
     Popup { kind: String, rect: Slot, data: Value, focus: bool },
     PopupReady,
@@ -147,6 +154,16 @@ struct Popup {
 }
 
 #[derive(Default)]
+struct Updates {
+    ready: Option<(crate::update::Release, PathBuf)>,
+    checked: Option<Instant>,
+    busy: bool,
+    manual: bool,
+    applied: bool,
+    error: String,
+}
+
+#[derive(Default)]
 struct Vpn {
     stored: vpn::Stored,
     relay: Option<socks::Relay>,
@@ -159,6 +176,8 @@ struct Vpn {
 
 struct App {
     vpn: Vpn,
+    updates: Updates,
+    born: Instant,
     section: Option<&'static str>,
     popup: Option<Popup>,
     quit: bool,
@@ -174,6 +193,7 @@ struct App {
     notes_open: bool,
     toast: Value,
     toast_id: u64,
+    suggester: Option<std::sync::mpsc::Sender<(String, String)>>,
     last_shot: Option<PathBuf>,
     window: Window,
     context: WebContext,
@@ -410,10 +430,73 @@ impl App {
         })
     }
 
+    fn check_updates(&mut self, manual: bool) {
+        if !cfg!(windows) || self.updates.busy {
+            return;
+        }
+        if let Some((release, _)) = &self.updates.ready {
+            if manual {
+                let text = format!("Crystal {} уже скачан. Перезапусти браузер, чтобы обновиться", release.version);
+                self.toast(text, "update");
+            }
+            return;
+        }
+        self.updates.busy = true;
+        self.updates.manual = manual;
+        self.updates.checked = Some(Instant::now());
+        self.updates.error.clear();
+        self.dirty = true;
+        let dir = self.disk.dir.join("update");
+        let proxy = self.proxy.clone();
+        std::thread::spawn(move || {
+            let result = crate::update::check().and_then(|found| match found {
+                Some(release) => crate::update::fetch(&release, &dir).map(|path| Some((release, path))),
+                None => Ok(None),
+            });
+            let _ = proxy.send_event(Event::Update(result));
+        });
+    }
+
+    fn updated(&mut self, result: Result<Option<(crate::update::Release, PathBuf)>, String>) {
+        self.updates.busy = false;
+        self.dirty = true;
+        match result {
+            Ok(Some((release, path))) => {
+                let text = format!("Crystal {} скачан. Перезапусти браузер, чтобы обновиться", release.version);
+                self.updates.ready = Some((release, path));
+                self.toast(text, "update");
+            }
+            Ok(None) => {
+                if self.updates.manual {
+                    self.toast(format!("У тебя последняя версия, Crystal {}", crate::update::VERSION), "");
+                }
+            }
+            Err(error) => {
+                if self.updates.manual {
+                    self.toast(format!("Обновления не проверились: {error}"), "");
+                }
+                self.updates.error = error;
+            }
+        }
+    }
+
+    fn apply_update(&mut self, launch: bool) -> bool {
+        if self.updates.applied {
+            return true;
+        }
+        let Some((_, setup)) = &self.updates.ready else { return false };
+        self.updates.applied = crate::update::apply(setup, launch);
+        self.updates.applied
+    }
+
     fn restart(&mut self) {
         let Ok(exe) = std::env::current_exe() else { return };
         self.unsaved = true;
         self.save();
+        if self.apply_update(true) {
+            self.quit = true;
+            return;
+        }
         let spawned = std::process::Command::new(exe).arg("--after").arg(std::process::id().to_string()).spawn();
         if spawned.is_ok() {
             self.quit = true;
@@ -574,6 +657,36 @@ impl App {
         }
         #[cfg(not(windows))]
         let _ = (id, on);
+    }
+
+    fn ask_engine(&mut self, text: &str) {
+        let url = {
+            let settings = self.shared.settings.borrow();
+            if !settings.suggest || self.vpn.stored.on {
+                return;
+            }
+            address::suggest_url(text, &settings)
+        };
+        let Some(url) = url else { return };
+        let proxy = self.proxy.clone();
+        let sender = self.suggester.get_or_insert_with(|| {
+            let (sender, jobs) = std::sync::mpsc::channel::<(String, String)>();
+            std::thread::spawn(move || {
+                while let Ok(mut job) = jobs.recv() {
+                    while let Ok(next) = jobs.try_recv() {
+                        job = next;
+                    }
+                    let (text, url) = job;
+                    let list = match system::get(&url, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Crystal", 200_000) {
+                        Ok((200, body)) => address::parse_suggestions(&body, &text),
+                        _ => Vec::new(),
+                    };
+                    let _ = proxy.send_event(Event::Suggested { text, list });
+                }
+            });
+            sender
+        });
+        let _ = sender.send((text.to_string(), url));
     }
 
     fn say(&self, script: String) {
@@ -1065,6 +1178,7 @@ impl App {
                 let target = address::resolve(&text, &self.shared.settings.borrow());
                 let search = target == address::search_url(&text, &self.shared.settings.borrow());
                 self.say(format!("crystal.suggest({},{found},{search})", json!(text)));
+                self.ask_engine(&text);
             }
             Command::Data { kind, text } => {
                 let data = self.data(&kind, &text);
@@ -1105,6 +1219,30 @@ impl App {
                 #[cfg(not(windows))]
                 let _ = id;
             }
+            Command::Log { text } => {
+                let path = self.disk.dir.join("errors.log");
+                if std::fs::metadata(&path).map_or(0, |m| m.len()) < 256_000 {
+                    use std::io::Write;
+                    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+                        let _ = writeln!(file, "{} {}", crate::update::VERSION, text.chars().take(2000).collect::<String>());
+                    }
+                }
+                eprintln!("ui: {text}");
+            }
+            Command::Update => self.restart(),
+            Command::CheckUpdates => self.check_updates(true),
+            Command::DefaultBrowser => {
+                #[cfg(windows)]
+                {
+                    crate::win::register_browser();
+                    crate::win::open_default_apps();
+                }
+            }
+            Command::OpenFile { id } => {
+                if let Some(download) = self.downloads.iter().find(|d| d.id == id && d.state == "done") {
+                    system::launch(download.path.as_ref());
+                }
+            }
             Command::Reveal { id } => {
                 if let Some(download) = self.downloads.iter().find(|d| d.id == id) {
                     system::reveal(download.path.as_ref());
@@ -1122,9 +1260,13 @@ impl App {
                 if let Some(popup) = self.popup.as_mut().filter(|p| p.open) {
                     popup.rect.h = h.min(room - popup.rect.y - 8.0).max(1.0);
                     let _ = popup.view.set_bounds(popup.rect.rect());
-                    let _ = popup.view.set_visible(true);
                     #[cfg(windows)]
-                    crate::win::raise(&popup.view);
+                    {
+                        crate::win::show_quietly(&popup.view);
+                        crate::win::raise(&popup.view);
+                    }
+                    #[cfg(not(windows))]
+                    let _ = popup.view.set_visible(true);
                     if std::mem::take(&mut popup.focus) {
                         let _ = popup.view.focus();
                     }
@@ -1586,6 +1728,13 @@ impl App {
                 }
             }
         }
+        let due = match self.updates.checked {
+            Some(at) => at.elapsed() > Duration::from_secs(6 * 3600),
+            None => self.born.elapsed() > Duration::from_secs(25),
+        };
+        if due && self.updates.ready.is_none() && self.shared.settings.borrow().updates {
+            self.check_updates(false);
+        }
         self.save();
     }
 
@@ -1635,6 +1784,11 @@ impl App {
             "imports": self.imports,
             "notice": self.notice,
             "vpn": self.vpn_state(),
+            "update": {
+                "ready": self.updates.ready.as_ref().map(|r| r.0.version.clone()),
+                "busy": self.updates.busy,
+                "error": self.updates.error,
+            },
             "section": self.section,
             "focus": self.focus,
             "notes": self.notes_open,
@@ -1726,6 +1880,8 @@ impl App {
                 self.toast("Снимок сохранён в «Изображения\\Crystal»", "revealShot");
             }
             Event::Shot(Err(text)) => self.toast(text, ""),
+            Event::Update(result) => self.updated(result),
+            Event::Suggested { text, list } => self.say(format!("crystal.remote({},{})", json!(text), json!(list))),
             Event::Sources(list) => self.say(format!("crystal.sources({})", json!(list))),
             Event::Imported { id, name, data } => {
                 let empty = data.bookmarks.is_empty() && data.history.is_empty();
@@ -1849,6 +2005,8 @@ pub fn run(url: Option<String>, restarted: bool) {
     let relay = if stored.profile.is_some() { socks::listen(socks::Route::default()).ok() } else { None };
     let mut app = App {
         vpn: Vpn { stored, relay, ..Default::default() },
+        updates: Updates::default(),
+        born: Instant::now(),
         section: restarted.then_some("vpn"),
         popup: None,
         quit: false,
@@ -1864,6 +2022,7 @@ pub fn run(url: Option<String>, restarted: bool) {
         notes_open: false,
         toast: Value::Null,
         toast_id: 0,
+        suggester: None,
         last_shot: None,
         window,
         context: WebContext::new(Some(dir.join("profile"))),
@@ -1907,6 +2066,8 @@ pub fn run(url: Option<String>, restarted: bool) {
         return;
     }
     app.refresh_extensions();
+    #[cfg(windows)]
+    std::thread::spawn(crate::win::ensure_registered);
     if shield::stale(&dir) {
         app.update_filters();
     }
@@ -1928,6 +2089,7 @@ pub fn run(url: Option<String>, restarted: bool) {
         if app.quit {
             app.unsaved = true;
             app.save();
+            app.apply_update(false);
             app.popup = None;
             app.views.clear();
             app.lingering.clear();
