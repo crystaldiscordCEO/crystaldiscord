@@ -17,7 +17,7 @@ use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
 };
 use windows::Win32::UI::Shell::{
-    FOLDERID_Pictures, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, KF_FLAG_DEFAULT, SHCreateStreamOnFileEx, SHGetKnownFolderPath,
+    FOLDERID_Pictures, FOS_PICKFOLDERS, SHCreateMemStream, FileOpenDialog, IFileOpenDialog, KF_FLAG_DEFAULT, SHCreateStreamOnFileEx, SHGetKnownFolderPath,
     SIGDN_FILESYSPATH,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -36,6 +36,58 @@ const CHECKED: [COREWEBVIEW2_WEB_RESOURCE_CONTEXT; 8] = [
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER,
 ];
+
+const PIXEL: [u8; 43] = [
+    0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0x21, 0xf9, 0x04,
+    0x01, 0x00, 0x00, 0x00, 0x00, 0x2c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x02, 0x02, 0x44, 0x01, 0x00, 0x3b,
+];
+
+thread_local! {
+    static SCRIPTS: RefCell<std::collections::HashMap<usize, (u64, Option<String>)>> = RefCell::new(Default::default());
+}
+
+pub fn page_script(view: &WebView, script: Option<&'static str>) {
+    let core = view.webview();
+    let key = core.as_raw() as usize;
+    let generation = SCRIPTS.with_borrow_mut(|all| {
+        let entry = all.entry(key).or_insert((0, None));
+        entry.0 += 1;
+        if let Some(id) = entry.1.take() {
+            unsafe {
+                let _ = core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id));
+            }
+        }
+        entry.0
+    });
+    let Some(script) = script else { return };
+    let target = core.clone();
+    unsafe {
+        let _ = core.AddScriptToExecuteOnDocumentCreated(
+            &HSTRING::from(script),
+            &AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |result, id| {
+                if result.is_err() {
+                    return Ok(());
+                }
+                let stale = SCRIPTS.with_borrow_mut(|all| match all.get_mut(&key) {
+                    Some(entry) if entry.0 == generation => {
+                        entry.1 = Some(id.clone());
+                        false
+                    }
+                    _ => true,
+                });
+                if stale {
+                    let _ = target.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id));
+                }
+                Ok(())
+            })),
+        );
+    }
+}
+
+pub fn forget_script(view: &WebView) {
+    let key = view.webview().as_raw() as usize;
+    SCRIPTS.with_borrow_mut(|all| all.remove(&key));
+}
 
 const DANGEROUS: [&str; 6] = ["ms-msdt", "search-ms", "search", "ms-officecmd", "ms-cxh", "ms-appinstaller"];
 
@@ -291,13 +343,14 @@ fn guard(
                 if main || !address::is_web(&uri) {
                     return Ok(());
                 }
-                if shared.shield.borrow().blocks(&uri, &page, kind(context)) {
-                    let response = environment.CreateWebResourceResponse(
-                        None,
-                        403,
-                        w!("Blocked"),
-                        w!("Access-Control-Allow-Origin: *"),
-                    )?;
+                let kind = kind(context);
+                if shared.shield.borrow().blocks(&uri, &page, kind) {
+                    let (body, headers) = match kind {
+                        "image" => (SHCreateMemStream(Some(&PIXEL)), w!("Content-Type: image/gif\r\nAccess-Control-Allow-Origin: *")),
+                        "script" => (None, w!("Content-Type: text/javascript\r\nAccess-Control-Allow-Origin: *")),
+                        _ => (None, w!("Content-Type: text/plain\r\nAccess-Control-Allow-Origin: *")),
+                    };
+                    let response = environment.CreateWebResourceResponse(body.as_ref(), 200, w!("OK"), headers)?;
                     args.SetResponse(&response)?;
                     say(Note::Blocked);
                 }

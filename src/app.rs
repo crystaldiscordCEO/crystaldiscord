@@ -531,6 +531,8 @@ impl App {
 
     fn drop_view(&mut self, id: u64) {
         if let Some(view) = self.views.remove(&id) {
+            #[cfg(windows)]
+            crate::win::forget_script(&view);
             if self.downloading(id) {
                 let _ = view.set_visible(false);
                 self.lingering.push((id, view));
@@ -803,6 +805,12 @@ impl App {
             if old.theme != value.theme {
                 for view in self.ui.iter().chain(self.popup.as_ref().map(|p| &p.view)) {
                     let _ = view.set_theme(page::theme(&value.theme));
+                }
+            }
+            let script = page::tube(&value);
+            if page::tube(&old) != script {
+                for view in self.views.values() {
+                    crate::win::page_script(view, script);
                 }
             }
             let site = page::site_theme(&value);

@@ -52,6 +52,12 @@ pub struct Host<'a> {
     pub fixed: &'a gtk::Fixed,
 }
 
+pub const TUBE: &str = include_str!("../assets/youtube.js");
+
+pub fn tube(settings: &Settings) -> Option<&'static str> {
+    (settings.shield && !settings.allowed.contains("youtube.com")).then_some(TUBE)
+}
+
 pub fn args(force_dark: bool) -> String {
     let mut args = String::from(
         "--process-per-site --disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess,BackForwardCache,OptimizationHints,MediaRouter",
@@ -128,6 +134,11 @@ pub fn build(host: Host, id: u64, url: &str, bounds: Rect) -> wry::Result<WebVie
                 NewWindowResponse::Deny
             }
         });
+    #[cfg(not(windows))]
+    let builder = match tube(&host.shared.settings.borrow()) {
+        Some(script) => builder.with_initialization_script(script),
+        None => builder,
+    };
     #[cfg(windows)]
     let builder = {
         use wry::WebViewBuilderExtWindows;
@@ -142,8 +153,11 @@ pub fn build(host: Host, id: u64, url: &str, bounds: Rect) -> wry::Result<WebVie
         host.fixed,
     )?;
     #[cfg(windows)]
-    if let Err(error) = crate::win::attach(&view, id, host.proxy, host.shared, url) {
-        eprintln!("{error}");
+    {
+        if let Err(error) = crate::win::attach(&view, id, host.proxy, host.shared, url) {
+            eprintln!("{error}");
+        }
+        crate::win::page_script(&view, tube(&host.shared.settings.borrow()));
     }
     view.load_url(url)?;
     Ok(view)
