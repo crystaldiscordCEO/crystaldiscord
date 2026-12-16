@@ -3,7 +3,7 @@ use std::path::Path;
 use std::path::PathBuf;
 
 #[cfg(windows)]
-pub use crate::win::{fetch, low_memory, reveal, single};
+pub use crate::win::{fetch, low_memory, post_json, reveal, single, wait_for};
 
 #[cfg(not(windows))]
 pub fn fetch(url: &str, to: &Path) -> bool {
@@ -13,6 +13,24 @@ pub fn fetch(url: &str, to: &Path) -> bool {
         .arg(url)
         .status()
         .is_ok_and(|s| s.success())
+}
+
+#[cfg(not(windows))]
+pub fn post_json(host: &str, path: &str, agent: &str, headers: &str, body: &str) -> Result<(u16, String), String> {
+    let mut command = std::process::Command::new("curl");
+    command.args(["-s", "--max-time", "30", "-w", "\n%{http_code}", "-X", "POST", "-A", agent, "--data-binary", body]);
+    for header in headers.split("\r\n").filter(|h| !h.is_empty()) {
+        command.args(["-H", header]);
+    }
+    let output = command.arg(format!("https://{host}{path}")).output().map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&output.stdout).into_owned();
+    let (body, code) = text.rsplit_once('\n').unwrap_or(("", &text));
+    Ok((code.trim().parse().unwrap_or(0), body.to_string()))
+}
+
+#[cfg(not(windows))]
+pub fn wait_for(_pid: u32) {
+    std::thread::sleep(std::time::Duration::from_millis(700));
 }
 
 #[cfg(not(windows))]

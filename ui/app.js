@@ -6,7 +6,7 @@ const address = $("address"), inner = $("inner");
 let state = null, boot = { combos: [], engines: [], services: [], version: "" };
 let editing = null, picked = -1, options = [], shownPage = null, dragged = 0, lastLayout = "";
 let sources = null, settingsTab = "look", popup = null, closed = { kind: "", at: 0 }, wantFocus = false, clock = 0;
-let tabsKey = "", marksKey = "", extensionsKey = "";
+let tabsKey = "", marksKey = "", extensionsKey = "", vpnPopupKey = "", vpnDraft = "", vpnHad = false;
 let preview = {}, currentVars = {}, lastCss = null, cssRev = 0;
 let toastId = 0, toastTimer = 0, peekTimer = 0;
 let notesData = null, notesTab = "site", notesHost = null, notesTimer = 0;
@@ -395,6 +395,10 @@ const openPage = name => send("key", { code: CODES[name] });
 $("settings").onclick = () => openPage("settings");
 $("downloads").onclick = () => openPage("downloads");
 $("notesBtn").onclick = () => openPage("notes");
+$("vpnBtn").onclick = () => {
+  if (!state.vpn.configured) return send("openVpn");
+  togglePopup("vpn", $("vpnBtn"), 270, () => state.vpn);
+};
 $("models").onclick = () => togglePopup("models", $("models"), 240, () => ({ services: boot.services, current: state.settings.ai, open: state.ai }));
 $("extensions").onclick = () => togglePopup("extensions", $("extensions"), 370, () => ({ list: state.extensions, note: state.extensionNote, windows: state.windows }));
 $("bar").onmousedown = e => {
@@ -694,13 +698,14 @@ const ICONS = {
   data: "M3 4.5c0-1 2.2-1.8 5-1.8s5 .8 5 1.8-2.2 1.8-5 1.8-5-.8-5-1.8zM3 4.5v7c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-7",
   ext: "M3 5h3.2a1.8 1.8 0 1 1 3.6 0H12.5v3.2a1.7 1.7 0 1 1 0 3.3V13.5H3z",
   security: "M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z",
+  vpn: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM2 8h12M8 2c1.8 1.8 2.6 3.8 2.6 6S9.8 12.2 8 14c-1.8-1.8-2.6-3.8-2.6-6S6.2 3.8 8 2z",
   system: "M2.5 3.5h11v7h-11zM6 13.5h4M8 10.5v3",
   keys: "M2.5 4.5h11v7h-11zM4.5 7h.01M7 7h.01M9.5 7h.01M5 9.5h6",
 };
 const SECTIONS = [
   ["look", "Внешний вид"], ["layout", "Раскладка"], ["search", "Поиск и ИИ"],
   ["memory", "Память"], ["data", "Данные"], ["ext", "Расширения"],
-  ["security", "Безопасность"], ["system", "Система"], ["keys", "Клавиши"],
+  ["security", "Безопасность"], ["vpn", "VPN"], ["system", "Система"], ["keys", "Клавиши"],
 ];
 
 function swt(on, run) {
@@ -1070,6 +1075,62 @@ function sectionSecurity() {
   ];
 }
 
+const mb = bytes => bytes < 1048576 ? (bytes / 1024).toFixed(0) + " КБ" : bytes < 1073741824 ? (bytes / 1048576).toFixed(1) + " МБ" : (bytes / 1073741824).toFixed(2) + " ГБ";
+
+function sectionVpn() {
+  const vpn = state.vpn;
+  const status = make("small", { className: "state-text " + vpn.state, textContent: vpn.text });
+  const main = srow("VPN", null, vpn.configured && !vpn.restart ? swt(vpn.on, () => send("vpnToggle")) : make("span"));
+  main.querySelector(".label").append(status);
+  const rows = [main];
+  if (vpn.configured) {
+    rows.push(srow("Сервер", vpn.kind === "warp" ? "Бесплатная сеть Cloudflare" : "Твой сервер WireGuard", make("span", { className: "val", textContent: vpn.host || "" })));
+    if (vpn.on && (vpn.sent || vpn.received)) rows.push(srow("Трафик через VPN", null, make("span", { className: "val", textContent: `↑ ${mb(vpn.sent)}   ↓ ${mb(vpn.received)}` })));
+  }
+  if (vpn.restart) {
+    const again = make("button", { className: "plain accent", textContent: "Перезапустить" });
+    again.onclick = () => send("restart");
+    rows.push(srow("Нужен перезапуск", "VPN включается в Crystal один раз при первом запуске. Crystal закроется и сразу откроется с теми же вкладками", again));
+  }
+  const warp = make("button", { className: "plain" + (vpn.configured ? "" : " accent"), textContent: vpn.busy ? "Подключаю" : vpn.kind === "warp" ? "Получить новый доступ" : "Подключить WARP", disabled: vpn.busy });
+  warp.onclick = () => send("vpnWarp");
+  const conf = make("textarea", { className: "text", rows: 6, spellcheck: false, value: vpnDraft, placeholder: "[Interface]\nPrivateKey = ...\nAddress = 10.0.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = сервер:51820" });
+  const save = make("button", { className: "plain", textContent: "Сохранить" });
+  conf.oninput = () => (vpnDraft = conf.value);
+  save.onclick = () => { if (conf.value.trim()) send("vpnImport", { text: conf.value }); };
+  const file = make("button", { className: "plain", textContent: "Выбрать файл .conf" });
+  file.onclick = () => {
+    const input = make("input", { type: "file", accept: ".conf,text/plain" });
+    input.onchange = () => {
+      const picked = input.files[0];
+      if (!picked) return;
+      if (picked.size > 64 * 1024) return;
+      picked.text().then(text => { conf.value = vpnDraft = text; send("vpnImport", { text }); });
+    };
+    input.click();
+  };
+  const ways = [
+    srow("Cloudflare WARP", "Бесплатно и без регистрации. Трафик шифруется и идёт через сеть Cloudflare", warp),
+    srow("Свой сервер WireGuard", "Вставь конфиг .conf своего сервера или WARP-конфиг, сделанный программой wgcf", make("div", { className: "control" }, file, save), true),
+  ];
+  const confRow = make("div", { className: "row stack" }, conf);
+  ways.push(confRow);
+  if (vpn.configured) {
+    const remove = make("button", { className: "plain", textContent: "Удалить" });
+    remove.onclick = () => { if (remove.dataset.sure) send("vpnRemove"); else { remove.dataset.sure = 1; remove.textContent = "Точно удалить?"; } };
+    ways.push(srow("Удалить настройки VPN", "Ключи и адрес сервера сотрутся с этого компьютера", remove));
+  }
+  return [
+    make("h1", { textContent: "VPN" }),
+    make("p", { className: "lede", textContent: "Шифрованный туннель для всего, что открывается в Crystal. Остальные программы на компьютере он не трогает." }),
+    make("div", { className: "card" }, ...rows),
+    vpn.error ? make("p", { className: "note bad", textContent: vpn.error }) : null,
+    make("div", { className: "group", textContent: "ПОДКЛЮЧЕНИЕ" }),
+    make("div", { className: "card" }, ...ways),
+    make("p", { className: "note", textContent: "Если связь с сервером пропадёт, сайты не откроются, пока VPN не переподключится: ничего не уйдёт в обход. Сайты по адресу localhost открываются напрямую." }),
+  ];
+}
+
 function sectionSystem() {
   return [
     make("h1", { textContent: "Система" }),
@@ -1105,7 +1166,7 @@ function sectionKeys() {
   return [make("h1", { textContent: "Клавиши" }), make("p", { className: "lede", textContent: "Горячие клавиши Crystal." }), make("div", { className: "card", style: "padding:6px 20px" }, table)];
 }
 
-const RENDERERS = { look: sectionLook, layout: sectionLayout, search: sectionSearch, memory: sectionMemory, data: sectionData, ext: sectionExt, security: sectionSecurity, system: sectionSystem, keys: sectionKeys };
+const RENDERERS = { vpn: sectionVpn, look: sectionLook, layout: sectionLayout, search: sectionSearch, memory: sectionMemory, data: sectionData, ext: sectionExt, security: sectionSecurity, system: sectionSystem, keys: sectionKeys };
 
 function fillSection(animate) {
   const body = $("cfgbody");
@@ -1220,7 +1281,7 @@ function renderPage() {
     }
   } else if (url === "crystal:settings") {
     const { css, ...rest } = state.settings;
-    const mark = JSON.stringify([rest, state.filters, state.extensions, state.extensionNote, state.notice, state.sets, state.fonts]);
+    const mark = JSON.stringify([rest, state.filters, state.extensions, state.extensionNote, state.notice, state.sets, state.fonts, settingsTab === "vpn" ? state.vpn : state.vpn.state]);
     if (!same) { settingsPage(); inner.dataset.mark = mark; }
     else if (inner.dataset.mark !== mark) {
       inner.dataset.mark = mark;
@@ -1276,6 +1337,10 @@ window.crystal = {
   state(next) {
     const before = state && state.active + current().url;
     state = next;
+    if (state.section) {
+      settingsTab = state.section;
+      if (document.querySelector(".config")) fillSection(true);
+    }
     for (const key of Object.keys(preview)) if (state.settings[key] === preview[key]) delete preview[key];
     const tab = current();
     applyLook();
@@ -1313,6 +1378,16 @@ window.crystal = {
     if (badge.textContent !== label) badge.textContent = label;
     $("models").classList.toggle("on", state.ai);
     $("notesBtn").classList.toggle("on", state.notes);
+    if (state.vpn.configured && !vpnHad) vpnDraft = "";
+    vpnHad = state.vpn.configured;
+    const vpnButton = $("vpnBtn");
+    vpnButton.className = "key vpn " + (state.vpn.on || state.vpn.busy ? state.vpn.state : "");
+    vpnButton.title = "VPN: " + state.vpn.text.toLowerCase();
+    const vpnKey = JSON.stringify([state.vpn.state, state.vpn.on, state.vpn.text, state.vpn.name, state.vpn.restart]);
+    if (vpnKey !== vpnPopupKey) {
+      vpnPopupKey = vpnKey;
+      if (popup && popup.kind === "vpn") openPopup("vpn", popup.anchor, popup.width, popup.data, false);
+    }
     const extensions = JSON.stringify([state.extensions, state.extensionNote]);
     if (extensions !== extensionsKey) {
       extensionsKey = extensions;

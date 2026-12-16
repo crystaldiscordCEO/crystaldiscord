@@ -51,6 +51,7 @@ const COMMANDS = [
   ["ai", "ИИ-панель", "Ctrl+K", "ai chat gpt"],
   ["saveSet", "Сохранить вкладки как набор", "", "save set workspace набор"],
   ["theme", "Переключить светлую и тёмную тему", "", "theme dark light тема"],
+  ["vpn", "VPN: включить или выключить", "", "vpn впн warp прокси proxy"],
   ["settings", "Настройки", "Ctrl+,", "settings options"],
   ["history", "История", "Ctrl+H", "history"],
   ["bookmarks", "Все закладки", "Ctrl+Shift+O", "bookmarks"],
@@ -238,6 +239,21 @@ const VIEWS = {
       make("div", { className: "filter" }, link, add),
       folder,
     ];
+  },
+  vpn(vpn) {
+    const orb = make("span", { className: "orb " + vpn.state }, glyph("M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM2 8h12M8 2c1.8 1.8 2.6 3.8 2.6 6S9.8 12.2 8 14c-1.8-1.8-2.6-3.8-2.6-6S6.2 3.8 8 2z"));
+    const nodes = [make("div", { className: "vpnhead" }, orb, make("div", {}, make("b", { textContent: vpn.name || "VPN" }), make("small", { textContent: vpn.text })))];
+    if (vpn.restart) {
+      nodes.push(item("Перезапустить Crystal", () => send("restart")));
+    } else {
+      const toggle = make("button", { className: "plain accent", textContent: vpn.on ? "Выключить VPN" : "Включить VPN" });
+      toggle.onclick = () => send("vpnToggle");
+      toggle.style.width = "calc(100% - 8px)";
+      toggle.style.margin = "2px 4px 6px";
+      nodes.push(toggle);
+    }
+    nodes.push(make("hr"), item("Настройки VPN", () => send("openVpn")));
+    return nodes;
   },
   tab({ id, pinned, muted, awake, internal }) {
     return [

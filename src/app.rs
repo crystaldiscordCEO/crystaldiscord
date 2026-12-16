@@ -1,6 +1,9 @@
 use crate::address::{self, ENGINES, SERVICES};
 use crate::extensions::{self, Extension, Known, Registry};
 use crate::import;
+use crate::socks;
+use crate::tunnel;
+use crate::vpn;
 use crate::keys::{self, Action};
 use crate::page::{self, Download, Host, Note, Shared};
 use crate::shield::{self, Shield};
@@ -41,6 +44,8 @@ pub enum Event {
     Sources(Vec<import::Source>),
     Shot(Result<PathBuf, String>),
     Imported { id: String, name: String, data: import::Imported },
+    Vpn,
+    VpnProfile(Result<vpn::Profile, String>),
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -124,6 +129,12 @@ enum Command {
     NotesGet,
     NotesSet { key: String, text: String },
     RevealShot,
+    VpnToggle,
+    VpnWarp,
+    VpnImport { text: String },
+    VpnRemove,
+    Restart,
+    OpenVpn,
 }
 
 struct Popup {
@@ -135,7 +146,20 @@ struct Popup {
     script: String,
 }
 
+#[derive(Default)]
+struct Vpn {
+    stored: vpn::Stored,
+    relay: Option<socks::Relay>,
+    tunnel: Option<tunnel::Tunnel>,
+    busy: bool,
+    error: String,
+    restart: bool,
+    tried: Option<Instant>,
+}
+
 struct App {
+    vpn: Vpn,
+    section: Option<&'static str>,
     popup: Option<Popup>,
     quit: bool,
     registry: Registry,
@@ -310,6 +334,92 @@ impl App {
         self.dirty = true;
     }
 
+    fn vpn_start(&mut self) {
+        self.vpn.tried = Some(Instant::now());
+        self.vpn.tunnel = None;
+        let Some(relay) = &self.vpn.relay else {
+            self.vpn.restart = true;
+            self.dirty = true;
+            return;
+        };
+        relay.route.tunnel.store(true, std::sync::atomic::Ordering::SeqCst);
+        *relay.route.engine.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        let Some(profile) = &self.vpn.stored.profile else { return };
+        let started = profile.peer().and_then(|peer| {
+            let proxy = self.proxy.clone();
+            tunnel::start(peer, move || {
+                let _ = proxy.send_event(Event::Vpn);
+            })
+        });
+        match started {
+            Ok(engine) => {
+                *relay.route.engine.lock().unwrap_or_else(|e| e.into_inner()) = Some(engine.control.clone());
+                self.vpn.tunnel = Some(engine);
+                self.vpn.error.clear();
+            }
+            Err(text) => self.vpn.error = text,
+        }
+        self.dirty = true;
+    }
+
+    fn vpn_stop(&mut self) {
+        if let Some(relay) = &self.vpn.relay {
+            relay.route.tunnel.store(false, std::sync::atomic::Ordering::SeqCst);
+            *relay.route.engine.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        }
+        self.vpn.tunnel = None;
+        self.vpn.error.clear();
+        self.dirty = true;
+    }
+
+    fn vpn_use(&mut self, profile: vpn::Profile) {
+        self.vpn.stored = vpn::Stored { profile: Some(profile), on: true };
+        self.disk.save("vpn.json", &self.vpn.stored);
+        self.vpn.error.clear();
+        self.vpn_start();
+        if self.vpn.relay.is_some() {
+            self.toast("VPN включён", "");
+        }
+    }
+
+    fn vpn_state(&self) -> Value {
+        let profile = self.vpn.stored.profile.as_ref();
+        let status = self.vpn.tunnel.as_ref().map(|t| t.status.lock().unwrap_or_else(|e| e.into_inner()).clone());
+        let (state, text) = match (&status, self.vpn.stored.on) {
+            _ if self.vpn.busy => ("busy", "Получаю доступ к WARP".to_string()),
+            (_, true) if self.vpn.relay.is_none() => ("restart", "Нужен перезапуск Crystal".to_string()),
+            (Some(status), true) => (status.state, status.text.clone()),
+            (None, true) if !self.vpn.error.is_empty() => ("failed", self.vpn.error.clone()),
+            (None, true) => ("connecting", "Подключаюсь к серверу".to_string()),
+            (_, false) if profile.is_some() => ("off", "Выключен".to_string()),
+            _ => ("none", "Не настроен".to_string()),
+        };
+        json!({
+            "configured": profile.is_some(),
+            "kind": profile.map(|p| p.kind.clone()),
+            "name": profile.map(|p| p.name.clone()),
+            "host": profile.map(|p| p.host()),
+            "on": self.vpn.stored.on,
+            "state": state,
+            "text": text,
+            "sent": status.as_ref().map_or(0, |s| s.sent),
+            "received": status.as_ref().map_or(0, |s| s.received),
+            "busy": self.vpn.busy,
+            "error": self.vpn.error,
+            "restart": self.vpn.relay.is_none() && self.vpn.stored.on && profile.is_some(),
+        })
+    }
+
+    fn restart(&mut self) {
+        let Ok(exe) = std::env::current_exe() else { return };
+        self.unsaved = true;
+        self.save();
+        let spawned = std::process::Command::new(exe).arg("--after").arg(std::process::id().to_string()).spawn();
+        if spawned.is_ok() {
+            self.quit = true;
+        }
+    }
+
     fn whole(&self) -> Slot {
         let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
         Slot { x: 0.0, y: 0.0, w: size.width, h: size.height }
@@ -347,7 +457,7 @@ impl App {
         let builder = {
             use wry::WebViewBuilderExtWindows;
             builder
-                .with_additional_browser_args(page::args(self.shared.settings.borrow().force_dark))
+                .with_additional_browser_args(page::args(self.shared.settings.borrow().force_dark, self.vpn.relay.as_ref().map(|r| r.port)))
                 .with_browser_extensions_enabled(true)
                 .with_browser_accelerator_keys(false)
                 .with_default_context_menus(false)
@@ -1206,6 +1316,7 @@ impl App {
                     self.apply(value);
                 }
                 "allow" => self.command(Command::Shield),
+                "vpn" => self.command(Command::VpnToggle),
                 "filters" => self.update_filters(),
                 name => {
                     let action = match name {
@@ -1247,6 +1358,52 @@ impl App {
                     self.notes.insert(key, text);
                 }
                 self.disk.save("notes.json", &self.notes);
+            }
+            Command::VpnToggle => {
+                if self.vpn.stored.profile.is_none() {
+                    return self.command(Command::OpenVpn);
+                }
+                self.vpn.stored.on = !self.vpn.stored.on;
+                self.disk.save("vpn.json", &self.vpn.stored);
+                if self.vpn.stored.on {
+                    self.vpn_start();
+                } else {
+                    self.vpn_stop();
+                }
+            }
+            Command::VpnWarp => {
+                if self.vpn.busy {
+                    return;
+                }
+                self.vpn.busy = true;
+                self.vpn.error.clear();
+                self.dirty = true;
+                let proxy = self.proxy.clone();
+                std::thread::spawn(move || {
+                    let request = vpn::warp_request();
+                    let headers = format!("Content-Type: application/json; charset=UTF-8\r\nAccept: application/json\r\nCF-Client-Version: {}\r\n", vpn::WARP_CLIENT);
+                    let result = match system::post_json(vpn::WARP_HOST, vpn::WARP_PATH, vpn::WARP_AGENT, &headers, &request.body) {
+                        Ok((200, body)) => vpn::warp_profile(request.private, &body),
+                        Ok((status, body)) => Err(vpn::explain(status, &body)),
+                        Err(text) => Err(vpn::explain(0, &text)),
+                    };
+                    let _ = proxy.send_event(Event::VpnProfile(result));
+                });
+            }
+            Command::VpnImport { text } => {
+                let _ = self.proxy.send_event(Event::VpnProfile(vpn::parse_conf(&text)));
+            }
+            Command::VpnRemove => {
+                self.vpn_stop();
+                self.vpn.stored = vpn::Stored::default();
+                self.disk.save("vpn.json", &self.vpn.stored);
+                self.vpn.restart = false;
+            }
+            Command::Restart => self.restart(),
+            Command::OpenVpn => {
+                self.section = Some("vpn");
+                self.page("settings");
+                self.dirty = true;
             }
             Command::RevealShot => {
                 if let Some(path) = &self.last_shot {
@@ -1403,6 +1560,13 @@ impl App {
     }
 
     fn tick(&mut self) {
+        let stale = self.vpn.tried.is_none_or(|t| t.elapsed() > Duration::from_secs(15));
+        if self.vpn.stored.on && self.vpn.tunnel.is_none() && self.vpn.relay.is_some() && stale {
+            self.vpn_start();
+        }
+        if self.vpn.tunnel.is_some() {
+            self.dirty = true;
+        }
         let minutes = self.shared.settings.borrow().sleep;
         let idle = if system::low_memory() {
             Duration::from_secs(60)
@@ -1470,6 +1634,8 @@ impl App {
             "welcome": !settings.onboarded,
             "imports": self.imports,
             "notice": self.notice,
+            "vpn": self.vpn_state(),
+            "section": self.section,
             "focus": self.focus,
             "notes": self.notes_open,
             "toast": self.toast,
@@ -1480,6 +1646,7 @@ impl App {
                 else if self.shared.shield.borrow().ready() { "ready" }
                 else { "none" },
         });
+        self.section = None;
         self.say(format!("crystal.state({state})"));
     }
 
@@ -1543,6 +1710,17 @@ impl App {
                 self.dirty = true;
             }
             Event::ExtensionsChanged => self.refresh_extensions(),
+            Event::Vpn => self.dirty = true,
+            Event::VpnProfile(result) => {
+                self.vpn.busy = false;
+                match result {
+                    Ok(profile) => self.vpn_use(profile),
+                    Err(text) => {
+                        self.vpn.error = text;
+                        self.dirty = true;
+                    }
+                }
+            }
             Event::Shot(Ok(path)) => {
                 self.last_shot = Some(path);
                 self.toast("Снимок сохранён в «Изображения\\Crystal»", "revealShot");
@@ -1600,7 +1778,7 @@ fn lighten(view: &WebView, low: bool) {
 #[cfg(not(windows))]
 fn lighten(_view: &WebView, _low: bool) {}
 
-pub fn run(url: Option<String>) {
+pub fn run(url: Option<String>, restarted: bool) {
     let dir = system::data_dir();
     let _ = std::fs::create_dir_all(&dir);
     let event_loop = EventLoopBuilder::<Event>::with_user_event().build();
@@ -1667,7 +1845,11 @@ pub fn run(url: Option<String>) {
     let mut shield = Shield::default();
     shield.load(&dir);
     let registry: Registry = disk.load("extensions.json");
+    let stored: vpn::Stored = disk.load("vpn.json");
+    let relay = if stored.profile.is_some() { socks::listen(socks::Route::default()).ok() } else { None };
     let mut app = App {
+        vpn: Vpn { stored, relay, ..Default::default() },
+        section: restarted.then_some("vpn"),
         popup: None,
         quit: false,
         registry,
@@ -1712,6 +1894,9 @@ pub fn run(url: Option<String>) {
         #[cfg(target_os = "linux")]
         fixed,
     };
+    if app.vpn.stored.on {
+        app.vpn_start();
+    }
     if let Ok(mut exposed) = app.exposed.lock() {
         let settings = app.shared.settings.borrow();
         exposed.css = settings.css.clone();

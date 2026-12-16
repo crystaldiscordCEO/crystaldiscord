@@ -58,12 +58,15 @@ pub fn tube(settings: &Settings) -> Option<&'static str> {
     (settings.shield && !settings.allowed.contains("youtube.com")).then_some(TUBE)
 }
 
-pub fn args(force_dark: bool) -> String {
+pub fn args(force_dark: bool, proxy: Option<u16>) -> String {
     let mut args = String::from(
         "--process-per-site --disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess,BackForwardCache,OptimizationHints,MediaRouter",
     );
     if force_dark {
         args.push_str(" --enable-features=WebContentsForceDark");
+    }
+    if let Some(port) = proxy {
+        args.push_str(&format!(" --proxy-server=socks5://127.0.0.1:{port} --force-webrtc-ip-handling-policy=disable_non_proxied_udp"));
     }
     args
 }

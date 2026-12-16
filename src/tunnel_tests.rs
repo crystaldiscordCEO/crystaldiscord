@@ -199,7 +199,8 @@ fn browser_traffic_goes_through_wireguard() {
         private,
         public: server.public,
         preshared: None,
-        endpoint: format!("127.0.0.1:{}", server.port),
+        endpoint: "127.0.0.1:9".into(),
+        alternates: vec![format!("127.0.0.1:{}", server.port)],
         address: Ipv4Addr::new(172, 16, 0, 2),
         address6: None,
         dns: IpAddr::V4(NAMES),
@@ -210,7 +211,7 @@ fn browser_traffic_goes_through_wireguard() {
     let tunnel = start(peer, || {}).unwrap();
     let begin = Instant::now();
     while tunnel.status.lock().unwrap().state != "connected" {
-        assert!(begin.elapsed() < Duration::from_secs(10), "handshake did not finish");
+        assert!(begin.elapsed() < Duration::from_secs(20), "handshake did not finish");
         std::thread::sleep(Duration::from_millis(20));
     }
     let relay = relay(Some(&tunnel), true);

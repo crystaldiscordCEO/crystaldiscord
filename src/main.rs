@@ -12,14 +12,22 @@ mod store;
 mod system;
 mod tabs;
 mod tunnel;
+mod vpn;
 #[cfg(windows)]
 mod win;
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let restarted = args.first().is_some_and(|a| a == "--after");
+    if restarted {
+        if let Some(pid) = args.get(1).and_then(|p| p.parse().ok()) {
+            system::wait_for(pid);
+        }
+        args.drain(..args.len().min(2));
+    }
     if args.first().is_some_and(|a| a == "--build-filters") {
         let dir = args.get(1).map_or_else(system::data_dir, Into::into);
         std::process::exit(if shield::build(&dir) { 0 } else { 1 });
     }
-    app::run(args.into_iter().next());
+    app::run(args.into_iter().next(), restarted);
 }

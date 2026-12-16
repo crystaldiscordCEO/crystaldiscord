@@ -642,6 +642,75 @@ pub fn capture(view: &WebView, path: &Path, done: impl FnOnce(bool) + 'static) -
     }
 }
 
+struct Net(*mut core::ffi::c_void);
+
+impl Drop for Net {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe {
+                let _ = windows::Win32::Networking::WinHttp::WinHttpCloseHandle(self.0);
+            }
+        }
+    }
+}
+
+pub fn post_json(host: &str, path: &str, agent: &str, headers: &str, body: &str) -> std::result::Result<(u16, String), String> {
+    use windows::Win32::Networking::WinHttp::*;
+    use windows::core::PCWSTR;
+    let fail = |what: &str| format!("{what}: {}", windows::core::Error::from_thread().message());
+    unsafe {
+        let session = Net(WinHttpOpen(&HSTRING::from(agent), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0));
+        if session.0.is_null() {
+            return Err(fail("сеть недоступна"));
+        }
+        let _ = WinHttpSetTimeouts(session.0, 10_000, 10_000, 15_000, 20_000);
+        let connect = Net(WinHttpConnect(session.0, &HSTRING::from(host), INTERNET_DEFAULT_HTTPS_PORT, 0));
+        if connect.0.is_null() {
+            return Err(fail("нет соединения"));
+        }
+        let request = Net(WinHttpOpenRequest(connect.0, w!("POST"), &HSTRING::from(path), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), WINHTTP_FLAG_SECURE));
+        if request.0.is_null() {
+            return Err(fail("запрос не создан"));
+        }
+        let headers: Vec<u16> = headers.encode_utf16().collect();
+        let bytes = body.as_bytes();
+        WinHttpSendRequest(request.0, Some(&headers), Some(bytes.as_ptr() as *const _), bytes.len() as u32, bytes.len() as u32, 0)
+            .map_err(|e| e.message())?;
+        WinHttpReceiveResponse(request.0, std::ptr::null_mut()).map_err(|e| e.message())?;
+        let mut status = 0u32;
+        let mut size = std::mem::size_of::<u32>() as u32;
+        WinHttpQueryHeaders(request.0, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, PCWSTR::null(), Some(&mut status as *mut u32 as *mut _), &mut size, std::ptr::null_mut())
+            .map_err(|e| e.message())?;
+        let mut out = Vec::new();
+        loop {
+            let mut available = 0u32;
+            if WinHttpQueryDataAvailable(request.0, &mut available).is_err() || available == 0 {
+                break;
+            }
+            let start = out.len();
+            out.resize(start + available as usize, 0);
+            let mut read = 0u32;
+            if WinHttpReadData(request.0, out[start..].as_mut_ptr() as *mut _, available, &mut read).is_err() {
+                break;
+            }
+            out.truncate(start + read as usize);
+            if out.len() > 1_000_000 {
+                break;
+            }
+        }
+        Ok((status as u16, String::from_utf8_lossy(&out).into_owned()))
+    }
+}
+
+pub fn wait_for(pid: u32) {
+    unsafe {
+        if let Ok(process) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
+            let _ = WaitForSingleObject(process, 15_000);
+            let _ = CloseHandle(process);
+        }
+    }
+}
+
 pub fn fetch(url: &str, to: &Path) -> bool {
     unsafe { URLDownloadToFileW(None, &HSTRING::from(url), &HSTRING::from(to), 0, None).is_ok() }
 }

@@ -27,6 +27,7 @@ pub struct Peer {
     pub public: [u8; 32],
     pub preshared: Option<[u8; 32]>,
     pub endpoint: String,
+    pub alternates: Vec<String>,
     pub address: Ipv4Addr,
     pub address6: Option<Ipv6Addr>,
     pub dns: IpAddr,
@@ -194,9 +195,29 @@ struct Engine {
     last_timer: Instant,
     last_status: Instant,
     last_handshake_try: Instant,
+    endpoints: Vec<String>,
+    current: usize,
+    since: Instant,
+    reached: bool,
 }
 
 impl Engine {
+    fn rotate(&mut self) {
+        if self.reached || self.endpoints.len() < 2 || self.since.elapsed() < Duration::from_secs(8) {
+            return;
+        }
+        self.since = Instant::now();
+        for _ in 0..self.endpoints.len() {
+            self.current = (self.current + 1) % self.endpoints.len();
+            let Ok(address) = resolve(&self.endpoints[self.current]) else { continue };
+            let local = self.udp.local_addr().map(|a| a.is_ipv4()).unwrap_or(true);
+            if address.is_ipv4() == local && self.udp.connect(address).is_ok() {
+                self.handshake();
+                return;
+            }
+        }
+    }
+
     fn send(&mut self, len: usize) {
         let mut packet = self.buffer[..len].to_vec();
         stamp(&mut packet, self.peer.reserved);
@@ -286,8 +307,10 @@ impl Engine {
         }
     }
 
-    fn connected(&self) -> bool {
-        self.tunn.time_since_last_handshake().is_some_and(|d| d < ALIVE)
+    fn connected(&mut self) -> bool {
+        let alive = self.tunn.time_since_last_handshake().is_some_and(|d| d < ALIVE);
+        self.reached |= alive;
+        alive
     }
 
     fn report(&mut self, force: bool) {
@@ -297,6 +320,8 @@ impl Engine {
         self.last_status = Instant::now();
         let (state, text) = if self.connected() {
             ("connected", "Подключено".to_string())
+        } else if self.current > 0 {
+            ("connecting", "Сервер молчит, пробую другой порт".to_string())
         } else {
             ("connecting", "Подключаюсь к серверу".to_string())
         };
@@ -545,6 +570,7 @@ impl Engine {
             }
             busy |= self.ingress();
             self.timers();
+            self.rotate();
             for _ in 0..4 {
                 self.iface.poll(now(), &mut self.pipe, &mut self.sockets);
                 let moved = self.bridge();
@@ -602,7 +628,13 @@ pub fn start(peer: Peer, notify: impl Fn() + Send + 'static) -> Result<Tunnel, S
     let dns = sockets.add(dns::Socket::new(&[IpAddress::from(peer.dns)], (0..24).map(|_| None).collect::<Vec<_>>()));
     let (control, receiver) = mpsc::channel();
     let status = Arc::new(Mutex::new(Status { state: "connecting", text: "Подключаюсь к серверу".into(), ..Default::default() }));
+    let mut endpoints = vec![peer.endpoint.clone()];
+    endpoints.extend(peer.alternates.iter().filter(|e| **e != peer.endpoint).cloned());
     let engine = Engine {
+        endpoints,
+        current: 0,
+        since: Instant::now(),
+        reached: false,
         peer,
         tunn,
         udp,
