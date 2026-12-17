@@ -29,9 +29,6 @@ const STACK = "M2.5 5.5h11v8h-11zM4.5 3h7";
 const BOLT = "M9 2 4 9h4l-1 5 5-7H8z";
 const STAR = "M4.5 3h7v10L8 10.4 4.5 13z";
 const CLOCK = "M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM8 5v3.2l2.2 1.5";
-const FILE = "M4 1.8h5.2L12.5 5v9.2H4zM9 1.8V5.3h3.5";
-const FOLDER = "M1.8 4.2h4.3l1.4 1.5h6.7v7.5H1.8z";
-const FAILED = "M8 2.2 14.3 13.5H1.7zM8 6.5v3.2M8 11.6v.1";
 const size = bytes => bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + " КБ" : (bytes / 1048576).toFixed(1) + " МБ";
 
 function fit() {
@@ -77,6 +74,71 @@ function tabHead({ title, url, icon, internal }) {
     : make("b", { className: "fav letter", textContent: (title || host || "?").slice(0, 1).toUpperCase() });
   if (mark.tagName === "IMG") mark.onerror = () => mark.replaceWith(make("b", { className: "fav letter", textContent: (title || host || "?").slice(0, 1).toUpperCase() }));
   return make("div", { className: "menuhead" }, mark, make("div", { className: "who" }, make("b", { textContent: title || host }), make("small", { textContent: host })));
+}
+
+const dlRows = new Map();
+const celebrated = new Map();
+const RING = 2 * Math.PI * 15;
+const SVG = "http://www.w3.org/2000/svg";
+
+function vector(tag, attrs) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  return node;
+}
+
+function orb() {
+  const svg = vector("svg", { viewBox: "0 0 36 36", class: "orb" });
+  svg.append(
+    vector("circle", { class: "track", cx: 18, cy: 18, r: 15 }),
+    vector("circle", { class: "arc", cx: 18, cy: 18, r: 15, "stroke-dasharray": RING.toFixed(2), "stroke-dashoffset": RING.toFixed(2) }),
+    vector("path", { class: "arrow", d: "M18 11.5v11M13.8 18.6 18 22.8l4.2-4.2" }),
+    vector("path", { class: "tick", d: "M11.6 18.6l4.4 4.4 8.6-9.2" }),
+    vector("path", { class: "bang", d: "M18 11.5v8M18 24.2v.1" }));
+  return svg;
+}
+
+function folderIcon() {
+  const svg = vector("svg", { viewBox: "0 0 16 16", class: "folder" });
+  svg.append(
+    vector("path", { class: "back", d: "M1.6 4.1c0-.8.6-1.4 1.4-1.4h3.1c.4 0 .7.1 1 .4l1 1.1h5c.8 0 1.4.6 1.4 1.4v6.7c0 .8-.6 1.4-1.4 1.4H3c-.8 0-1.4-.6-1.4-1.4z" }),
+    vector("path", { class: "flap", d: "M1.6 6.9c0-.8.6-1.4 1.4-1.4h10c.8 0 1.4.6 1.4 1.4v4.9c0 .8-.6 1.4-1.4 1.4H3c-.8 0-1.4-.6-1.4-1.4z" }),
+    vector("path", { class: "shine", d: "M3.4 7.4h4" }));
+  return svg;
+}
+
+function dlRow(d, fresh) {
+  let r = dlRows.get(d.id);
+  if (!r) {
+    const ring = orb();
+    const name = make("b");
+    const info = make("small");
+    const open = make("button", { className: "open", textContent: "Открыть" });
+    open.onclick = e => { e.stopPropagation(); send("openFile", { id: d.id }); send("popupClose"); };
+    const folder = make("button", { className: "nest", title: "Показать в папке" }, folderIcon());
+    folder.onclick = e => { e.stopPropagation(); send("reveal", { id: d.id }); send("popupClose"); };
+    const stop = make("button", { className: "act", title: "Отменить" }, glyph(CROSS));
+    stop.onclick = e => { e.stopPropagation(); send("cancel", { id: d.id }); };
+    const row = make("div", { className: "dl" }, ring, make("div", { className: "meta" }, name, info), make("div", { className: "acts" }, open, folder, stop));
+    row.onclick = () => { if (row.classList.contains("done")) { send("openFile", { id: d.id }); send("popupClose"); } };
+    r = { row, ring, name, info };
+    dlRows.set(d.id, r);
+  }
+  const part = d.total > 0 ? Math.min(1, d.received / d.total) : 0;
+  const waiting = d.state === "active" && !(d.total > 0);
+  r.name.textContent = d.name || "Файл";
+  r.info.textContent = d.state === "active"
+    ? (d.total > 0 ? `${size(d.received)} из ${size(d.total)}, ${Math.floor(part * 100)}%` : `${size(d.received)}, скачивается`)
+    : d.state === "done" ? `${size(d.received)}, загружено` : "Не скачалось";
+  r.info.className = d.state === "failed" ? "bad" : "";
+  const offset = d.state === "active" ? RING * (1 - (waiting ? 0.28 : Math.max(part, 0.02))) : 0;
+  r.ring.querySelector(".arc").setAttribute("stroke-dashoffset", offset.toFixed(2));
+  if (d.state === "done" && fresh && !celebrated.has(d.id)) celebrated.set(d.id, Date.now() + 1500);
+  if (d.state === "done" && !celebrated.has(d.id)) celebrated.set(d.id, 0);
+  const cheer = d.state === "done" && Date.now() < (celebrated.get(d.id) || 0);
+  r.row.className = "dl " + d.state + (waiting ? " wait" : "") + (cheer ? " fresh" : "");
+  r.row.title = d.state === "done" ? "Открыть файл" : "";
+  return r.row;
 }
 
 function item(text, run, props = {}) {
@@ -248,32 +310,10 @@ const VIEWS = {
       return row;
     });
   },
-  downloads({ list }) {
-    const rows = list.map(d => {
-      const info = d.state === "active"
-        ? (d.total > 0 ? `${size(d.received)} из ${size(d.total)}` : size(d.received))
-        : d.state === "done" ? `${size(d.received)}, готово` : "Не скачалось";
-      const meta = make("div", { className: "meta" },
-        make("b", { textContent: d.name || "Файл" }),
-        make("small", { className: d.state === "failed" ? "bad" : "", textContent: info }));
-      if (d.state === "active") {
-        const bar = make("div", { className: "bar" + (d.total > 0 ? "" : " wait") }, make("i", { style: `width:${d.total > 0 ? Math.min(100, d.received / d.total * 100).toFixed(1) : 30}%` }));
-        meta.append(bar);
-      }
-      const row = make("div", { className: "dl " + d.state }, glyph(d.state === "failed" ? FAILED : FILE, "glyph"), meta);
-      if (d.state === "done") {
-        row.title = "Открыть файл";
-        row.onclick = () => { send("openFile", { id: d.id }); send("popupClose"); };
-        const folder = make("button", { className: "act", title: "Показать в папке" }, glyph(FOLDER));
-        folder.onclick = e => { e.stopPropagation(); send("reveal", { id: d.id }); send("popupClose"); };
-        row.append(folder);
-      } else if (d.state === "active") {
-        const stop = make("button", { className: "act", title: "Отменить" }, glyph(CROSS));
-        stop.onclick = e => { e.stopPropagation(); send("cancel", { id: d.id }); };
-        row.append(stop);
-      }
-      return row;
-    });
+  downloads({ list, fresh = [] }) {
+    const alive = new Set(list.map(d => d.id));
+    for (const id of dlRows.keys()) if (!alive.has(id)) dlRows.delete(id);
+    const rows = list.map(d => dlRow(d, fresh.includes(d.id)));
     return [make("p", { className: "title", textContent: "Загрузки" }), ...rows, make("hr"), item("Все загрузки", () => send("run", { id: "downloads", arg: "" }))];
   },
   models({ services, current: chosen, open }) {

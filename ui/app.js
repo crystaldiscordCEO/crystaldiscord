@@ -350,10 +350,34 @@ function openPalette() {
   openPopup("palette", $("slot"), Math.min(620, innerWidth - 40), () => ({}), true);
 }
 
-let seenDownloads = null, downloadsTimer = 0, downloadsShown = "";
+let seenDownloads = null, downloadsTimer = 0, downloadsShown = "", finTimer = 0;
+const dlStates = new Map(), justDone = new Map();
 
 function downloadsData() {
-  return { list: state.downloads.slice(-4).reverse(), again: !!(popup && popup.kind === "downloads") };
+  const now = Date.now();
+  const fresh = [...justDone].filter(([, at]) => now - at < 5000).map(([id]) => id);
+  return { list: state.downloads.slice(-4).reverse(), fresh, again: !!(popup && popup.kind === "downloads") };
+}
+
+function trackDownloads() {
+  const first = dlStates.size === 0 && seenDownloads === null;
+  let finished = false;
+  for (const d of state.downloads) {
+    const was = dlStates.get(d.id);
+    if (d.state === "done" && was !== "done" && !(first && was === undefined)) { justDone.set(d.id, Date.now()); finished = true; }
+    dlStates.set(d.id, d.state);
+  }
+  const active = state.downloads.filter(d => d.state === "active");
+  const sum = active.reduce((a, d) => [a[0] + Math.max(0, d.received), a[1] + Math.max(0, d.total)], [0, 0]);
+  const button = $("downloads");
+  button.style.setProperty("--p", active.length ? (sum[1] > 0 ? Math.min(100, sum[0] / sum[1] * 100).toFixed(1) : 25) : 0);
+  if (finished && !active.length) {
+    button.classList.remove("fin");
+    void button.offsetWidth;
+    button.classList.add("fin");
+    clearTimeout(finTimer);
+    finTimer = setTimeout(() => button.classList.remove("fin"), 1600);
+  }
 }
 
 function watchDownloads() {
@@ -376,7 +400,7 @@ function watchDownloads() {
   }
   clearTimeout(downloadsTimer);
   if (popup.auto && !list.some(d => d.state === "active")) {
-    downloadsTimer = setTimeout(() => { if (popup && popup.kind === "downloads" && popup.auto) closePopup(); }, 6000);
+    downloadsTimer = setTimeout(() => { if (popup && popup.kind === "downloads" && popup.auto) closePopup(); }, 10000);
   }
 }
 
@@ -1617,6 +1641,7 @@ window.crystal = {
     const upd = $("updateBtn");
     if (upd.hidden !== !ready) { upd.hidden = !ready; layout(); }
     if (ready) upd.title = `Установить Crystal ${ready}: браузер перезапустится с теми же вкладками`;
+    trackDownloads();
     watchDownloads();
     document.body.classList.toggle("full", state.fullscreen);
     renderSide();

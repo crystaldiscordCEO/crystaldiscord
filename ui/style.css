@@ -55,7 +55,7 @@ body.art.bottom .bar { background: linear-gradient(rgba(var(--shadow), 0), rgba(
 .key:active:enabled { transform: scale(.92); }
 .key:disabled { opacity: .3; }
 .key.on { color: var(--flash); }
-#downloads.busy { color: var(--flash); box-shadow: inset 0 -2px var(--flash); }
+#downloads.busy { color: var(--flash); }
 .halt, .loading .go, .small, .maximized .big { display: none; }
 .loading .halt, .maximized .small { display: inline; }
 .gap { flex: 1 1 24px; min-width: 24px; align-self: stretch; }
@@ -321,23 +321,56 @@ body.calm #box { animation: none; }
 .item .x svg { width: 11px; height: 11px; }
 .k-suggestions .item small { margin: 0; flex: 1 1 0; }
 .k-suggestions .item .glyph { width: 14px; height: 14px; }
-.dl { display: flex; align-items: center; gap: 11px; padding: 8px 8px 8px 10px; border-radius: 8px; }
+.dl { display: flex; align-items: center; gap: 12px; padding: 9px 8px 9px 9px; border-radius: 10px; transition: background-color .15s; }
 .dl.done { cursor: pointer; }
-.dl.done:hover { background: var(--hover); }
-.dl > .glyph { width: 18px; height: 18px; flex: none; color: var(--mute); }
-.dl.failed > .glyph { color: var(--warn); }
-.dl .meta { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.dl.done:hover { background: color-mix(in srgb, #3fcf8e 9%, transparent); }
+.dl .meta { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .dl .meta b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dl .meta small { color: var(--mute); font-size: 12px; }
+.dl .meta small { color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; }
 .dl .meta small.bad { color: var(--warn); }
-.dl .bar { height: 3px; margin-top: 3px; border-radius: 2px; background: var(--edge); overflow: hidden; }
-.dl .bar i { display: block; height: 100%; border-radius: 2px; background: var(--flash); transition: width .25s var(--ease); }
-.dl .bar.wait i { animation: crawl 1.2s ease-in-out infinite; }
-.dl .act { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 7px; color: var(--mute); }
+.orb { width: 36px; height: 36px; flex: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.orb .track { stroke: color-mix(in srgb, var(--edge) 85%, transparent); stroke-width: 2.6; }
+.orb .arc { stroke: var(--flash); stroke-width: 2.6; transform: rotate(-90deg); transform-origin: 18px 18px; transition: stroke-dashoffset .4s var(--ease), stroke .35s ease; }
+.orb .arrow, .orb .tick, .orb .bang { stroke-width: 2.2; opacity: 0; }
+.dl.active .orb .arrow { opacity: 1; stroke: var(--flash); animation: bob 1.3s ease-in-out infinite; }
+.dl.wait .orb .arc { animation: spin 1s linear infinite; transform-box: view-box; }
+.dl.done .orb .arc { stroke: #3fcf8e; }
+.dl.done .orb .tick { opacity: 1; stroke: #3fcf8e; stroke-dasharray: 20; stroke-dashoffset: 0; }
+.dl.done .orb { filter: drop-shadow(0 0 6px color-mix(in srgb, #3fcf8e 35%, transparent)); }
+.dl.fresh .orb { animation: cheer .6s var(--ease) .15s both; }
+.dl.fresh .orb .tick { animation: draw .45s var(--ease) .32s both; }
+.dl.fresh .orb .arc { animation: close .4s var(--ease) both; }
+.dl.failed .orb .arc { stroke: var(--warn); }
+.dl.failed .orb .bang { opacity: 1; stroke: var(--warn); }
+.dl .acts { display: flex; align-items: center; gap: 4px; flex: none; }
+.dl .acts > * { display: none; }
+.dl.active .act, .dl.done .open, .dl.done .nest { display: grid; }
+.dl .open { place-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #2fbf7f; background: color-mix(in srgb, #3fcf8e 15%, transparent); transition: background-color .15s, transform .15s var(--ease); }
+.dl .open:hover { background: color-mix(in srgb, #3fcf8e 26%, transparent); }
+.dl .open:active { transform: scale(.95); }
+.dl.fresh .open, .dl.fresh .nest { animation: rise .35s var(--ease) .55s both; }
+.dl .nest { place-items: center; width: 30px; height: 28px; border-radius: 8px; transition: background-color .15s; }
+.dl .nest:hover { background: color-mix(in srgb, #ffc94d 14%, transparent); }
+.folder { width: 18px; height: 18px; overflow: visible; }
+.folder .back { fill: #e5a536; }
+.folder .flap { fill: #ffca4f; transform-box: fill-box; transform-origin: 50% 100%; transition: transform .22s var(--ease); }
+.folder .shine { stroke: #fff3cf; stroke-width: 1; stroke-linecap: round; opacity: .7; transition: opacity .2s; }
+.dl .nest:hover .flap { transform: skewX(-12deg) scaleY(.86); }
+.dl .nest:hover .shine { opacity: 0; }
+.dl .act { place-items: center; width: 28px; height: 28px; border-radius: 7px; color: var(--mute); }
 .dl .act:hover { background: var(--edge); color: var(--ink); }
-.dl .act svg { width: 15px; height: 15px; }
-@keyframes crawl { from { transform: translateX(-110%); } to { transform: translateX(360%); } }
-body.calm .dl .bar.wait i { animation: none; }
+.dl .act svg { width: 14px; height: 14px; }
+@keyframes spin { to { transform: rotate(270deg); } }
+@keyframes bob { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(1.5px); } }
+@keyframes draw { from { stroke-dashoffset: 20; } }
+@keyframes close { from { stroke: var(--flash); } }
+@keyframes cheer { 0% { transform: scale(1); } 40% { transform: scale(1.16); } 100% { transform: scale(1); } }
+body.calm .dl .orb, body.calm .dl .orb * , body.calm .dl .open, body.calm .dl .nest { animation: none !important; }
+#downloads { position: relative; }
+#downloads::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: conic-gradient(var(--flash) calc(var(--p, 0) * 1%), color-mix(in srgb, var(--edge) 80%, transparent) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.2px), #000 calc(100% - 2px)); opacity: 0; transition: opacity .25s; pointer-events: none; }
+#downloads.busy::before { opacity: 1; }
+#downloads.fin { color: #3fcf8e; animation: cheer .6s var(--ease); }
+
 #box hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--edge) 80%, transparent); margin: 6px 0; }
 #box .title { font-weight: 600; padding: 6px 10px 8px; }
 #box .heading { font-size: 11px; color: var(--mute); padding: 10px 10px 4px; letter-spacing: .04em; }

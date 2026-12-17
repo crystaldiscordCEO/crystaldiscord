@@ -442,7 +442,7 @@ dependencies = [
 
 [[package]]
 name = "crystal"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "adblock",
  "base64 0.23.1",
