@@ -33,6 +33,7 @@ pub struct Download {
     pub received: i64,
     pub total: i64,
     pub state: &'static str,
+    pub native: bool,
 }
 
 pub struct Shared {
@@ -53,6 +54,7 @@ pub struct Host<'a> {
 }
 
 pub const TUBE: &str = include_str!("../assets/youtube.js");
+pub const COSMETIC: &str = include_str!("../assets/cosmetic.js");
 
 pub fn tube(settings: &Settings) -> Option<&'static str> {
     (settings.shield && !settings.allowed.contains("youtube.com")).then_some(TUBE)
@@ -104,7 +106,7 @@ fn hide_ads(view: &WebView, style: &str) {
 }
 
 pub fn decorate(view: &WebView, shared: &Shared, url: &str) {
-    if !Shield::guards(&shared.settings.borrow(), url) {
+    if cfg!(windows) || !Shield::guards(&shared.settings.borrow(), url) {
         return;
     }
     let style = shared.shield.borrow().style(url);

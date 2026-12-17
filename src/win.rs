@@ -301,8 +301,58 @@ pub fn attach(view: &WebView, id: u64, proxy: &Proxy, shared: &Rc<Shared>, first
         )?;
     }
     quiet(&core, shared)?;
+    cosmetic(&core, shared, page.clone())?;
     guard(view, &send, shared, page)?;
     downloads(&core, id, &send, shared)
+}
+
+#[derive(serde::Deserialize)]
+struct Seen {
+    #[serde(rename = "crystalCosmetic")]
+    marker: u8,
+    #[serde(default)]
+    first: bool,
+    #[serde(default)]
+    classes: Vec<String>,
+    #[serde(default)]
+    ids: Vec<String>,
+}
+
+fn cosmetic(core: &ICoreWebView2, shared: &Rc<Shared>, page: Rc<RefCell<String>>) -> Result<()> {
+    let shared = shared.clone();
+    let mut token = 0i64;
+    unsafe {
+        let _ = core.AddScriptToExecuteOnDocumentCreated(
+            &HSTRING::from(crate::page::COSMETIC),
+            &AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(()))),
+        );
+        core.add_WebMessageReceived(
+            &WebMessageReceivedEventHandler::create(Box::new(move |sender, args| {
+                let (Some(sender), Some(args)) = (sender, args) else { return Ok(()) };
+                let raw = text(|p| args.WebMessageAsJson(p))?;
+                if raw.len() > 400_000 || !raw.contains("crystalCosmetic") {
+                    return Ok(());
+                }
+                let Ok(seen) = serde_json::from_str::<Seen>(&raw) else { return Ok(()) };
+                if seen.marker != 1 {
+                    return Ok(());
+                }
+                let page = page.borrow().clone();
+                if !Shield::guards(&shared.settings.borrow(), &page) {
+                    return Ok(());
+                }
+                let css = shared.shield.borrow().hidden(&page, &seen.classes, &seen.ids, seen.first);
+                if css.is_empty() {
+                    return Ok(());
+                }
+                let payload = serde_json::to_string(&css).unwrap_or_default();
+                let script = format!("(()=>{{const s=document.createElement('style');s.textContent={payload};(document.head||document.documentElement).append(s)}})()");
+                let _ = sender.ExecuteScript(&HSTRING::from(script), &ExecuteScriptCompletedHandler::create(Box::new(|_, _| Ok(()))));
+                Ok(())
+            })),
+            &mut token,
+        )
+    }
 }
 
 fn quiet(core: &ICoreWebView2, shared: &Rc<Shared>) -> Result<()> {
@@ -398,6 +448,7 @@ fn describe(operation: &ICoreWebView2DownloadOperation, id: u64, tab: u64) -> Re
             path,
             received,
             total,
+            native: false,
             state: match state {
                 COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED => "done",
                 COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED => "failed",
@@ -406,6 +457,8 @@ fn describe(operation: &ICoreWebView2DownloadOperation, id: u64, tab: u64) -> Re
         })
     }
 }
+
+pub const RISKY: [&str; 18] = [".exe", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle", ".bat", ".cmd", ".com", ".scr", ".ps1", ".vbs", ".js", ".jar", ".reg", ".hta", ".dll", ".lnk"];
 
 thread_local! {
     static OPERATIONS: RefCell<Vec<(u64, ICoreWebView2DownloadOperation)>> = const { RefCell::new(Vec::new()) };
@@ -444,11 +497,15 @@ fn downloads(
             &DownloadStartingEventHandler::create(Box::new(move |_, args| {
                 let Some(args) = args else { return Ok(()) };
                 let operation = args.DownloadOperation()?;
-                args.SetHandled(true)?;
+                let path = text(|p| operation.ResultFilePath(p)).unwrap_or_default().to_lowercase();
+                let native = RISKY.iter().any(|ext| path.ends_with(ext));
+                args.SetHandled(!native)?;
                 let id = shared.downloads.get() + 1;
                 shared.downloads.set(id);
                 OPERATIONS.with_borrow_mut(|all| all.push((id, operation.clone())));
-                say(Note::Download(describe(&operation, id, tab)?));
+                let mut first = describe(&operation, id, tab)?;
+                first.native = native;
+                say(Note::Download(first));
                 let mut token = 0i64;
                 let progress = say.clone();
                 let last = std::cell::Cell::new(std::time::Instant::now());

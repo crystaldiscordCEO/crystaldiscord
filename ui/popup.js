@@ -127,10 +127,10 @@ function dlRow(d, fresh) {
     dlRows.set(d.id, r);
   }
   const part = d.total > 0 ? Math.min(1, d.received / d.total) : 0;
-  const hold = d.state === "active" && !!d.waiting;
+  const hold = d.state === "active" && (!!d.waiting || (!!d.native && d.received === 0));
   const waiting = d.state === "active" && !hold && !(d.total > 0);
   r.name.textContent = d.name || "Файл";
-  r.info.textContent = hold ? "Ждёт подтверждения" : d.state === "active"
+  r.info.textContent = hold ? (d.native ? "Подтверди в окне Windows" : "Ждёт подтверждения") : d.state === "active"
     ? (d.total > 0 ? `${size(d.received)} из ${size(d.total)}, ${Math.floor(part * 100)}%` : `${size(d.received)}, скачивается`)
     : d.state === "done" ? `${size(d.received)}, загружено` : "Не скачалось";
   r.info.className = d.state === "failed" ? "bad" : "";

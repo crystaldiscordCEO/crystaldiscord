@@ -241,6 +241,31 @@ impl Shield {
             .is_ok_and(|r| engine.check_network_request(&r).should_block())
     }
 
+    pub fn hidden(&self, page: &str, classes: &[String], ids: &[String], first: bool) -> String {
+        let Some(engine) = &self.engine else { return String::new() };
+        let found = engine.url_cosmetic_resources(page);
+        let mut css = String::new();
+        if first {
+            for selector in &found.hide_selectors {
+                css.push_str(selector);
+                css.push_str("{display:none!important}");
+            }
+        }
+        if !found.generichide && (!classes.is_empty() || !ids.is_empty()) {
+            let selectors = engine.hidden_class_id_selectors(classes, ids, &found.exceptions);
+            let (plain, other): (Vec<&String>, Vec<&String>) = selectors.iter().partition(|s| safe(s));
+            for chunk in plain.chunks(120) {
+                css.push_str(&chunk.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(","));
+                css.push_str("{display:none!important}");
+            }
+            for selector in other {
+                css.push_str(selector);
+                css.push_str("{display:none!important}");
+            }
+        }
+        css
+    }
+
     pub fn style(&self, page: &str) -> Option<String> {
         let found = self.engine.as_ref()?.url_cosmetic_resources(page);
         let mut css = String::new();
@@ -378,5 +403,15 @@ mod real {
         let css = s.style(page).unwrap();
         println!("style {:?}, {} KB", started.elapsed(), css.len() / 1024);
         assert!(css.contains(".adsbygoogle"));
+        let classes: Vec<String> = ["adsbygoogle", "article", "menu", "ad-banner", "content"].iter().map(|s| s.to_string()).collect();
+        let ids: Vec<String> = ["main", "top-ads"].iter().map(|s| s.to_string()).collect();
+        let started = std::time::Instant::now();
+        let lazy = s.hidden(page, &classes, &ids, true);
+        println!("lazy {:?}, {} bytes: {}", started.elapsed(), lazy.len(), &lazy[..lazy.len().min(300)]);
+        assert!(lazy.contains(".adsbygoogle") && !lazy.contains(".article{") && lazy.len() < 60_000);
+        let more = s.hidden(page, &classes, &ids, false);
+        println!("later batch {} bytes: {more}", more.len());
+        assert!(more.contains("#top-ads") && more.len() < 2_000);
+        assert!(s.hidden(page, &[], &[], false).is_empty());
     }
 }

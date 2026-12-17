@@ -386,7 +386,7 @@ function watchDownloads() {
     seenDownloads = new Set(list.map(d => d.id));
     return;
   }
-  const fresh = list.some(d => !seenDownloads.has(d.id));
+  const fresh = list.some(d => !seenDownloads.has(d.id) && !d.native);
   list.forEach(d => seenDownloads.add(d.id));
   const open = popup && popup.kind === "downloads";
   if (!fresh && !open) return;

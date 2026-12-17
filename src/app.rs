@@ -27,7 +27,7 @@ use wry::{Rect, WebContext, WebView, WebViewBuilder};
 pub type Proxy = EventLoopProxy<Event>;
 
 const AI: u64 = 0;
-const TICK: Duration = Duration::from_secs(15);
+const TICK: Duration = Duration::from_secs(5);
 const REST: &str = "(()=>{const t=[...document.querySelectorAll('input,textarea')].some(e=>!['hidden','checkbox','radio','submit','button','search'].includes(e.type)&&e.value!==e.defaultValue&&e.value.length>2)||[...document.querySelectorAll('[contenteditable=true]')].some(e=>e.textContent.trim().length>2);return [scrollX,scrollY,t?1:0]})()";
 
 #[derive(Debug)]
@@ -211,6 +211,9 @@ struct App {
     lingering: Vec<(u64, WebView)>,
     downloads: Vec<Download>,
     stalls: HashMap<u64, (Instant, i64, bool)>,
+    last_flush: Instant,
+    wake: Option<Instant>,
+    pulse: Instant,
     slot: Slot,
     ai_slot: Option<Slot>,
     ai: bool,
@@ -1623,7 +1626,11 @@ impl App {
                 let ended = download.state != "active";
                 let tab = download.tab;
                 match self.downloads.iter_mut().find(|d| d.id == download.id) {
-                    Some(known) => *known = download,
+                    Some(known) => {
+                        let native = known.native;
+                        *known = download;
+                        known.native |= native;
+                    }
                     None => self.downloads.push(download),
                 }
                 if ended && !self.downloading(tab) {
@@ -1741,7 +1748,7 @@ impl App {
 
     fn watch_downloads(&mut self) {
         let mut prompt = false;
-        let active: Vec<(u64, i64, String)> = self.downloads.iter().filter(|d| d.state == "active").map(|d| (d.id, d.received, d.name.to_lowercase())).collect();
+        let active: Vec<(u64, i64, String)> = self.downloads.iter().filter(|d| d.state == "active" && !d.native).map(|d| (d.id, d.received, d.name.to_lowercase())).collect();
         self.stalls.retain(|id, _| active.iter().any(|a| a.0 == *id));
         for (id, received, name) in active {
             let entry = self.stalls.entry(id).or_insert((Instant::now(), received, false));
@@ -1750,8 +1757,8 @@ impl App {
                 self.dirty = true;
                 continue;
             }
-            let risky = [".exe", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle", ".bat", ".cmd", ".com", ".scr", ".ps1", ".vbs", ".js", ".jar", ".reg", ".hta", ".dll", ".lnk"].iter().any(|ext| name.ends_with(ext));
-            if !entry.2 && entry.0.elapsed() > Duration::from_millis(2500) && (risky || received == 0) {
+            let _ = name;
+            if !entry.2 && entry.0.elapsed() > Duration::from_millis(2500) && received == 0 {
                 entry.2 = true;
                 prompt = true;
                 self.dirty = true;
@@ -1762,12 +1769,14 @@ impl App {
             if let Some(view) = self.view().or_else(|| self.views.values().next()) {
                 crate::win::download_dialog(view);
             }
-            self.toast("Windows проверяет файл. Нажми «Сохранить» в окне справа сверху", "confirmDownload");
         }
     }
 
+    fn downloading_now(&self) -> bool {
+        self.downloads.iter().any(|d| d.state == "active" && !d.native)
+    }
+
     fn tick(&mut self) {
-        self.watch_downloads();
         #[cfg(windows)]
         if self.startup.is_none() || self.startup_seen.elapsed() > Duration::from_secs(3) {
             self.startup_seen = Instant::now();
@@ -1834,9 +1843,17 @@ impl App {
     }
 
     fn flush(&mut self) {
-        if !std::mem::take(&mut self.dirty) || self.ui.is_none() {
+        if !self.dirty || self.ui.is_none() {
             return;
         }
+        let gap = Duration::from_millis(33);
+        if self.last_flush.elapsed() < gap {
+            self.wake = Some(self.last_flush + gap);
+            return;
+        }
+        self.dirty = false;
+        self.wake = None;
+        self.last_flush = Instant::now();
         let tab = self.tabs.current();
         let host = address::host(&tab.url);
         let settings = self.shared.settings.borrow();
@@ -2126,6 +2143,9 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
         lingering: Vec::new(),
         downloads: Vec::new(),
         stalls: HashMap::new(),
+        last_flush: Instant::now(),
+        wake: None,
+        pulse: Instant::now(),
         slot: Slot { x: 0.0, y: 0.0, w: 1.0, h: 1.0 },
         ai_slot: None,
         ai: false,
@@ -2188,7 +2208,20 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
             next = Instant::now() + TICK;
             app.tick();
         }
-        *flow = ControlFlow::WaitUntil(next);
+        let mut until = next;
+        if app.downloading_now() {
+            if app.pulse.elapsed() >= Duration::from_secs(1) {
+                app.pulse = Instant::now();
+                app.watch_downloads();
+            }
+            until = until.min(app.pulse + Duration::from_secs(1));
+        }
+        if app.dirty {
+            if let Some(wake) = app.wake {
+                until = until.min(wake);
+            }
+        }
+        *flow = ControlFlow::WaitUntil(until);
     });
 }
 
