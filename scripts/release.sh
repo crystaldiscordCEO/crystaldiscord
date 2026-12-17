@@ -26,9 +26,8 @@ sum="$(sha256sum "$installer" | cut -d' ' -f1)"
 base="https://crystaldiscordceo.github.io/crystaldiscord"
 
 mkdir -p "$pages/crystal"
-find "$pages/crystal" -name 'Crystal-Setup-*.exe' ! -name "Crystal-Setup-$version.exe" -delete
+find "$pages/crystal" -name 'Crystal-Setup*.exe' -delete
 cp "$installer" "$pages/Crystal-Setup.exe"
-cp "$installer" "$pages/crystal/Crystal-Setup-$version.exe"
 work="$(mktemp -d)"
 mkdir "$work/Crystal"
 cp setup/payload/crystal.exe setup/payload/WebView2Loader.dll "$work/Crystal/"
@@ -38,7 +37,7 @@ rm -rf "$work"
 cat > "$pages/crystal/latest.json" <<JSON
 {
   "version": "$version",
-  "setup": "$base/crystal/Crystal-Setup-$version.exe",
+  "setup": "$base/Crystal-Setup.exe?v=$version",
   "sha256": "$sum"
 }
 JSON

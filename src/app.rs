@@ -462,7 +462,7 @@ impl App {
         self.dirty = true;
         match result {
             Ok(Some((release, path))) => {
-                let text = format!("Crystal {} скачан. Перезапусти браузер, чтобы обновиться", release.version);
+                let text = format!("Crystal {} готов. Нажми «Обновить» вверху или просто закрой браузер", release.version);
                 self.updates.ready = Some((release, path));
                 self.toast(text, "update");
             }
@@ -1746,8 +1746,8 @@ impl App {
             }
         }
         let due = match self.updates.checked {
-            Some(at) => at.elapsed() > Duration::from_secs(6 * 3600),
-            None => self.born.elapsed() > Duration::from_secs(25),
+            Some(at) => at.elapsed() > Duration::from_secs(3600),
+            None => self.born.elapsed() > Duration::from_secs(8),
         };
         if due && self.updates.ready.is_none() && self.shared.settings.borrow().updates {
             self.check_updates(false);

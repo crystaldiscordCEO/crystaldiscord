@@ -392,3 +392,10 @@ body.calm *, body.calm *::before, body.calm *::after { animation: none !importan
 @keyframes flash { 0%, 35% { background: color-mix(in srgb, var(--flash) 18%, transparent); box-shadow: inset 3px 0 0 var(--flash); } 100% { background: transparent; box-shadow: inset 0 0 0 transparent; } }
 body.calm .row.flash { animation: none; background: color-mix(in srgb, var(--flash) 14%, transparent); }
 .navsearch::-webkit-search-cancel-button { filter: grayscale(1); opacity: .6; cursor: pointer; }
+
+#updateBtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; margin: 0 4px; padding: 0 11px 0 9px; border-radius: 999px; background: var(--flash); color: #fff; font-size: 12.5px; font-weight: 600; white-space: nowrap; animation: born .4s var(--ease); }
+#updateBtn[hidden] { display: none; }
+#updateBtn svg { width: 14px; height: 14px; stroke-width: 1.8; }
+#updateBtn:hover { filter: brightness(1.1); }
+#updateBtn:disabled { opacity: .6; }
+@keyframes born { from { opacity: 0; transform: scale(.85); } }

@@ -469,6 +469,7 @@ for (const node of document.querySelectorAll("[data-cmd]")) node.onclick = () =>
 const CODES = { bookmarks: 0x4F * 8 + 3, history: 0x48 * 8 + 1, downloads: 0x4A * 8 + 1, settings: 0xBC * 8 + 1, notes: 0x45 * 8 + 3 };
 const openPage = name => send("key", { code: CODES[name] });
 $("settings").onclick = () => openPage("settings");
+$("updateBtn").onclick = () => { $("updateBtn").disabled = true; send("update"); };
 $("downloads").onclick = () => {
   downloadsShown = "";
   togglePopup("downloads", $("downloads"), 340, downloadsData);
@@ -1238,7 +1239,7 @@ function sectionSystem() {
   check.onclick = () => send("checkUpdates");
   const status = up.ready
     ? `Скачана версия ${up.ready}. Она установится при перезапуске`
-    : up.error ? `Последняя проверка не удалась: ${up.error}` : "Crystal проверяет обновления сам, раз в 6 часов";
+    : up.error ? `Последняя проверка не удалась: ${up.error}` : "Crystal проверяет обновления сам: при запуске и каждый час";
   const versionRow = srow("Версия", status, make("span", { className: "val", textContent: "Crystal " + boot.version }));
   const updateRow = up.ready
     ? srow("Обновление готово", null, (() => { const b = make("button", { className: "plain accent", textContent: "Перезапустить и обновить" }); b.onclick = () => send("update"); return b; })())
@@ -1251,7 +1252,7 @@ function sectionSystem() {
     make("div", { className: "card" },
       versionRow,
       updateRow,
-      toggleRow("Обновляться автоматически", "Новая версия скачивается в фоне и ставится при следующем запуске", "updates")),
+      toggleRow("Обновляться автоматически", "Новая версия скачивается в фоне. Ставится кнопкой «Обновить» вверху или сама, когда закроешь браузер", "updates")),
     make("div", { className: "group", textContent: "БРАУЗЕР ПО УМОЛЧАНИЮ" }),
     make("div", { className: "card" },
       srow("Сделать Crystal главным", "Windows разрешает выбрать браузер по умолчанию только в своих параметрах. Там нажми «Сделать по умолчанию» у Crystal", defaults)),
@@ -1607,6 +1608,10 @@ window.crystal = {
     const active = state.downloads.filter(d => d.state === "active");
     $("downloads").hidden = !state.downloads.length;
     $("downloads").classList.toggle("busy", active.length > 0);
+    const ready = state.update && state.update.ready;
+    const upd = $("updateBtn");
+    if (upd.hidden !== !ready) { upd.hidden = !ready; layout(); }
+    if (ready) upd.title = `Установить Crystal ${ready}: браузер перезапустится с теми же вкладками`;
     watchDownloads();
     document.body.classList.toggle("full", state.fullscreen);
     renderSide();

@@ -189,7 +189,13 @@ mod setup {
             );
         }
         if launch {
-            start(&dir.join("crystal.exe"));
+            let exe = dir.join("crystal.exe");
+            let mut command = Command::new(&exe);
+            command.current_dir(&dir);
+            if let Some(pid) = value("--after") {
+                command.arg("--after").arg(pid);
+            }
+            let _ = command.spawn();
         }
     }
 

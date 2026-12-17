@@ -53,7 +53,7 @@ pub fn digest(bytes: &[u8]) -> String {
 }
 
 pub fn fetch(release: &Release, dir: &Path) -> Result<PathBuf, String> {
-    let target = dir.join(format!("Crystal-Setup-{}.exe", release.version));
+    let target = dir.join("Crystal-Setup.exe");
     let want = release.sha256.to_ascii_lowercase();
     if fs::read(&target).is_ok_and(|bytes| digest(&bytes) == want) {
         return Ok(target);
@@ -121,9 +121,9 @@ mod tests {
         assert_eq!(digest(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         let dir = std::env::temp_dir().join(format!("crystal-update-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("Crystal-Setup-0.6.0.exe"), b"payload").unwrap();
+        fs::write(dir.join("Crystal-Setup.exe"), b"payload").unwrap();
         let release = Release { version: "0.6.0".into(), setup: "https://127.0.0.1:1/none".into(), sha256: digest(b"payload"), notes: String::new() };
-        assert_eq!(fetch(&release, &dir).unwrap(), dir.join("Crystal-Setup-0.6.0.exe"));
+        assert_eq!(fetch(&release, &dir).unwrap(), dir.join("Crystal-Setup.exe"));
         fs::remove_dir_all(&dir).unwrap();
     }
 }
