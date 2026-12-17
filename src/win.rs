@@ -300,8 +300,28 @@ pub fn attach(view: &WebView, id: u64, proxy: &Proxy, shared: &Rc<Shared>, first
             &mut token,
         )?;
     }
+    quiet(&core, shared)?;
     guard(view, &send, shared, page)?;
     downloads(&core, id, &send, shared)
+}
+
+fn quiet(core: &ICoreWebView2, shared: &Rc<Shared>) -> Result<()> {
+    let shared = shared.clone();
+    let mut token = 0i64;
+    unsafe {
+        core.add_PermissionRequested(
+            &PermissionRequestedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+                args.PermissionKind(&mut kind)?;
+                if kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS && shared.settings.borrow().quiet_prompts {
+                    args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
+                }
+                Ok(())
+            })),
+            &mut token,
+        )
+    }
 }
 
 fn guard(

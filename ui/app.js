@@ -18,13 +18,18 @@ const MANAGERS = [
   { id: "nngceckbapebfimnlniiiahkandclblb", name: "Bitwarden", note: "Открытый код, бесплатно, синхронизация между устройствами" },
   { id: "ghmbeldphafepmbegfdlkpapadhbakde", name: "Proton Pass", note: "От Proton, открытый код, бесплатно" },
 ];
+const PICKS = [
+  { id: "eimadpbcbfnmbkopoojfekhnkhdbieeh", name: "Dark Reader", note: "Тёмная тема для любого сайта, с настройкой яркости и контраста" },
+  { id: "mnjggcdmjocbbbhaepdhchncahnbgone", name: "SponsorBlock", note: "Пропускает рекламные вставки блогеров и заставки в роликах YouTube" },
+  { id: "gebbhagfogifgggkldgodflihgfeippi", name: "Return YouTube Dislike", note: "Возвращает счётчик дизлайков под видео на YouTube" },
+];
 
-function managerCard() {
+function managerCard(list = MANAGERS, title = "Менеджеры паролей") {
   if (!state.windows) {
-    return make("div", { className: "card" }, srow("Менеджеры паролей", "Расширения работают только в Windows", make("span")));
+    return make("div", { className: "card" }, srow(title, "Расширения работают только в Windows", make("span")));
   }
   const busy = state.extensionNote === "Скачивается";
-  const rows = MANAGERS.map(m => {
+  const rows = list.map(m => {
     const has = state.extensions.some(e => e.id === m.id);
     let text = "Установить", disabled = false, accent = true;
     if (has) { text = "Установлено"; disabled = true; accent = false; }
@@ -748,7 +753,7 @@ function set(patch) {
 }
 
 const FILTERS = {
-  ready: "Списки загружены и обновляются сами.",
+  ready: "Списки загружены и обновляются сами раз в 4 дня.",
   building: "Списки скачиваются.",
   failed: "Списки не скачались. Проверь интернет и нажми «Обновить списки».",
   none: "Списков пока нет.",
@@ -772,6 +777,7 @@ const ICONS = {
   data: "M3 4.5c0-1 2.2-1.8 5-1.8s5 .8 5 1.8-2.2 1.8-5 1.8-5-.8-5-1.8zM3 4.5v7c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-7",
   ext: "M3 5h3.2a1.8 1.8 0 1 1 3.6 0H12.5v3.2a1.7 1.7 0 1 1 0 3.3V13.5H3z",
   security: "M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z",
+  sites: "M2.5 3.5h11v9h-11zM2.5 6h11M4.5 4.75h.01M6.3 4.75h.01M5 8.5h4M5 10.5h6",
   vpn: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM2 8h12M8 2c1.8 1.8 2.6 3.8 2.6 6S9.8 12.2 8 14c-1.8-1.8-2.6-3.8-2.6-6S6.2 3.8 8 2z",
   system: "M2.5 3.5h11v7h-11zM6 13.5h4M8 10.5v3",
   keys: "M2.5 4.5h11v7h-11zM4.5 7h.01M7 7h.01M9.5 7h.01M5 9.5h6",
@@ -779,7 +785,7 @@ const ICONS = {
 const SECTIONS = [
   ["look", "Внешний вид"], ["layout", "Раскладка"], ["search", "Поиск и ИИ"],
   ["memory", "Память"], ["data", "Данные"], ["ext", "Расширения"],
-  ["security", "Безопасность"], ["vpn", "VPN"], ["system", "Система"], ["keys", "Клавиши"],
+  ["sites", "Сайты"], ["security", "Безопасность"], ["vpn", "VPN"], ["system", "Система"], ["keys", "Клавиши"],
 ];
 
 function swt(on, run) {
@@ -1127,7 +1133,22 @@ function sectionExt() {
     make("p", { className: "lede", textContent: "Расширения и менеджеры паролей из магазина Chrome." }),
     make("div", { className: "filter" }, openStore, folder),
     list,
+    make("div", { className: "group", textContent: "СОВЕТУЕМ" }),
+    managerCard(PICKS, "Полезные расширения"),
     state.extensionNote ? make("p", { className: "note", textContent: state.extensionNote }) : null,
+  ];
+}
+
+function sectionSites() {
+  const s = state.settings;
+  const zoom = seg([[80, "80%"], [90, "90%"], [100, "100%"], [110, "110%"], [125, "125%"], [150, "150%"]].map(([v, t]) => [String(v), t]), String(s.zoom), v => change("zoom", Number(v)));
+  return [
+    make("h1", { textContent: "Сайты" }),
+    make("p", { className: "lede", textContent: "Как сайты выглядят и что им разрешено." }),
+    make("div", { className: "card" },
+      srow("Масштаб страниц", "Для всех сайтов. Ctrl+колесо мыши меняет масштаб одной вкладки", zoom),
+      toggleRow("Не давать сайтам просить уведомления", "Окна «Разрешить уведомления?» больше не появляются, все такие запросы отклоняются", "quietPrompts"),
+      toggleRow("Не включать видео со звуком без клика", "Ролики и реклама не начнут играть сами. Применится после перезапуска Crystal", "noAutoplay")),
   ];
 }
 
@@ -1141,10 +1162,11 @@ function sectionSecurity() {
   refresh.onclick = () => send("filters");
   return [
     make("h1", { textContent: "Безопасность" }),
-    make("p", { className: "lede", textContent: "Блокировка рекламы и трекеров по EasyList, EasyPrivacy и RuAdList." }),
+    make("p", { className: "lede", textContent: "Блокировка рекламы и трекеров по спискам EasyList, EasyPrivacy, RuAdList и uBlock." }),
     make("div", { className: "card" },
-      toggleRow("Блокировать рекламу и трекеры", null, "shield"),
-      srow("Списки фильтров", FILTERS[state.filters], refresh)),
+      toggleRow("Блокировать рекламу и трекеры", "Сетевые запросы рекламы режутся, а пустые рекламные блоки на странице скрываются", "shield"),
+      toggleRow("Скрывать окна про cookie", "Убирает баннеры «Мы используем cookie» на большинстве сайтов. Списки обновятся сами", "cookieBanners"),
+      srow("Списки фильтров", state.filters === "ready" && state.rules ? `EasyList, EasyPrivacy, RuAdList и uBlock: ${state.rules.toLocaleString("ru")} правил скрытия. Обновляются сами раз в 4 дня` : FILTERS[state.filters], refresh)),
     allowed.length ? make("div", { className: "group", textContent: "РЕКЛАМА РАЗРЕШЕНА НА САЙТАХ" }) : null,
     allowed.length ? make("div", { className: "card" }, ...allowed) : null,
     make("div", { className: "group", textContent: "МЕНЕДЖЕР ПАРОЛЕЙ" }),
@@ -1262,34 +1284,112 @@ function sectionKeys() {
   return [make("h1", { textContent: "Клавиши" }), make("p", { className: "lede", textContent: "Горячие клавиши Crystal." }), make("div", { className: "card", style: "padding:6px 20px" }, table)];
 }
 
-const RENDERERS = { vpn: sectionVpn, look: sectionLook, layout: sectionLayout, search: sectionSearch, memory: sectionMemory, data: sectionData, ext: sectionExt, security: sectionSecurity, system: sectionSystem, keys: sectionKeys };
+const RENDERERS = { sites: sectionSites, vpn: sectionVpn, look: sectionLook, layout: sectionLayout, search: sectionSearch, memory: sectionMemory, data: sectionData, ext: sectionExt, security: sectionSecurity, system: sectionSystem, keys: sectionKeys };
+
+let settingsQuery = "";
+const norm = text => text.toLowerCase().replace(/ё/g, "е");
+const ALIASES = [["сон", "усып"], ["спящ", "усып"], ["засып", "усып"], ["adblock", "реклам"], ["адблок", "реклам"], ["блокировщ", "реклам"], ["впн", "vpn"], ["куки", "cookie"], ["обои", "фон"], ["горяч", "клавиш"], ["хоткей", "клавиш"], ["тема", "тем"], ["язык", "поиск"], ["нейрос", "ии"], ["ai", "ии"], ["приватн", "безопасн"], ["пароли", "парол"]];
+
+function hits(hay, query) {
+  return norm(query).split(/\s+/).filter(Boolean).every(word => {
+    if (hay.includes(word)) return true;
+    const alias = ALIASES.find(([key]) => word.startsWith(key));
+    if (alias && hay.includes(alias[1])) return true;
+    return word.length >= 5 && hay.includes(word.slice(0, Math.max(4, word.length - 4)));
+  });
+}
+
+function settingsSearch(query) {
+  const groups = [];
+  for (const [id, name] of SECTIONS) {
+    let nodes;
+    try { nodes = RENDERERS[id]().filter(Boolean); } catch { continue; }
+    const holder = make("div", {}, ...nodes);
+    const lede = holder.querySelector(".lede");
+    const rows = [...holder.querySelectorAll(".row")].filter(row => hits(norm(name + " " + row.textContent), query));
+    const whole = hits(norm(name + " " + (lede ? lede.textContent : "")), query);
+    if (rows.length || whole) groups.push({ id, name, rows, lede: lede ? lede.textContent : "" });
+  }
+  return groups;
+}
+
+function openSetting(id, label) {
+  settingsQuery = "";
+  const search = document.querySelector(".config .navsearch");
+  if (search) search.value = "";
+  for (const b of document.querySelectorAll(".config .nav > button[data-sec]")) b.hidden = false;
+  settingsTab = id;
+  fillSection(true);
+  if (!label) return;
+  const row = [...document.querySelectorAll("#cfgbody .row")].find(r => { const b = r.querySelector(".label b"); return b && b.textContent === label; });
+  if (row) {
+    row.scrollIntoView({ block: "center", behavior: document.body.classList.contains("calm") ? "auto" : "smooth" });
+    row.classList.add("flash");
+    setTimeout(() => row.classList.remove("flash"), 1800);
+  }
+}
+
+function searchPage(groups) {
+  const found = groups.reduce((n, g) => n + g.rows.length, 0);
+  const parts = [
+    make("h1", { textContent: "Поиск по настройкам" }),
+    make("p", { className: "lede", textContent: groups.length ? `Нашлось: ${found || groups.length}. Настройки можно менять прямо здесь.` : "Ничего не нашлось. Попробуй другое слово, например «вкладки», «реклама» или «тема»." }),
+  ];
+  for (const g of groups) {
+    const go = make("button", { className: "plain", textContent: "Открыть раздел" });
+    const first = g.rows[0] && g.rows[0].querySelector(".label b");
+    go.onclick = () => openSetting(g.id, first ? first.textContent : "");
+    parts.push(make("div", { className: "found-head" }, glyph(ICONS[g.id]), make("b", { textContent: g.name }), go));
+    if (g.rows.length) parts.push(make("div", { className: "card" }, ...g.rows));
+    else parts.push(make("p", { className: "note", textContent: g.lede }));
+  }
+  return parts;
+}
 
 function fillSection(animate) {
   const body = $("cfgbody");
   if (!body) return;
   const top = body.scrollTop;
-  const page = make("div", { className: "page" }, ...RENDERERS[settingsTab]().filter(Boolean));
+  const groups = settingsQuery ? settingsSearch(settingsQuery) : null;
+  if (groups) for (const b of document.querySelectorAll(".config .nav > button[data-sec]")) b.hidden = !groups.some(g => g.id === b.dataset.sec);
+  const page = make("div", { className: "page" }, ...(groups ? searchPage(groups) : RENDERERS[settingsTab]().filter(Boolean)));
   if (!animate) page.style.animation = "none";
   const shut = make("button", { className: "close", title: "Закрыть, Esc" }, glyph(CROSS));
   shut.onclick = () => send("close", { id: state.active });
   body.replaceChildren(shut, page);
   body.scrollTop = animate ? 0 : top;
-  for (const b of document.querySelectorAll(".config .nav > button[data-sec]")) b.classList.toggle("picked", b.dataset.sec === settingsTab);
+  for (const b of document.querySelectorAll(".config .nav > button[data-sec]")) b.classList.toggle("picked", !groups && b.dataset.sec === settingsTab);
 }
 
 function settingsPage() {
   const nav = make("aside", { className: "nav" });
-  const search = make("input", { className: "navsearch", type: "text", placeholder: "Найти раздел" });
-  search.setAttribute("aria-label", "Найти раздел");
+  settingsQuery = "";
+  const search = make("input", { className: "navsearch", type: "search", placeholder: "Найти настройку" });
+  search.setAttribute("aria-label", "Найти настройку");
   const buttons = SECTIONS.map(([id, name]) => {
     const b = make("button", { className: id === settingsTab ? "picked" : "" }, glyph(ICONS[id]), make("span", { textContent: name }));
     b.dataset.sec = id;
-    b.onclick = () => { if (settingsTab !== id) { settingsTab = id; fillSection(true); } };
+    b.onclick = () => { if (settingsQuery || settingsTab !== id) openSetting(id, ""); };
     return b;
   });
+  let typing = 0;
   search.oninput = () => {
-    const q = search.value.toLowerCase();
-    buttons.forEach(b => (b.hidden = !!q && !b.textContent.toLowerCase().includes(q)));
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+      const next = search.value.trim();
+      if (next === settingsQuery) return;
+      settingsQuery = next;
+      if (!next) for (const b of buttons) b.hidden = false;
+      fillSection(true);
+    }, 90);
+  };
+  search.onkeydown = e => {
+    if (e.key === "Escape" && search.value) { e.stopPropagation(); search.value = ""; settingsQuery = ""; for (const b of buttons) b.hidden = false; fillSection(true); }
+    if (e.key === "Enter") {
+      const groups = settingsQuery ? settingsSearch(settingsQuery) : [];
+      const first = groups[0];
+      if (first) { const b = first.rows[0] && first.rows[0].querySelector(".label b"); openSetting(first.id, b ? b.textContent : ""); }
+    }
   };
   nav.append(
     make("div", { className: "brand" }, make("img", { src: "/icon.svg", alt: "" }), make("div", {}, make("b", { textContent: "Настройки" }), make("small", { textContent: "Crystal" }))),

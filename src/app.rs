@@ -540,7 +540,10 @@ impl App {
         let builder = {
             use wry::WebViewBuilderExtWindows;
             builder
-                .with_additional_browser_args(page::args(self.shared.settings.borrow().force_dark, self.vpn.relay.as_ref().map(|r| r.port)))
+                .with_additional_browser_args({
+                    let settings = self.shared.settings.borrow();
+                    page::args(settings.force_dark, settings.no_autoplay, self.vpn.relay.as_ref().map(|r| r.port))
+                })
                 .with_browser_extensions_enabled(true)
                 .with_browser_accelerator_keys(false)
                 .with_default_context_menus(false)
@@ -720,6 +723,10 @@ impl App {
         };
         match page::build(host, id, url, slot.rect()) {
             Ok(view) => {
+                let zoom = self.shared.settings.borrow().zoom;
+                if zoom != 100 {
+                    let _ = view.zoom(f64::from(zoom) / 100.0);
+                }
                 self.views.insert(id, view);
                 true
             }
@@ -1019,6 +1026,15 @@ impl App {
     fn commit(&mut self, old: Settings, value: Settings) {
         self.shared.settings.replace(value.clone());
         self.disk.save("settings.json", &value);
+        if old.zoom != value.zoom {
+            for view in self.views.values() {
+                let _ = view.zoom(f64::from(value.zoom) / 100.0);
+            }
+        }
+        if old.cookie_banners != value.cookie_banners {
+            self.building = false;
+            self.update_filters();
+        }
         if let Ok(mut exposed) = self.exposed.lock() {
             exposed.css = value.css.clone();
             exposed.wallpaper = value.wallpaper_type.clone();
@@ -1058,8 +1074,9 @@ impl App {
         self.filters_failed = false;
         self.dirty = true;
         let (dir, proxy) = (self.disk.dir.clone(), self.proxy.clone());
+        let cookies = self.shared.settings.borrow().cookie_banners;
         std::thread::spawn(move || {
-            let _ = proxy.send_event(Event::Filters(shield::build_in_child(&dir)));
+            let _ = proxy.send_event(Event::Filters(shield::build_in_child(&dir, cookies)));
         });
     }
 
@@ -1646,8 +1663,8 @@ impl App {
             Note::Loading(true) => {
                 tab.loading = true;
                 tab.blocked = 0;
-                let url = tab.url.clone();
                 if let Some(view) = self.views.get(&id) {
+                    let url = view.url().unwrap_or_else(|_| tab.url.clone());
                     page::decorate(view, &self.shared, &url);
                 }
             }
@@ -1799,6 +1816,7 @@ impl App {
                 else if self.filters_failed { "failed" }
                 else if self.shared.shield.borrow().ready() { "ready" }
                 else { "none" },
+            "rules": self.shared.shield.borrow().rules(),
         });
         self.section = None;
         self.say(format!("crystal.state({state})"));

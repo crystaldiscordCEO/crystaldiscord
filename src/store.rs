@@ -48,6 +48,10 @@ pub struct Settings {
     pub wall_dim: u8,
     pub wall_home: bool,
     pub suggest: bool,
+    pub cookie_banners: bool,
+    pub zoom: u32,
+    pub quiet_prompts: bool,
+    pub no_autoplay: bool,
     pub updates: bool,
     pub tab_style: String,
     pub allowed: BTreeSet<String>,
@@ -95,6 +99,10 @@ impl Default for Settings {
             wall_dim: 30,
             wall_home: true,
             suggest: true,
+            cookie_banners: false,
+            zoom: 100,
+            quiet_prompts: true,
+            no_autoplay: false,
             updates: true,
             tab_style: "compact".into(),
             allowed: BTreeSet::new(),
@@ -126,6 +134,7 @@ fn pick(value: &mut String, old: &str, allowed: &[&str]) {
 
 impl Settings {
     pub fn sanitize(&mut self, old: &Settings) {
+        self.zoom = self.zoom.clamp(50, 200);
         for (value, before) in [
             (&mut self.accent, &old.accent),
             (&mut self.backdrop_color, &old.backdrop_color),

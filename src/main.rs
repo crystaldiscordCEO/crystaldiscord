@@ -33,7 +33,7 @@ fn main() {
     }
     if args.first().is_some_and(|a| a == "--build-filters") {
         let dir = args.get(1).map_or_else(system::data_dir, Into::into);
-        std::process::exit(if shield::build(&dir) { 0 } else { 1 });
+        std::process::exit(if shield::build(&dir, args.iter().any(|a| a == "--cookies")) { 0 } else { 1 });
     }
     app::run(args.into_iter().next(), restarted);
 }

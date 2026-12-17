@@ -7,17 +7,50 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-const LISTS: [(&str, &str); 3] = [
-    ("easylist", "https://easylist.to/easylist/easylist.txt"),
-    ("easyprivacy", "https://easylist.to/easylist/easyprivacy.txt"),
-    ("ruadlist", "https://easylist-downloads.adblockplus.org/advblock.txt"),
+const LISTS: [(&str, &[&str]); 4] = [
+    (
+        "easylist",
+        &[
+            "https://easylist.to/easylist/easylist.txt",
+            "https://ublockorigin.github.io/uAssets/thirdparties/easylist.txt",
+            "https://raw.githubusercontent.com/uBlockOrigin/uAssets/gh-pages/thirdparties/easylist.txt",
+        ],
+    ),
+    (
+        "easyprivacy",
+        &[
+            "https://easylist.to/easylist/easyprivacy.txt",
+            "https://ublockorigin.github.io/uAssets/thirdparties/easyprivacy.txt",
+            "https://raw.githubusercontent.com/uBlockOrigin/uAssets/gh-pages/thirdparties/easyprivacy.txt",
+        ],
+    ),
+    ("ruadlist", &["https://easylist-downloads.adblockplus.org/advblock.txt"]),
+    (
+        "ublock",
+        &[
+            "https://ublockorigin.github.io/uAssets/filters/filters.txt",
+            "https://raw.githubusercontent.com/uBlockOrigin/uAssets/gh-pages/filters/filters.txt",
+        ],
+    ),
 ];
+const COOKIES: (&str, &[&str]) = (
+    "cookies",
+    &[
+        "https://ublockorigin.github.io/uAssets/filters/annoyances-cookies.txt",
+        "https://raw.githubusercontent.com/uBlockOrigin/uAssets/gh-pages/filters/annoyances-cookies.txt",
+    ],
+);
 const FRESH: u64 = 4 * 86400;
 const BINARY: &str = "filters.bin";
+const GENERIC: &str = "generic.txt";
+const PROCEDURAL: [&str; 12] = [
+    ":has-text(", ":-abp-", ":xpath(", ":upward(", ":remove(", ":style(", ":matches-", ":watch-attr(", ":min-text-length(", ":others(", ":remove-attr(", ":remove-class(",
+];
 
 #[derive(Default)]
 pub struct Shield {
     engine: Option<Engine>,
+    generic: Vec<String>,
 }
 
 fn age(path: &Path) -> u64 {
@@ -29,53 +62,143 @@ fn age(path: &Path) -> u64 {
 }
 
 fn looks_like_list(path: &Path) -> bool {
-    fs::read(path).is_ok_and(|b| b.len() > 10_000 && b.starts_with(b"[Adblock"))
+    fs::read(path).is_ok_and(|b| {
+        let head = String::from_utf8_lossy(&b[..b.len().min(4096)]).into_owned();
+        b.len() > 10_000 && (head.starts_with("[Adblock") || head.contains("! Title:"))
+    })
 }
 
-fn compile(texts: &[String]) -> Vec<u8> {
+fn keep(line: &str) -> bool {
+    let line = line.trim();
+    !(line.is_empty()
+        || line.starts_with('!')
+        || line.starts_with('[')
+        || line.contains("#?#")
+        || line.contains("#$#")
+        || line.contains("##+js(")
+        || line.contains("#@#+js("))
+}
+
+fn generic_selector(line: &str) -> Option<&str> {
+    let selector = line.trim().strip_prefix("##")?;
+    let led = selector.starts_with('.') || selector.starts_with('#');
+    (led && !selector.starts_with("+js") && !PROCEDURAL.iter().any(|p| selector.contains(p))).then_some(selector)
+}
+
+fn ident(text: &str) -> usize {
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    if bytes.first() == Some(&b'-') {
+        i = 1;
+    }
+    match bytes.get(i) {
+        Some(c) if c.is_ascii_alphabetic() || *c == b'_' => {}
+        _ => return 0,
+    }
+    while bytes.get(i).is_some_and(|c| c.is_ascii_alphanumeric() || *c == b'_' || *c == b'-') {
+        i += 1;
+    }
+    i
+}
+
+pub fn safe(selector: &str) -> bool {
+    let mut rest = selector.trim();
+    if rest.is_empty() {
+        return false;
+    }
+    loop {
+        let before = rest.len();
+        let tag = rest.bytes().take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit()).count();
+        if tag > 0 && !rest.as_bytes()[0].is_ascii_lowercase() {
+            return false;
+        }
+        rest = &rest[tag..];
+        while let Some(next) = rest.strip_prefix('.').or_else(|| rest.strip_prefix('#')) {
+            let n = ident(next);
+            if n == 0 {
+                return false;
+            }
+            rest = &next[n..];
+        }
+        if rest.len() == before {
+            return false;
+        }
+        let trimmed = rest.trim_start();
+        if trimmed.is_empty() {
+            return true;
+        }
+        rest = trimmed;
+        if let Some(after) = rest.strip_prefix('>').or_else(|| rest.strip_prefix('+')).or_else(|| rest.strip_prefix('~')) {
+            rest = after.trim_start();
+        }
+        if rest.is_empty() {
+            return false;
+        }
+    }
+}
+
+fn compile(texts: &[String]) -> (Vec<u8>, String) {
     let mut set = FilterSet::new(false);
+    let mut generic = std::collections::BTreeSet::new();
     for text in texts {
-        let slim: String = text
-            .lines()
-            .filter(|l| !l.starts_with("##") && !l.starts_with('!') && !l.contains("#?#"))
-            .flat_map(|l| [l, "\n"])
-            .collect();
+        let mut slim = String::with_capacity(text.len());
+        for line in text.lines().filter(|l| keep(l)) {
+            if let Some(selector) = generic_selector(line) {
+                generic.insert(selector.to_string());
+            }
+            slim.push_str(line);
+            slim.push('\n');
+        }
         set.add_filter_list(slim, ParseOptions::default());
     }
-    Engine::new_with_filter_set(set).serialize()
+    let generic: Vec<String> = generic.into_iter().collect();
+    (Engine::new_with_filter_set(set).serialize(), generic.join("\n"))
 }
 
 pub fn stale(dir: &Path) -> bool {
-    age(&dir.join(BINARY)) > FRESH
+    age(&dir.join(BINARY)) > FRESH || !dir.join(GENERIC).exists()
 }
 
-pub fn build(dir: &Path) -> bool {
-    let store = dir.join("lists");
-    let _ = fs::create_dir_all(&store);
-    let mut texts = Vec::new();
-    for (name, url) in LISTS {
-        let path = store.join(format!("{name}.txt"));
-        if age(&path) > FRESH {
+fn download(store: &Path, name: &str, urls: &[&str]) -> Option<String> {
+    let path = store.join(format!("{name}.txt"));
+    if age(&path) > FRESH || !looks_like_list(&path) {
+        for url in urls {
             let part = store.join(format!("{name}-{}.new", now()));
             if crate::system::fetch(url, &part) && looks_like_list(&part) {
                 let _ = fs::rename(&part, &path);
-            } else {
-                let _ = fs::remove_file(&part);
+                break;
             }
-        }
-        if let Ok(bytes) = fs::read(&path) {
-            texts.push(String::from_utf8_lossy(&bytes).into_owned());
+            let _ = fs::remove_file(&part);
         }
     }
-    !texts.is_empty() && replace(&dir.join(BINARY), &compile(&texts)).is_ok()
+    fs::read(&path).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
 }
 
-pub fn build_in_child(dir: &Path) -> bool {
+pub fn build(dir: &Path, cookies: bool) -> bool {
+    let store = dir.join("lists");
+    let _ = fs::create_dir_all(&store);
+    let mut texts: Vec<String> = LISTS.iter().filter_map(|(name, urls)| download(&store, name, urls)).collect();
+    if texts.is_empty() {
+        return false;
+    }
+    if cookies {
+        if let Some(text) = download(&store, COOKIES.0, COOKIES.1) {
+            texts.push(text);
+        }
+    }
+    let (binary, generic) = compile(&texts);
+    replace(&dir.join(GENERIC), generic.as_bytes()).is_ok() && replace(&dir.join(BINARY), &binary).is_ok()
+}
+
+pub fn build_in_child(dir: &Path, cookies: bool) -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return false;
     };
     let mut command = Command::new(exe);
     command.arg("--build-filters").arg(dir);
+    if cookies {
+        command.arg("--cookies");
+    }
     command.status().is_ok_and(|s| s.success())
 }
 
@@ -84,16 +207,22 @@ impl Shield {
         let Ok(bytes) = fs::read(dir.join(BINARY)) else {
             return false;
         };
-        self.load_bytes(&bytes)
+        let generic = fs::read_to_string(dir.join(GENERIC)).unwrap_or_default();
+        self.load_bytes(&bytes, &generic)
     }
 
-    fn load_bytes(&mut self, bytes: &[u8]) -> bool {
+    fn load_bytes(&mut self, bytes: &[u8], generic: &str) -> bool {
         let mut engine = Engine::default();
         let ok = engine.deserialize(bytes).is_ok();
         if ok {
             self.engine = Some(engine);
+            self.generic = generic.lines().filter(|l| !l.is_empty()).map(String::from).collect();
         }
         ok
+    }
+
+    pub fn rules(&self) -> usize {
+        self.generic.len()
     }
 
     pub fn ready(&self) -> bool {
@@ -114,16 +243,37 @@ impl Shield {
 
     pub fn style(&self, page: &str) -> Option<String> {
         let found = self.engine.as_ref()?.url_cosmetic_resources(page);
-        if found.hide_selectors.is_empty() {
-            return None;
+        let mut css = String::new();
+        for selector in &found.hide_selectors {
+            css.push_str(selector);
+            css.push_str("{display:none!important}");
         }
-        Some(
-            found
-                .hide_selectors
-                .iter()
-                .map(|s| format!("{s}{{display:none!important}}"))
-                .collect(),
-        )
+        if !found.generichide {
+            let mut group: Vec<&str> = Vec::new();
+            let flush = |group: &mut Vec<&str>, css: &mut String| {
+                if !group.is_empty() {
+                    css.push_str(&group.join(","));
+                    css.push_str("{display:none!important}");
+                    group.clear();
+                }
+            };
+            for selector in &self.generic {
+                if found.exceptions.contains(selector) {
+                    continue;
+                }
+                if safe(selector) {
+                    group.push(selector);
+                    if group.len() == 120 {
+                        flush(&mut group, &mut css);
+                    }
+                } else {
+                    css.push_str(selector);
+                    css.push_str("{display:none!important}");
+                }
+            }
+            flush(&mut group, &mut css);
+        }
+        (!css.is_empty()).then_some(css)
     }
 }
 
@@ -132,9 +282,10 @@ mod tests {
     use super::*;
 
     fn shield() -> Shield {
-        let text = "||ads.com^\n||cdn.com/ad.js$script\n@@||ads.com/ok.js\n||frame.com^$subdocument\n##.generic\nsite.com##.banner\n";
+        let text = "[Adblock Plus 2.0]\n! comment\n||ads.com^\n||cdn.com/ad.js$script\n@@||ads.com/ok.js\n||frame.com^$subdocument\n##.generic\n###top-ad\n##.x:has-text(Ad)\nsite.com##.banner\nkeep.com#@#.generic\n@@||quiet.com^$generichide\n";
+        let (binary, generic) = compile(&[text.into()]);
         let mut shield = Shield::default();
-        assert!(shield.load_bytes(&compile(&[text.into()])));
+        assert!(shield.load_bytes(&binary, &generic));
         shield
     }
 
@@ -154,17 +305,32 @@ mod tests {
     #[test]
     fn styles_only_for_the_site() {
         let s = shield();
-        assert_eq!(
-            s.style("https://site.com/x").as_deref(),
-            Some(".banner{display:none!important}")
-        );
-        assert!(s.style("https://other.com/").is_none());
+        let site = s.style("https://site.com/x").unwrap();
+        assert!(site.contains(".banner{display:none!important}"));
+        assert!(site.contains("#top-ad,.generic{display:none!important}"));
+        let other = s.style("https://other.com/").unwrap();
+        assert!(!other.contains(".banner") && other.contains(".generic"));
+        assert!(!other.contains("has-text"));
+        let kept = s.style("https://keep.com/").unwrap();
+        assert!(!kept.contains(".generic") && kept.contains("#top-ad"));
+        assert!(s.style("https://quiet.com/").is_none());
+        assert_eq!(s.rules(), 2);
+    }
+
+    #[test]
+    fn only_plain_selectors_are_grouped() {
+        for good in [".ad", "#top-ad", "div.ad-box", ".a > .b", "#x .y-z", "-x"] {
+            assert_eq!(safe(good), good != "-x", "{good}");
+        }
+        for bad in [".1ad", "div[id^=ad]", ".a:hover", "", ".a >", "A.b", ".a,.b"] {
+            assert!(!safe(bad), "{bad}");
+        }
     }
 
     #[test]
     fn works_without_lists() {
         let mut s = Shield::default();
-        assert!(!s.load_bytes(b"junk"));
+        assert!(!s.load_bytes(b"junk", ""));
         assert!(!s.ready() && !s.blocks("https://ads.com/", "https://a.com/", "image"));
     }
 
@@ -175,5 +341,42 @@ mod tests {
         settings.allowed.insert("a.com".into());
         assert!(!Shield::guards(&settings, "https://www.a.com/"));
         assert!(!Shield::guards(&settings, "crystal:history"));
+    }
+}
+
+#[cfg(test)]
+mod real {
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn real_lists_block_real_ads() {
+        let dir = std::env::var("CRYSTAL_LISTS").unwrap();
+        let texts: Vec<String> = ["easylist.txt", "easyprivacy.txt", "filters.txt"]
+            .iter()
+            .map(|f| fs::read_to_string(Path::new(&dir).join(f)).unwrap())
+            .collect();
+        let started = std::time::Instant::now();
+        let (binary, generic) = compile(&texts);
+        println!("compile {:?}, binary {} KB, generic {} rules", started.elapsed(), binary.len() / 1024, generic.lines().count());
+        let mut s = Shield::default();
+        assert!(s.load_bytes(&binary, &generic));
+        let page = "https://news.example.com/article";
+        for (url, kind) in [
+            ("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js", "script"),
+            ("https://securepubads.g.doubleclick.net/tag/js/gpt.js", "script"),
+            ("https://www.google-analytics.com/analytics.js", "script"),
+            ("https://mc.yandex.ru/metrika/tag.js", "script"),
+            ("https://an.yandex.ru/system/context.js", "script"),
+        ] {
+            assert!(s.blocks(url, page, kind), "{url}");
+        }
+        for (url, kind) in [("https://news.example.com/app.js", "script"), ("https://www.youtube.com/s/player/base.js", "script"), ("https://accounts.google.com/gsi/client", "script")] {
+            assert!(!s.blocks(url, page, kind), "{url}");
+        }
+        let started = std::time::Instant::now();
+        let css = s.style(page).unwrap();
+        println!("style {:?}, {} KB", started.elapsed(), css.len() / 1024);
+        assert!(css.contains(".adsbygoogle"));
     }
 }
