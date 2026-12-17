@@ -320,7 +320,7 @@ window.popup = {
     kind = next.kind;
     current = next.data;
     paint(next.data);
-    box.className = kind;
+    box.className = "k-" + kind;
     if (!again) {
       box.style.animation = "none";
       void box.offsetHeight;

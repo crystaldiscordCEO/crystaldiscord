@@ -92,7 +92,7 @@ body.art .field { background: color-mix(in srgb, var(--field) 66%, transparent);
 .field input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; padding: 0 6px; user-select: text; text-align: center; }
 .field input:focus { text-align: left; }
 .home .field input { text-align: left; }
-.field input:focus-visible, .palette .ask input:focus-visible, .notes textarea:focus-visible { outline: none; }
+.field input:focus-visible, .k-palette .ask input:focus-visible, .notes textarea:focus-visible { outline: none; }
 input::placeholder, textarea::placeholder { color: var(--mute); }
 .field button { position: relative; height: 27px; min-width: 27px; display: flex; align-items: center; justify-content: center; color: var(--mute); border-radius: calc(var(--radius) - 3px); transition: background-color .15s, color .15s, transform .12s var(--ease); }
 .field button:hover { color: var(--ink); background: color-mix(in srgb, var(--hover) 70%, transparent); }
@@ -318,8 +318,8 @@ body.calm #box { animation: none; }
 .item .x { margin-left: 8px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; color: var(--mute); }
 .item .x:hover { background: var(--edge); color: var(--ink); }
 .item .x svg { width: 11px; height: 11px; }
-.suggestions .item small { margin: 0; flex: 1 1 0; }
-.suggestions .item .glyph { width: 14px; height: 14px; }
+.k-suggestions .item small { margin: 0; flex: 1 1 0; }
+.k-suggestions .item .glyph { width: 14px; height: 14px; }
 .dl { display: flex; align-items: center; gap: 11px; padding: 8px 8px 8px 10px; border-radius: 8px; }
 .dl.done { cursor: pointer; }
 .dl.done:hover { background: var(--hover); }
@@ -344,10 +344,10 @@ body.calm .dl .bar.wait i { animation: none; }
 #box .filter { margin: 8px 4px; }
 .extension { display: flex; align-items: center; gap: 8px; padding: 5px 4px 5px 10px; }
 .extension span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.palette .ask { display: flex; align-items: center; gap: 10px; padding: 4px 8px 8px; border-bottom: 1px solid color-mix(in srgb, var(--edge) 80%, transparent); margin-bottom: 4px; }
-.palette .ask svg { color: var(--flash); width: 18px; height: 18px; }
-.palette .ask input { flex: 1; height: 38px; border: 0; background: none; outline: 0; font-size: 15px; user-select: text; }
-.palette .list { max-height: 360px; overflow: auto; }
+.k-palette .ask { display: flex; align-items: center; gap: 10px; padding: 4px 8px 8px; border-bottom: 1px solid color-mix(in srgb, var(--edge) 80%, transparent); margin-bottom: 4px; }
+.k-palette .ask svg { color: var(--flash); width: 18px; height: 18px; }
+.k-palette .ask input { flex: 1; height: 38px; border: 0; background: none; outline: 0; font-size: 15px; user-select: text; }
+.k-palette .list { max-height: 360px; overflow: auto; }
 
 body.calm *, body.calm *::before, body.calm *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
