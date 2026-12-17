@@ -1,5 +1,5 @@
 {
-  "version": "0.7.0",
-  "setup": "https://crystaldiscordceo.github.io/crystaldiscord/crystal/Crystal-Setup-0.7.0.exe",
-  "sha256": "a998126ca3d9fc9bf61d92c35958725515c98edf126f8099c1d6454010a8cc3e"
+  "version": "0.7.1",
+  "setup": "https://crystaldiscordceo.github.io/crystaldiscord/Crystal-Setup.exe?v=0.7.1",
+  "sha256": "7cd1e77e2d5de50110667a5d6f01511caef8b473dc9898e581633e71cd0e9d47"
 }
