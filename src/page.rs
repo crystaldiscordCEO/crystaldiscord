@@ -128,10 +128,14 @@ pub fn build(host: Host, id: u64, url: &str, bounds: Rect) -> wry::Result<WebVie
             load(Note::Loading(matches!(event, PageLoadEvent::Started)))
         })
         .with_new_window_req_handler(move |url, features| {
-            if features.size.is_none() && address::is_web(&url) {
-                open(Note::Open { url, background: crate::page::background_click() });
-                NewWindowResponse::Deny
-            } else if address::is_web(&url) || url.is_empty() || url == "about:blank" {
+            if address::is_web(&url) {
+                if features.size.is_some() || address::is_auth_popup(&url) {
+                    NewWindowResponse::Allow
+                } else {
+                    open(Note::Open { url, background: crate::page::background_click() });
+                    NewWindowResponse::Deny
+                }
+            } else if url.is_empty() || url == "about:blank" {
                 NewWindowResponse::Allow
             } else {
                 NewWindowResponse::Deny

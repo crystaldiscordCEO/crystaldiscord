@@ -87,6 +87,38 @@ pub fn is_internal(url: &str) -> bool {
     url.is_empty() || url.starts_with("crystal:")
 }
 
+const AUTH_HOSTS: &[&str] = &[
+    "accounts.google.com",
+    "appleid.apple.com",
+    "login.microsoftonline.com",
+    "login.live.com",
+    "login.yahoo.com",
+    "oauth.vk.com",
+    "oauth.yandex.ru",
+    "oauth.yandex.com",
+    "oauth.telegram.org",
+    "id.twitch.tv",
+    "auth0.com",
+    "okta.com",
+    "secure.soundcloud.com",
+];
+
+pub fn is_auth_popup(url: &str) -> bool {
+    let Ok(parsed) = Url::parse(url) else { return false };
+    if parsed.scheme() != "https" && parsed.scheme() != "http" {
+        return false;
+    }
+    let host = parsed.host_str().unwrap_or("");
+    let bare = host.trim_start_matches("www.");
+    let known = AUTH_HOSTS.iter().any(|a| bare == *a || host.ends_with(&format!(".{a}")));
+    let query = parsed.query().unwrap_or("");
+    let oauth_params = query.contains("client_id=")
+        && (query.contains("redirect_uri=") || query.contains("response_type=") || query.contains("scope="));
+    let path = parsed.path().to_ascii_lowercase();
+    let oauth_path = path.contains("/oauth") || path.contains("/authorize") || path.ends_with("/signin") || path.contains("/connect/");
+    known || oauth_params || (oauth_path && !query.is_empty())
+}
+
 pub fn host(url: &str) -> String {
     if !is_web(url) {
         return String::new();
@@ -185,6 +217,19 @@ mod tests {
         assert_eq!(suggest_url("https://example.com", &settings), None);
         assert_eq!(suggest_url("crystal:settings", &settings), None);
         assert_eq!(suggest_url("   ", &settings), None);
+    }
+
+    #[test]
+    fn auth_popups_are_recognized_but_normal_links_are_not() {
+        assert!(is_auth_popup("https://accounts.google.com/o/oauth2/auth?client_id=1&redirect_uri=x&response_type=code"));
+        assert!(is_auth_popup("https://appleid.apple.com/auth/authorize?client_id=1&redirect_uri=x"));
+        assert!(is_auth_popup("https://www.facebook.com/v18.0/dialog/oauth?client_id=1&redirect_uri=x&scope=email"));
+        assert!(is_auth_popup("https://secure.soundcloud.com/connect?client_id=1&redirect_uri=x"));
+        assert!(is_auth_popup("https://example.com/oauth/authorize?client_id=1&scope=read"));
+        assert!(!is_auth_popup("https://news.example.com/articles/2026/story.html"));
+        assert!(!is_auth_popup("https://example.com/login"));
+        assert!(!is_auth_popup("https://example.com/account?tab=profile"));
+        assert!(!is_auth_popup("crystal:settings"));
     }
 
     #[test]

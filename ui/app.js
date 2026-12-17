@@ -12,6 +12,30 @@ let tabsKey = "", marksKey = "", extensionsKey = "", vpnPopupKey = "", vpnDraft 
 let preview = {}, currentVars = {}, lastCss = null, cssRev = 0;
 let toastId = 0, toastTimer = 0, peekTimer = 0;
 let notesData = null, notesTab = "site", notesHost = null, notesTimer = 0;
+let installingExt = "";
+
+const MANAGERS = [
+  { id: "nngceckbapebfimnlniiiahkandclblb", name: "Bitwarden", note: "Открытый код, бесплатно, синхронизация между устройствами" },
+  { id: "ghmbeldphafepmbegfdlkpapadhbakde", name: "Proton Pass", note: "От Proton, открытый код, бесплатно" },
+];
+
+function managerCard() {
+  if (!state.windows) {
+    return make("div", { className: "card" }, srow("Менеджеры паролей", "Расширения работают только в Windows", make("span")));
+  }
+  const busy = state.extensionNote === "Скачивается";
+  const rows = MANAGERS.map(m => {
+    const has = state.extensions.some(e => e.id === m.id);
+    let text = "Установить", disabled = false, accent = true;
+    if (has) { text = "Установлено"; disabled = true; accent = false; }
+    else if (busy && installingExt === m.id) { text = "Ставится…"; disabled = true; accent = false; }
+    else if (busy) disabled = true;
+    const btn = make("button", { className: "plain" + (accent ? " accent" : ""), textContent: text, disabled });
+    btn.onclick = () => { installingExt = m.id; send("extensionAdd", { link: m.id }); };
+    return srow(m.name, m.note, btn);
+  });
+  return make("div", { className: "card" }, ...rows);
+}
 const importChoices = {};
 
 function make(tag, props = {}, ...children) {
@@ -1123,6 +1147,10 @@ function sectionSecurity() {
       srow("Списки фильтров", FILTERS[state.filters], refresh)),
     allowed.length ? make("div", { className: "group", textContent: "РЕКЛАМА РАЗРЕШЕНА НА САЙТАХ" }) : null,
     allowed.length ? make("div", { className: "card" }, ...allowed) : null,
+    make("div", { className: "group", textContent: "МЕНЕДЖЕР ПАРОЛЕЙ" }),
+    make("p", { className: "lede", textContent: "Пароли безопаснее держать в менеджере паролей, а не в браузере. Поставь его в один клик, и вход на сайты станет одной кнопкой." }),
+    managerCard(),
+    state.extensionNote && state.extensionNote !== "Скачивается" ? make("p", { className: "note", textContent: state.extensionNote }) : null,
   ];
 }
 
@@ -1317,16 +1345,25 @@ function welcomePage() {
     make("div", { className: "block rise", style: "animation-delay:.1s" }, make("h2", { textContent: "Поиск" }),
       make("div", { className: "card" }, srow("Поисковик по умолчанию", null, engineSel))),
     make("div", { className: "block rise", style: "animation-delay:.15s" }, make("h2", { textContent: "Перенос из другого браузера" }), make("div", { id: "sources" }),
-      make("p", { className: "note", textContent: "Пароли Crystal не переносит: для этого пришлось бы расшифровывать чужое хранилище. Держи их в менеджере паролей, например Bitwarden, и поставь его расширением." })),
+      make("p", { className: "note", textContent: "Пароли Crystal не переносит: для этого пришлось бы расшифровывать чужое хранилище. Лучше держать их в менеджере паролей." })),
+    make("div", { className: "block rise", style: "animation-delay:.2s" }, make("h2", { textContent: "Менеджер паролей" }),
+      make("div", { id: "managers" }),
+      make("p", { className: "note", textContent: "Пароли безопаснее хранить в менеджере, а не в браузере. Поставь его сейчас или потом в настройках, раздел «Безопасность»." })),
     done);
   renderWelcomeThemes();
   renderSources();
+  renderManagers();
   send("sources");
 }
 
 function renderWelcomeThemes() {
   const holder = $("welcomeThemes");
   if (holder) holder.replaceChildren(presetCards(true));
+}
+
+function renderManagers() {
+  const holder = $("managers");
+  if (holder) holder.replaceChildren(managerCard());
 }
 
 function renderPage() {
@@ -1343,8 +1380,8 @@ function renderPage() {
   if (url === "crystal:welcome") {
     if (!same) welcomePage();
     else {
-      const mark = JSON.stringify([state.settings.theme, state.settings.accent, state.settings.hue, state.settings.sat, state.settings.oled, state.imports]);
-      if (inner.dataset.mark !== mark) { renderWelcomeThemes(); renderSources(); }
+      const mark = JSON.stringify([state.settings.theme, state.settings.accent, state.settings.hue, state.settings.sat, state.settings.oled, state.imports, state.extensions, state.extensionNote]);
+      if (inner.dataset.mark !== mark) { renderWelcomeThemes(); renderSources(); renderManagers(); }
       inner.dataset.mark = mark;
     }
   } else if (url === "crystal:settings") {
