@@ -19,6 +19,8 @@ mod win;
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let boot = args.iter().any(|a| a == "--startup");
+    args.retain(|a| a != "--startup");
     let restarted = args.first().is_some_and(|a| a == "--after");
     if restarted {
         if let Some(pid) = args.get(1).and_then(|p| p.parse().ok()) {
@@ -35,5 +37,5 @@ fn main() {
         let dir = args.get(1).map_or_else(system::data_dir, Into::into);
         std::process::exit(if shield::build(&dir, args.iter().any(|a| a == "--cookies")) { 0 } else { 1 });
     }
-    app::run(args.into_iter().next(), restarted);
+    app::run(args.into_iter().next(), restarted, boot);
 }

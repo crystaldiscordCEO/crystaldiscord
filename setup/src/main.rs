@@ -263,6 +263,8 @@ mod setup {
                 let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(key));
             }
             let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(r"Software\RegisteredApplications"), &HSTRING::from("Crystal"));
+            let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(r"Software\Microsoft\Windows\CurrentVersion\Run"), &HSTRING::from("Crystal"));
+            let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"), &HSTRING::from("Crystal"));
             for ext in [".htm", ".html", ".shtml", ".xht", ".xhtml", ".svg"] {
                 let path = format!(r"Software\Classes\{ext}\OpenWithProgids");
                 let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &HSTRING::from(path), &HSTRING::from("CrystalHTML"));

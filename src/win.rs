@@ -807,6 +807,79 @@ pub fn single(dir: &Path, url: Option<&str>, wake: impl Fn() + Send + 'static) -
 const CLASS: &str = r"Software\Classes\CrystalHTML";
 const CLIENT: &str = r"Software\Clients\StartMenuInternet\Crystal";
 
+const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+
+fn reg_bytes(path: &str, name: &str) -> Option<Vec<u8>> {
+    use windows::Win32::System::Registry::*;
+    unsafe {
+        let mut key = HKEY::default();
+        if RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(path), None, KEY_READ, &mut key).is_err() {
+            return None;
+        }
+        let mut buffer = vec![0u8; 4096];
+        let mut size = buffer.len() as u32;
+        let result = RegQueryValueExW(key, &HSTRING::from(name), None, None, Some(buffer.as_mut_ptr()), Some(&mut size));
+        let _ = RegCloseKey(key);
+        if result.is_err() {
+            return None;
+        }
+        buffer.truncate(size as usize);
+        Some(buffer)
+    }
+}
+
+fn reg_put(path: &str, name: &str, kind: windows::Win32::System::Registry::REG_VALUE_TYPE, data: &[u8]) {
+    use windows::Win32::System::Registry::*;
+    unsafe {
+        let mut key = HKEY::default();
+        if RegCreateKeyExW(HKEY_CURRENT_USER, &HSTRING::from(path), None, windows::core::PCWSTR::null(), REG_OPTION_NON_VOLATILE, KEY_WRITE, None, &mut key, None).is_err() {
+            return;
+        }
+        let _ = RegSetValueExW(key, &HSTRING::from(name), None, kind, Some(data));
+        let _ = RegCloseKey(key);
+    }
+}
+
+fn startup_command() -> Option<String> {
+    std::env::current_exe().ok().map(|exe| format!("\"{}\" --startup", exe.display()))
+}
+
+pub fn ensure_startup() {
+    let Some(command) = startup_command() else { return };
+    let wide: Vec<u8> = command.encode_utf16().chain(Some(0)).flat_map(|u| u.to_le_bytes()).collect();
+    if reg_bytes(APPROVED, "Crystal").is_none() {
+        set_startup(false);
+    }
+    if reg_bytes(RUN, "Crystal").as_deref() != Some(wide.as_slice()) {
+        reg_put(RUN, "Crystal", windows::Win32::System::Registry::REG_SZ, &wide);
+    }
+}
+
+pub fn startup_enabled() -> bool {
+    reg_bytes(RUN, "Crystal").is_some() && reg_bytes(APPROVED, "Crystal").is_none_or(|flag| flag.first().is_some_and(|b| b & 1 == 0))
+}
+
+pub fn set_startup(on: bool) {
+    let mut data = vec![if on { 2u8 } else { 3u8 }, 0, 0, 0];
+    let time = if on { 0u64 } else {
+        let now = unsafe { windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime() };
+        (u64::from(now.dwHighDateTime) << 32) | u64::from(now.dwLowDateTime)
+    };
+    data.extend_from_slice(&time.to_le_bytes());
+    if on {
+        ensure_run_value();
+    }
+    reg_put(APPROVED, "Crystal", windows::Win32::System::Registry::REG_BINARY, &data);
+}
+
+fn ensure_run_value() {
+    if let Some(command) = startup_command() {
+        let wide: Vec<u8> = command.encode_utf16().chain(Some(0)).flat_map(|u| u.to_le_bytes()).collect();
+        reg_put(RUN, "Crystal", windows::Win32::System::Registry::REG_SZ, &wide);
+    }
+}
+
 fn reg_text(path: &str, name: &str, value: &str) {
     use windows::Win32::System::Registry::*;
     unsafe {
@@ -844,6 +917,7 @@ fn reg_read(path: &str) -> Option<String> {
 }
 
 pub fn ensure_registered() {
+    ensure_startup();
     let Ok(exe) = std::env::current_exe() else { return };
     let want = format!("\"{}\" \"%1\"", exe.display());
     if reg_read(&format!(r"{CLASS}\shell\open\command")).as_deref() != Some(want.as_str()) {

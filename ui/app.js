@@ -1244,6 +1244,9 @@ function sectionSystem() {
   const updateRow = up.ready
     ? srow("Обновление готово", null, (() => { const b = make("button", { className: "plain accent", textContent: "Перезапустить и обновить" }); b.onclick = () => send("update"); return b; })())
     : srow("Проверить обновления", null, check);
+  const startup = state.startup === null || state.startup === undefined
+    ? srow("Запускать вместе с Windows", "Работает только в Windows", make("span"))
+    : srow("Запускать вместе с Windows", "Crystal откроется свёрнутым, когда ты войдёшь в Windows, и первое окно появится мгновенно. Это же переключается в Диспетчере задач, вкладка «Автозагрузка»", swt(state.startup, v => send("startup", { on: v })));
   const defaults = make("button", { className: "plain", textContent: "Открыть параметры Windows" });
   defaults.onclick = () => send("defaultBrowser");
   return [
@@ -1253,6 +1256,8 @@ function sectionSystem() {
       versionRow,
       updateRow,
       toggleRow("Обновляться автоматически", "Новая версия скачивается в фоне. Ставится кнопкой «Обновить» вверху или сама, когда закроешь браузер", "updates")),
+    make("div", { className: "group", textContent: "ЗАПУСК" }),
+    make("div", { className: "card" }, startup),
     make("div", { className: "group", textContent: "БРАУЗЕР ПО УМОЛЧАНИЮ" }),
     make("div", { className: "card" },
       srow("Сделать Crystal главным", "Windows разрешает выбрать браузер по умолчанию только в своих параметрах. Там нажми «Сделать по умолчанию» у Crystal", defaults)),
@@ -1289,7 +1294,7 @@ const RENDERERS = { sites: sectionSites, vpn: sectionVpn, look: sectionLook, lay
 
 let settingsQuery = "";
 const norm = text => text.toLowerCase().replace(/ё/g, "е");
-const ALIASES = [["сон", "усып"], ["спящ", "усып"], ["засып", "усып"], ["adblock", "реклам"], ["адблок", "реклам"], ["блокировщ", "реклам"], ["впн", "vpn"], ["куки", "cookie"], ["обои", "фон"], ["горяч", "клавиш"], ["хоткей", "клавиш"], ["тема", "тем"], ["язык", "поиск"], ["нейрос", "ии"], ["ai", "ии"], ["приватн", "безопасн"], ["пароли", "парол"]];
+const ALIASES = [["сон", "усып"], ["спящ", "усып"], ["засып", "усып"], ["adblock", "реклам"], ["адблок", "реклам"], ["блокировщ", "реклам"], ["впн", "vpn"], ["куки", "cookie"], ["обои", "фон"], ["горяч", "клавиш"], ["хоткей", "клавиш"], ["тема", "тем"], ["язык", "поиск"], ["нейрос", "ии"], ["ai", "ии"], ["приватн", "безопасн"], ["пароли", "парол"], ["автозап", "запуска"], ["автозагр", "запуска"], ["старт", "запуска"], ["винд", "windows"]];
 
 function hits(hay, query) {
   return norm(query).split(/\s+/).filter(Boolean).every(word => {

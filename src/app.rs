@@ -101,6 +101,7 @@ enum Command {
     Reveal { id: u64 },
     OpenFile { id: u64 },
     Update,
+    Startup { on: bool },
     CheckUpdates,
     Log { text: String },
     DefaultBrowser,
@@ -178,6 +179,8 @@ struct App {
     vpn: Vpn,
     updates: Updates,
     born: Instant,
+    startup: Option<bool>,
+    startup_seen: Instant,
     section: Option<&'static str>,
     popup: Option<Popup>,
     quit: bool,
@@ -1247,6 +1250,15 @@ impl App {
                 eprintln!("ui: {text}");
             }
             Command::Update => self.restart(),
+            Command::Startup { on } => {
+                #[cfg(windows)]
+                {
+                    crate::win::set_startup(on);
+                    self.startup = Some(crate::win::startup_enabled());
+                }
+                let _ = on;
+                self.dirty = true;
+            }
             Command::CheckUpdates => self.check_updates(true),
             Command::DefaultBrowser => {
                 #[cfg(windows)]
@@ -1719,6 +1731,15 @@ impl App {
     }
 
     fn tick(&mut self) {
+        #[cfg(windows)]
+        if self.startup.is_none() || self.startup_seen.elapsed() > Duration::from_secs(3) {
+            self.startup_seen = Instant::now();
+            let now = Some(crate::win::startup_enabled());
+            if now != self.startup {
+                self.startup = now;
+                self.dirty = true;
+            }
+        }
         let stale = self.vpn.tried.is_none_or(|t| t.elapsed() > Duration::from_secs(15));
         if self.vpn.stored.on && self.vpn.tunnel.is_none() && self.vpn.relay.is_some() && stale {
             self.vpn_start();
@@ -1817,6 +1838,7 @@ impl App {
                 else if self.shared.shield.borrow().ready() { "ready" }
                 else { "none" },
             "rules": self.shared.shield.borrow().rules(),
+            "startup": self.startup,
         });
         self.section = None;
         self.say(format!("crystal.state({state})"));
@@ -1952,7 +1974,7 @@ fn lighten(view: &WebView, low: bool) {
 #[cfg(not(windows))]
 fn lighten(_view: &WebView, _low: bool) {}
 
-pub fn run(url: Option<String>, restarted: bool) {
+pub fn run(url: Option<String>, restarted: bool, boot: bool) {
     let dir = system::data_dir();
     let _ = std::fs::create_dir_all(&dir);
     let event_loop = EventLoopBuilder::<Event>::with_user_event().build();
@@ -2005,6 +2027,9 @@ pub fn run(url: Option<String>, restarted: bool) {
         Ok(window) => window,
         Err(error) => return eprintln!("{error}"),
     };
+    if boot {
+        window.set_minimized(true);
+    }
     #[cfg(target_os = "linux")]
     let fixed = {
         use gtk::prelude::*;
@@ -2025,6 +2050,8 @@ pub fn run(url: Option<String>, restarted: bool) {
         vpn: Vpn { stored, relay, ..Default::default() },
         updates: Updates::default(),
         born: Instant::now(),
+        startup: None,
+        startup_seen: Instant::now(),
         section: restarted.then_some("vpn"),
         popup: None,
         quit: false,
