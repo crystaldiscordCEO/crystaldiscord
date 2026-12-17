@@ -326,7 +326,7 @@ body.calm #box { animation: none; }
 .dl.done:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .dl .meta { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .dl .meta b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dl .meta small { color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dl .meta small { color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dl .meta small.bad { color: var(--ink); opacity: .75; }
 .orb { width: 36px; height: 36px; flex: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .orb .track { stroke: color-mix(in srgb, var(--ink) 13%, transparent); stroke-width: 2.6; }
@@ -344,7 +344,12 @@ body.calm #box { animation: none; }
 .dl.failed .orb .bang { opacity: 1; stroke: var(--ink); }
 .dl .acts { display: flex; align-items: center; gap: 4px; flex: none; }
 .dl .acts > * { display: none; }
-.dl.active .act, .dl.done .open, .dl.done .nest { display: grid; }
+.dl.active .act, .dl.done .open, .dl.done .nest, .dl.hold .confirm { display: grid; }
+.dl .confirm { place-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--lift); background: var(--ink); transition: opacity .15s, transform .15s var(--ease); }
+.dl .confirm:hover { opacity: .86; }
+.dl.hold .orb .arc { stroke-dasharray: 2 5.2 !important; stroke-dashoffset: 0 !important; animation: breathe 1.6s ease-in-out infinite; }
+.dl.hold .orb .arrow { animation: none; }
+@keyframes breathe { 50% { opacity: .35; } }
 .dl .open { place-items: center; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--lift); background: var(--ink); transition: opacity .15s, transform .15s var(--ease); }
 .dl .open:hover { opacity: .86; }
 .dl .open:active { transform: scale(.95); }

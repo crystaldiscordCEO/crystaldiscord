@@ -395,7 +395,7 @@ function watchDownloads() {
   if (shown !== downloadsShown || fresh) {
     downloadsShown = shown;
     const auto = fresh && !open ? true : popup.auto;
-    openPopup("downloads", $("downloads"), 340, downloadsData, false);
+    openPopup("downloads", $("downloads"), 390, downloadsData, false);
     popup.auto = auto;
   }
   clearTimeout(downloadsTimer);
@@ -496,7 +496,7 @@ $("settings").onclick = () => openPage("settings");
 $("updateBtn").onclick = () => { $("updateBtn").disabled = true; send("update"); };
 $("downloads").onclick = () => {
   downloadsShown = "";
-  togglePopup("downloads", $("downloads"), 340, downloadsData);
+  togglePopup("downloads", $("downloads"), 390, downloadsData);
 };
 $("notesBtn").onclick = () => openPage("notes");
 $("vpnBtn").onclick = () => {
@@ -574,7 +574,7 @@ function showToast(toast) {
   $("toastText").textContent = toast.text;
   const action = $("toastAction");
   action.hidden = !toast.action;
-  action.textContent = { revealShot: "Показать", update: "Перезапустить", restart: "Перезапустить" }[toast.action] || "";
+  action.textContent = { revealShot: "Показать", update: "Перезапустить", restart: "Перезапустить", confirmDownload: "Открыть" }[toast.action] || "";
   action.onclick = e => { e.stopPropagation(); send(toast.action); hideToast(); };
   el.onmousedown = e => { if (e.target !== action) { e.preventDefault(); hideToast(true); address.focus(); } };
   el.classList.remove("leaving");

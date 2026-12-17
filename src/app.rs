@@ -100,6 +100,7 @@ enum Command {
     Cancel { id: u64 },
     Reveal { id: u64 },
     OpenFile { id: u64 },
+    ConfirmDownload,
     Update,
     Startup { on: bool },
     CheckUpdates,
@@ -209,6 +210,7 @@ struct App {
     views: HashMap<u64, WebView>,
     lingering: Vec<(u64, WebView)>,
     downloads: Vec<Download>,
+    stalls: HashMap<u64, (Instant, i64, bool)>,
     slot: Slot,
     ai_slot: Option<Slot>,
     ai: bool,
@@ -1267,6 +1269,12 @@ impl App {
                     crate::win::open_default_apps();
                 }
             }
+            Command::ConfirmDownload => {
+                #[cfg(windows)]
+                if let Some(view) = self.view().or_else(|| self.views.values().next()) {
+                    crate::win::download_dialog(view);
+                }
+            }
             Command::OpenFile { id } => {
                 if let Some(download) = self.downloads.iter().find(|d| d.id == id && d.state == "done") {
                     system::launch(download.path.as_ref());
@@ -1731,7 +1739,35 @@ impl App {
         }
     }
 
+    fn watch_downloads(&mut self) {
+        let mut prompt = false;
+        let active: Vec<(u64, i64, String)> = self.downloads.iter().filter(|d| d.state == "active").map(|d| (d.id, d.received, d.name.to_lowercase())).collect();
+        self.stalls.retain(|id, _| active.iter().any(|a| a.0 == *id));
+        for (id, received, name) in active {
+            let entry = self.stalls.entry(id).or_insert((Instant::now(), received, false));
+            if entry.1 != received {
+                *entry = (Instant::now(), received, false);
+                self.dirty = true;
+                continue;
+            }
+            let risky = [".exe", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle", ".bat", ".cmd", ".com", ".scr", ".ps1", ".vbs", ".js", ".jar", ".reg", ".hta", ".dll", ".lnk"].iter().any(|ext| name.ends_with(ext));
+            if !entry.2 && entry.0.elapsed() > Duration::from_millis(2500) && (risky || received == 0) {
+                entry.2 = true;
+                prompt = true;
+                self.dirty = true;
+            }
+        }
+        if prompt {
+            #[cfg(windows)]
+            if let Some(view) = self.view().or_else(|| self.views.values().next()) {
+                crate::win::download_dialog(view);
+            }
+            self.toast("Windows проверяет файл. Нажми «Сохранить» в окне справа сверху", "confirmDownload");
+        }
+    }
+
     fn tick(&mut self) {
+        self.watch_downloads();
         #[cfg(windows)]
         if self.startup.is_none() || self.startup_seen.elapsed() > Duration::from_secs(3) {
             self.startup_seen = Instant::now();
@@ -1812,7 +1848,11 @@ impl App {
             "bookmarked": self.library.bookmarked(&tab.url),
             "bar": self.library.bookmarks.iter().rev().take(60).collect::<Vec<_>>(),
             "ai": self.ai,
-            "downloads": self.downloads,
+            "downloads": self.downloads.iter().map(|d| {
+                let mut value = json!(d);
+                value["waiting"] = json!(self.stalls.get(&d.id).is_some_and(|s| s.2));
+                value
+            }).collect::<Vec<_>>(),
             "settings": *settings,
             "fullscreen": self.fullscreen,
             "maximized": self.window.is_maximized(),
@@ -2085,6 +2125,7 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
         views: HashMap::new(),
         lingering: Vec::new(),
         downloads: Vec::new(),
+        stalls: HashMap::new(),
         slot: Slot { x: 0.0, y: 0.0, w: 1.0, h: 1.0 },
         ai_slot: None,
         ai: false,

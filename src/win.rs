@@ -411,6 +411,16 @@ thread_local! {
     static OPERATIONS: RefCell<Vec<(u64, ICoreWebView2DownloadOperation)>> = const { RefCell::new(Vec::new()) };
 }
 
+pub fn download_dialog(view: &WebView) {
+    if let Ok(core) = view.webview().cast::<ICoreWebView2_9>() {
+        unsafe {
+            let _ = core.SetDefaultDownloadDialogCornerAlignment(COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_TOP_RIGHT);
+            let _ = core.SetDefaultDownloadDialogMargin(POINT { x: 14, y: 10 });
+            let _ = core.OpenDefaultDownloadDialog();
+        }
+    }
+}
+
 pub fn cancel_download(id: u64) {
     let found = OPERATIONS.with_borrow(|all| all.iter().find(|o| o.0 == id).map(|o| o.1.clone()));
     if let Some(operation) = found {

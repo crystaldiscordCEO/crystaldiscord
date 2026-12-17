@@ -117,17 +117,20 @@ function dlRow(d, fresh) {
     open.onclick = e => { e.stopPropagation(); send("openFile", { id: d.id }); send("popupClose"); };
     const folder = make("button", { className: "nest", title: "Показать в папке" }, folderIcon());
     folder.onclick = e => { e.stopPropagation(); send("reveal", { id: d.id }); send("popupClose"); };
+    const confirm = make("button", { className: "confirm", textContent: "Подтвердить", title: "Открыть окно проверки Windows и нажать «Сохранить»" });
+    confirm.onclick = e => { e.stopPropagation(); send("confirmDownload"); send("popupClose"); };
     const stop = make("button", { className: "act", title: "Отменить" }, glyph(CROSS));
     stop.onclick = e => { e.stopPropagation(); send("cancel", { id: d.id }); };
-    const row = make("div", { className: "dl" }, ring, make("div", { className: "meta" }, name, info), make("div", { className: "acts" }, open, folder, stop));
+    const row = make("div", { className: "dl" }, ring, make("div", { className: "meta" }, name, info), make("div", { className: "acts" }, open, folder, confirm, stop));
     row.onclick = () => { if (row.classList.contains("done")) { send("openFile", { id: d.id }); send("popupClose"); } };
     r = { row, ring, name, info };
     dlRows.set(d.id, r);
   }
   const part = d.total > 0 ? Math.min(1, d.received / d.total) : 0;
-  const waiting = d.state === "active" && !(d.total > 0);
+  const hold = d.state === "active" && !!d.waiting;
+  const waiting = d.state === "active" && !hold && !(d.total > 0);
   r.name.textContent = d.name || "Файл";
-  r.info.textContent = d.state === "active"
+  r.info.textContent = hold ? "Ждёт подтверждения" : d.state === "active"
     ? (d.total > 0 ? `${size(d.received)} из ${size(d.total)}, ${Math.floor(part * 100)}%` : `${size(d.received)}, скачивается`)
     : d.state === "done" ? `${size(d.received)}, загружено` : "Не скачалось";
   r.info.className = d.state === "failed" ? "bad" : "";
@@ -136,7 +139,7 @@ function dlRow(d, fresh) {
   if (d.state === "done" && fresh && !celebrated.has(d.id)) celebrated.set(d.id, Date.now() + 1500);
   if (d.state === "done" && !celebrated.has(d.id)) celebrated.set(d.id, 0);
   const cheer = d.state === "done" && Date.now() < (celebrated.get(d.id) || 0);
-  r.row.className = "dl " + d.state + (waiting ? " wait" : "") + (cheer ? " fresh" : "");
+  r.row.className = "dl " + d.state + (waiting ? " wait" : "") + (hold ? " hold" : "") + (cheer ? " fresh" : "");
   r.row.title = d.state === "done" ? "Открыть файл" : "";
   return r.row;
 }
