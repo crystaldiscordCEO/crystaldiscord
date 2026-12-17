@@ -230,7 +230,7 @@ function buildRow(id) {
   row.oncontextmenu = e => {
     e.preventDefault();
     const tab = get();
-    if (tab) openPopup("tab", row, 210, () => ({ id, pinned: tab.pinned, muted: tab.muted, awake: tab.awake, internal: internal(tab.url) }), true);
+    if (tab) openPopup("tab", row, 270, () => ({ id, pinned: tab.pinned, muted: tab.muted, awake: tab.awake, internal: internal(tab.url), title: nameOf(tab), url: tab.url, icon: tab.icon || "", active: id === state.active }), true);
   };
   row.ondragstart = e => { dragged = id; e.dataTransfer.effectAllowed = "move"; };
   row.ondragover = e => { if (dragged) { e.preventDefault(); row.classList.add("over"); } };

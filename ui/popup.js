@@ -39,6 +39,46 @@ function fit() {
   send("popupSize", { h: Math.ceil(box.scrollHeight + edges) });
 }
 
+const PIN = "M6 2.5h4l-.6 3.6 2.1 2.4H4.5l2.1-2.4zM8 8.5v5";
+const UNPIN = "M6 2.5h4l-.6 3.6 2.1 2.4H4.5l2.1-2.4zM8 8.5v5M2.5 2.5l11 11";
+const COPY = "M5.5 5.5h7v7h-7zM3.5 10.5v-7h7";
+const LINK = "M7 9a2.6 2.6 0 0 0 3.7 0l2-2a2.6 2.6 0 0 0-3.7-3.7l-.8.8M9 7a2.6 2.6 0 0 0-3.7 0l-2 2a2.6 2.6 0 0 0 3.7 3.7l.8-.8";
+const LOUD = "M3 6v4h2.5L9 13V3L5.5 6zM11.5 5.5a4 4 0 0 1 0 5";
+const HUSH = "M3 6v4h2.5L9 13V3L5.5 6zM11 6.2l3.6 3.6M14.6 6.2 11 9.8";
+const MOON = "M13 9.6A5.4 5.4 0 1 1 6.4 3a4.3 4.3 0 0 0 6.6 6.6z";
+const OTHERS = "M5.5 2.5h8v8M2.5 5.5h8v8h-8zM4.9 8l3.2 3.2M8.1 8l-3.2 3.2";
+
+function entry(path, text, run, { kbd = "", danger = false, keep = false } = {}) {
+  const button = make("button", { className: "item" + (danger ? " danger" : "") },
+    glyph(path, "glyph"), make("span", { textContent: text }), kbd ? make("kbd", { textContent: kbd }) : null);
+  button.onclick = () => { if (!keep) send("popupClose"); run(button); };
+  return button;
+}
+
+function copyText(text) {
+  const fallback = () => {
+    const area = make("textarea", { value: text });
+    area.style.cssText = "position:fixed;opacity:0";
+    document.body.append(area);
+    area.select();
+    try { document.execCommand("copy"); } catch {}
+    area.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(fallback);
+  else fallback();
+}
+
+function tabHead({ title, url, icon, internal }) {
+  let host = "";
+  try { host = internal ? "Crystal" : new URL(url).host.replace(/^www\./, ""); } catch { host = url || ""; }
+  const mark = icon && !internal
+    ? make("img", { className: "fav", src: icon, alt: "" })
+    : internal ? make("img", { className: "fav", src: "/icon.svg", alt: "" })
+    : make("b", { className: "fav letter", textContent: (title || host || "?").slice(0, 1).toUpperCase() });
+  if (mark.tagName === "IMG") mark.onerror = () => mark.replaceWith(make("b", { className: "fav letter", textContent: (title || host || "?").slice(0, 1).toUpperCase() }));
+  return make("div", { className: "menuhead" }, mark, make("div", { className: "who" }, make("b", { textContent: title || host }), make("small", { textContent: host })));
+}
+
 function item(text, run, props = {}) {
   const button = make("button", { className: "item", ...props }, make("span", { textContent: text }));
   button.onclick = () => { send("popupClose"); run(); };
@@ -293,16 +333,29 @@ const VIEWS = {
     nodes.push(make("hr"), item("Настройки VPN", () => send("openVpn")));
     return nodes;
   },
-  tab({ id, pinned, muted, awake, internal }) {
-    return [
-      item(pinned ? "Открепить" : "Закрепить", () => send("pin", { id })),
-      item("Дублировать", () => send("duplicate", { id })),
-      internal ? null : item(muted ? "Включить звук" : "Выключить звук", () => send("mute", { id })),
-      internal ? null : item(awake ? "Разрешить сон" : "Не усыплять", () => send("awake", { id })),
-      make("hr"),
-      item("Закрыть остальные", () => send("closeOthers", { id })),
-      item("Закрыть", () => send("close", { id })),
-    ];
+  tab(data) {
+    const { id, pinned, muted, awake, internal, url, active } = data;
+    const copy = entry(LINK, "Копировать адрес", button => {
+      copyText(url);
+      button.classList.add("done");
+      button.querySelector("span").textContent = "Адрес скопирован";
+      setTimeout(() => send("popupClose"), 650);
+    }, { keep: true });
+    const rows = [
+      tabHead(data),
+      make("div", { className: "sect" },
+        entry(pinned ? UNPIN : PIN, pinned ? "Открепить" : "Закрепить", () => send("pin", { id })),
+        entry(COPY, "Дублировать", () => send("duplicate", { id })),
+        internal ? null : copy),
+      internal ? null : make("div", { className: "sect" },
+        entry(muted ? LOUD : HUSH, muted ? "Включить звук" : "Выключить звук", () => send("mute", { id }), { kbd: active ? "Ctrl+M" : "" }),
+        entry(awake ? MOON : BOLT, awake ? "Разрешить сон" : "Не усыплять", () => send("awake", { id }))),
+      make("div", { className: "sect" },
+        entry(OTHERS, "Закрыть остальные", () => send("closeOthers", { id })),
+        entry(CROSS, "Закрыть вкладку", () => send("close", { id }), { kbd: active ? "Ctrl+W" : "", danger: true })),
+    ].filter(Boolean);
+    rows.forEach((row, i) => row.style.setProperty("--i", i));
+    return rows;
   },
 };
 

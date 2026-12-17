@@ -306,9 +306,10 @@ body.settings .inner { max-width: none; margin: 0; padding: 0; height: 100%; }
 .notes footer { color: var(--mute); font-size: 12px; display: flex; justify-content: space-between; }
 
 .popup { background: var(--lift); }
-#box { padding: 6px; border: 1px solid var(--edge); background: var(--lift); animation: pop .16s var(--ease); max-height: 100vh; overflow: auto; }
+#box { padding: 6px; border: 1px solid color-mix(in srgb, var(--edge) 90%, var(--ink) 10%); border-radius: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--lift) 94%, var(--ink) 6%), var(--lift) 42px); animation: pop .18s var(--ease); max-height: 100vh; overflow: auto; }
+.popup { border-radius: 12px; }
 body.calm #box { animation: none; }
-@keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
 .item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 34px; padding: 6px 10px; border-radius: 8px; text-align: left; white-space: nowrap; transition: background-color .1s; }
 .item:hover, .item.picked { background: var(--hover); }
 .item > span { overflow: hidden; text-overflow: ellipsis; }
@@ -399,3 +400,23 @@ body.calm .row.flash { animation: none; background: color-mix(in srgb, var(--fla
 #updateBtn:hover { filter: brightness(1.1); }
 #updateBtn:disabled { opacity: .6; }
 @keyframes born { from { opacity: 0; transform: scale(.85); } }
+
+.k-tab { padding: 5px; }
+.k-tab .menuhead { display: flex; align-items: center; gap: 11px; padding: 9px 10px 11px; margin-bottom: 4px; border-bottom: 1px solid color-mix(in srgb, var(--edge) 75%, transparent); animation: rise .24s var(--ease) both; }
+.k-tab .fav { width: 28px; height: 28px; flex: none; padding: 5px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 7%, transparent); object-fit: contain; }
+.k-tab .fav.letter { display: grid; place-items: center; padding: 0; font-weight: 700; font-size: 13px; color: var(--flash); background: color-mix(in srgb, var(--flash) 16%, transparent); }
+.k-tab .who { display: grid; gap: 1px; min-width: 0; }
+.k-tab .who b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-tab .who small { color: var(--mute); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-tab .sect { display: grid; gap: 1px; padding: 3px 0; animation: rise .26s var(--ease) both; animation-delay: calc(var(--i, 0) * 28ms); }
+.k-tab .sect + .sect { border-top: 1px solid color-mix(in srgb, var(--edge) 60%, transparent); }
+.k-tab .item { min-height: 32px; gap: 11px; padding: 6px 10px; border-radius: 8px; transition: background-color .12s, color .12s; }
+.k-tab .item .glyph { width: 16px; height: 16px; color: var(--mute); transition: color .12s, transform .18s var(--ease); }
+.k-tab .item:hover { background: color-mix(in srgb, var(--flash) 13%, transparent); }
+.k-tab .item:hover .glyph { color: var(--flash); transform: scale(1.08); }
+.k-tab .item.danger:hover { background: color-mix(in srgb, #ff5d5d 15%, transparent); color: #ff7474; }
+.k-tab .item.danger:hover .glyph { color: #ff7474; }
+.k-tab .item.done, .k-tab .item.done .glyph { color: #3fcf8e; }
+.k-tab .item kbd { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+body.calm .k-tab .menuhead, body.calm .k-tab .sect { animation: none; }

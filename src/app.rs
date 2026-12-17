@@ -1291,6 +1291,7 @@ impl App {
                     let _ = popup.view.set_bounds(popup.rect.rect());
                     #[cfg(windows)]
                     {
+                        crate::win::round(&popup.view, 12);
                         crate::win::show_quietly(&popup.view);
                         crate::win::raise(&popup.view);
                     }

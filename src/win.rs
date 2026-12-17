@@ -532,6 +532,25 @@ pub fn find(view: &WebView) {
     }
 }
 
+pub fn round(view: &WebView, radius: i32) {
+    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+    use windows::Win32::UI::HiDpi::GetDpiForWindow;
+    use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
+    unsafe {
+        let hwnd = view.hwnd();
+        let mut rect = RECT::default();
+        if GetClientRect(hwnd, &mut rect).is_err() || rect.right <= 0 || rect.bottom <= 0 {
+            return;
+        }
+        let dpi = GetDpiForWindow(hwnd).max(96) as i32;
+        let corner = radius * 2 * dpi / 96;
+        let region = CreateRoundRectRgn(0, 0, rect.right + 1, rect.bottom + 1, corner, corner);
+        if !region.is_invalid() {
+            SetWindowRgn(hwnd, Some(region), true);
+        }
+    }
+}
+
 pub fn show_quietly(view: &WebView) {
     unsafe {
         let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(view.hwnd(), windows::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE);
