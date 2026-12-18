@@ -103,6 +103,7 @@ enum Command {
     ConfirmDownload,
     Update,
     Startup { on: bool },
+    Memory,
     CheckUpdates,
     Log { text: String },
     DefaultBrowser,
@@ -182,6 +183,9 @@ struct App {
     born: Instant,
     startup: Option<bool>,
     startup_seen: Instant,
+    memory: Option<(u64, u32)>,
+    deferred: bool,
+    folded: bool,
     section: Option<&'static str>,
     popup: Option<Popup>,
     quit: bool,
@@ -550,7 +554,7 @@ impl App {
             builder
                 .with_additional_browser_args({
                     let settings = self.shared.settings.borrow();
-                    page::args(settings.force_dark, settings.no_autoplay, self.vpn.relay.as_ref().map(|r| r.port))
+                    page::args(settings.force_dark, settings.no_autoplay, settings.lite, self.vpn.relay.as_ref().map(|r| r.port))
                 })
                 .with_browser_extensions_enabled(true)
                 .with_browser_accelerator_keys(false)
@@ -787,10 +791,38 @@ impl App {
         self.downloads.iter().any(|d| d.tab == id && d.state == "active")
     }
 
+    fn measure(&mut self) {
+        #[cfg(windows)]
+        if let Some(ui) = &self.ui {
+            self.memory = crate::win::memory(ui);
+        }
+    }
+
+    fn folding(&mut self) {
+        let minimized = self.window.is_minimized();
+        if minimized && !self.folded {
+            self.folded = true;
+            for view in self.views.values() {
+                lighten(view, true);
+            }
+        } else if !minimized && (self.folded || self.deferred) {
+            self.folded = false;
+            self.deferred = false;
+            self.show();
+        }
+    }
+
     fn show(&mut self) {
         if !self.ready {
             return;
         }
+        if self.deferred && self.window.is_minimized() {
+            for view in self.views.values() {
+                let _ = view.set_visible(false);
+            }
+            return;
+        }
+        self.deferred = false;
         let id = self.tabs.active;
         for (other, view) in &self.views {
             if *other != id && *other != AI {
@@ -1255,6 +1287,10 @@ impl App {
                 eprintln!("ui: {text}");
             }
             Command::Update => self.restart(),
+            Command::Memory => {
+                self.measure();
+                self.dirty = true;
+            }
             Command::Startup { on } => {
                 #[cfg(windows)]
                 {
@@ -1777,6 +1813,11 @@ impl App {
     }
 
     fn tick(&mut self) {
+        self.folding();
+        if self.tabs.current().url.starts_with("crystal:settings") {
+            self.measure();
+            self.dirty = true;
+        }
         #[cfg(windows)]
         if self.startup.is_none() || self.startup_seen.elapsed() > Duration::from_secs(3) {
             self.startup_seen = Instant::now();
@@ -1897,12 +1938,14 @@ impl App {
                 else { "none" },
             "rules": self.shared.shield.borrow().rules(),
             "startup": self.startup,
+            "memory": self.memory.map(|(bytes, count)| json!({ "mb": bytes / 1_048_576, "processes": count })),
         });
         self.section = None;
         self.say(format!("crystal.state({state})"));
     }
 
     fn resize(&mut self) {
+        self.folding();
         self.close_popup();
         self.dirty = true;
         if let Some(ui) = &self.ui {
@@ -2110,6 +2153,9 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
         born: Instant::now(),
         startup: None,
         startup_seen: Instant::now(),
+        memory: None,
+        deferred: boot,
+        folded: false,
         section: restarted.then_some("vpn"),
         popup: None,
         quit: false,
@@ -2188,6 +2234,7 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
             TaoEvent::WindowEvent { event, .. } => match event {
                 WindowEvent::CloseRequested => app.quit = true,
                 WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => app.resize(),
+                WindowEvent::Focused(true) => app.folding(),
                 _ => {}
             },
             TaoEvent::MainEventsCleared => app.flush(),

@@ -60,12 +60,15 @@ pub fn tube(settings: &Settings) -> Option<&'static str> {
     (settings.shield && !settings.allowed.contains("youtube.com")).then_some(TUBE)
 }
 
-pub fn args(force_dark: bool, no_autoplay: bool, proxy: Option<u16>) -> String {
+pub fn args(force_dark: bool, no_autoplay: bool, lite: bool, proxy: Option<u16>) -> String {
     let mut args = String::from(
         "--process-per-site --disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess,BackForwardCache,OptimizationHints,MediaRouter",
     );
     if force_dark {
         args.push_str(" --enable-features=WebContentsForceDark");
+    }
+    if lite {
+        args.push_str(" --enable-low-end-device-mode --renderer-process-limit=4 --js-flags=--optimize-for-size");
     }
     if no_autoplay {
         args.push_str(" --autoplay-policy=user-gesture-required");

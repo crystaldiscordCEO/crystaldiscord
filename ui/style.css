@@ -458,3 +458,9 @@ body.calm .row.flash { animation: none; background: color-mix(in srgb, var(--fla
 .k-tab .item kbd { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
 body.calm .k-tab .menuhead, body.calm .k-tab .sect { animation: none; }
+
+.meter { display: flex; align-items: center; gap: 24px; padding: 20px 22px; }
+.meter-num { display: flex; align-items: baseline; gap: 6px; flex: none; min-width: 120px; }
+.meter-num b { font-size: 34px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.meter-num span { font-size: 14px; color: var(--mute); }
+.meter-facts { display: grid; gap: 4px; color: var(--mute); font-size: 12.5px; }

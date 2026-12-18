@@ -1100,15 +1100,32 @@ function sectionSearch() {
   return parts;
 }
 
+let memoryAsked = 0;
+
 function sectionMemory() {
+  const m = state.memory;
+  if (state.windows && Date.now() - memoryAsked > 4000) { memoryAsked = Date.now(); setTimeout(() => send("memory"), 0); }
+  const web = state.tabs.filter(t => t.url && !t.url.startsWith("crystal:"));
+  const awake = web.filter(t => t.live).length;
+  const figure = m ? m.mb.toLocaleString("ru") : state.windows ? "…" : String(awake);
+  const unit = m || state.windows ? "МБ" : "в памяти";
+  const meter = make("div", { className: "meter" },
+    make("div", { className: "meter-num" }, make("b", { textContent: figure }), make("span", { textContent: unit })),
+    make("div", { className: "meter-facts" },
+      make("span", { textContent: m ? `Столько сейчас занимает Crystal: ${m.processes} процессов вместе с движком страниц` : state.windows ? "Считаю, сколько занимает Crystal" : "Точный объём памяти показывается в Windows" }),
+      make("span", { textContent: `Вкладок с сайтами ${web.length}: работают ${awake}, спят ${web.length - awake}` })));
   return [
     make("h1", { textContent: "Память" }),
     make("p", { className: "lede", textContent: "Вкладки засыпают, чтобы не занимать оперативку." }),
+    make("div", { className: "card" }, meter),
+    make("div", { className: "card", style: "margin-top:12px" },
+      toggleRow("Экономный режим", "Для слабых компьютеров: меньше процессов и памяти, но тяжёлые сайты могут работать чуть медленнее. Применится после перезапуска Crystal", "lite")),
+    make("div", { className: "group", textContent: "ВКЛАДКИ" }),
     make("div", { className: "card" },
       srow("Усыплять вкладки", "Вкладки со звуком, загрузкой или начатым текстом не засыпают",
         seg([[1, "1 мин"], [5, "5 мин"], [15, "15 мин"], [60, "час"], [0, "никогда"]].map(([v, t]) => [String(v), t]), String(state.settings.sleep), v => change("sleep", Number(v)))),
       toggleRow("Возвращать вкладки после запуска", null, "restore")),
-    make("p", { className: "note", textContent: "Когда свободной памяти мало, фоновые вкладки засыпают через минуту. Открытые наборы вкладок тоже спят, пока на них не нажмёшь." }),
+    make("p", { className: "note", textContent: "Фоновые вкладки сразу отдают лишнюю память, а когда Crystal свёрнут, это делает и открытая вкладка. Когда свободной памяти мало, фоновые вкладки засыпают через минуту. Открытые наборы вкладок тоже спят, пока на них не нажмёшь." }),
   ];
 }
 
@@ -1318,7 +1335,7 @@ const RENDERERS = { sites: sectionSites, vpn: sectionVpn, look: sectionLook, lay
 
 let settingsQuery = "";
 const norm = text => text.toLowerCase().replace(/ё/g, "е");
-const ALIASES = [["сон", "усып"], ["спящ", "усып"], ["засып", "усып"], ["adblock", "реклам"], ["адблок", "реклам"], ["блокировщ", "реклам"], ["впн", "vpn"], ["куки", "cookie"], ["обои", "фон"], ["горяч", "клавиш"], ["хоткей", "клавиш"], ["тема", "тем"], ["язык", "поиск"], ["нейрос", "ии"], ["ai", "ии"], ["приватн", "безопасн"], ["пароли", "парол"], ["автозап", "запуска"], ["автозагр", "запуска"], ["старт", "запуска"], ["винд", "windows"]];
+const ALIASES = [["сон", "усып"], ["спящ", "усып"], ["засып", "усып"], ["adblock", "реклам"], ["адблок", "реклам"], ["блокировщ", "реклам"], ["впн", "vpn"], ["куки", "cookie"], ["обои", "фон"], ["горяч", "клавиш"], ["хоткей", "клавиш"], ["тема", "тем"], ["язык", "поиск"], ["нейрос", "ии"], ["ai", "ии"], ["приватн", "безопасн"], ["пароли", "парол"], ["оперативк", "памят"], ["ram", "памят"], ["озу", "памят"], ["экономи", "экономн"], ["автозап", "запуска"], ["автозагр", "запуска"], ["старт", "запуска"], ["винд", "windows"]];
 
 function hits(hay, query) {
   return norm(query).split(/\s+/).filter(Boolean).every(word => {

@@ -1050,3 +1050,37 @@ pub fn open_default_apps() {
         }
     }
 }
+
+pub fn memory(view: &WebView) -> Option<(u64, u32)> {
+    use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX2};
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    let mut pids = vec![std::process::id()];
+    unsafe {
+        let environment = view.webview().cast::<ICoreWebView2_2>().ok()?.Environment().ok()?.cast::<ICoreWebView2Environment8>().ok()?;
+        let infos = environment.GetProcessInfos().ok()?;
+        let mut count = 0u32;
+        infos.Count(&mut count).ok()?;
+        for index in 0..count {
+            let Ok(info) = infos.GetValueAtIndex(index) else { continue };
+            let mut pid = 0i32;
+            if info.ProcessId(&mut pid).is_ok() && pid > 0 {
+                pids.push(pid as u32);
+            }
+        }
+    }
+    pids.sort_unstable();
+    pids.dedup();
+    let mut total = 0u64;
+    for pid in &pids {
+        unsafe {
+            let Ok(handle) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, *pid) else { continue };
+            let mut counters = PROCESS_MEMORY_COUNTERS_EX2 { cb: std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32, ..Default::default() };
+            if K32GetProcessMemoryInfo(handle, &mut counters as *mut _ as *mut PROCESS_MEMORY_COUNTERS, counters.cb).as_bool() {
+                let private = if counters.PrivateWorkingSetSize > 0 { counters.PrivateWorkingSetSize } else { counters.WorkingSetSize };
+                total += private as u64;
+            }
+            let _ = CloseHandle(handle);
+        }
+    }
+    Some((total, pids.len() as u32))
+}

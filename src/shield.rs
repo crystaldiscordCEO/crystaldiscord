@@ -51,6 +51,7 @@ const PROCEDURAL: [&str; 12] = [
 pub struct Shield {
     engine: Option<Engine>,
     generic: Vec<String>,
+    count: usize,
 }
 
 fn age(path: &Path) -> u64 {
@@ -216,13 +217,18 @@ impl Shield {
         let ok = engine.deserialize(bytes).is_ok();
         if ok {
             self.engine = Some(engine);
-            self.generic = generic.lines().filter(|l| !l.is_empty()).map(String::from).collect();
+            self.generic = if cfg!(windows) {
+                self.count = generic.lines().filter(|l| !l.is_empty()).count();
+                Vec::new()
+            } else {
+                generic.lines().filter(|l| !l.is_empty()).map(String::from).collect()
+            };
         }
         ok
     }
 
     pub fn rules(&self) -> usize {
-        self.generic.len()
+        self.generic.len().max(self.count)
     }
 
     pub fn ready(&self) -> bool {
