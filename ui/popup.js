@@ -23,6 +23,7 @@ function glyph(path, className) {
 }
 
 const CROSS = "m4 4 8 8M12 4l-8 8";
+const MASK = "M2 7.5h12M4 7.5l1.3-4h5.4l1.3 4M3.6 11.2a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0zM8.6 11.2a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0zM7.4 11.2h1.2";
 const LENS = "M11.2 7a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0zM10.2 10.2l3.3 3.3";
 const PAGE = "M4 2.5h6l2.5 2.5v8.5H4z";
 const STACK = "M2.5 5.5h11v8h-11zM4.5 3h7";
@@ -152,6 +153,7 @@ function item(text, run, props = {}) {
 
 const COMMANDS = [
   ["newTab", "Новая вкладка", "Ctrl+T", "new tab"],
+  ["incognito", "Новое окно инкогнито", "Ctrl+Shift+N", "incognito private инкогнито приватный скрытый"],
   ["reopen", "Вернуть закрытую вкладку", "Ctrl+Shift+T", "reopen undo"],
   ["closeTab", "Закрыть вкладку", "Ctrl+W", "close"],
   ["pin", "Закрепить или открепить вкладку", "", "pin"],
@@ -377,7 +379,7 @@ const VIEWS = {
     return nodes;
   },
   tab(data) {
-    const { id, pinned, muted, awake, internal, url, active } = data;
+    const { id, pinned, muted, awake, internal, url, active, incognito } = data;
     const copy = entry(LINK, "Копировать адрес", button => {
       copyText(url);
       button.classList.add("done");
@@ -389,7 +391,8 @@ const VIEWS = {
       make("div", { className: "sect" },
         entry(pinned ? UNPIN : PIN, pinned ? "Открепить" : "Закрепить", () => send("pin", { id })),
         entry(COPY, "Дублировать", () => send("duplicate", { id })),
-        internal ? null : copy),
+        internal ? null : copy,
+        internal || incognito ? null : entry(MASK, "Открыть в инкогнито", () => send("incognito", { url }), { kbd: "" })),
       internal ? null : make("div", { className: "sect" },
         entry(muted ? LOUD : HUSH, muted ? "Включить звук" : "Выключить звук", () => send("mute", { id }), { kbd: active ? "Ctrl+M" : "" }),
         entry(awake ? MOON : BOLT, awake ? "Разрешить сон" : "Не усыплять", () => send("awake", { id }))),

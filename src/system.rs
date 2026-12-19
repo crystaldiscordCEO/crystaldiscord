@@ -3,7 +3,42 @@ use std::path::Path;
 use std::path::PathBuf;
 
 #[cfg(windows)]
-pub use crate::win::{fetch, get, launch, low_memory, post_json, reveal, single, wait_for};
+pub use crate::win::{alive, fetch, get, launch, low_memory, main_running, post_json, reveal, single, wait_for};
+
+pub fn private_dir(dir: &std::path::Path) -> PathBuf {
+    let root = dir.join("private");
+    if cfg!(windows) {
+        if let Ok(entries) = std::fs::read_dir(&root) {
+            for entry in entries.flatten() {
+                let pid = entry.file_name().to_str().and_then(|n| n.parse::<u32>().ok());
+                if pid.is_none_or(|pid| !alive(pid)) {
+                    let _ = std::fs::remove_dir_all(entry.path());
+                }
+            }
+        }
+    }
+    root.join(std::process::id().to_string())
+}
+
+pub fn open_incognito(url: Option<&str>) -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let mut command = std::process::Command::new(exe);
+    command.arg("--incognito");
+    if let Some(url) = url.filter(|u| !u.is_empty()) {
+        command.arg(url);
+    }
+    command.spawn().is_ok()
+}
+
+#[cfg(not(windows))]
+pub fn alive(_pid: u32) -> bool {
+    true
+}
+
+#[cfg(not(windows))]
+pub fn main_running() -> bool {
+    false
+}
 
 #[cfg(not(windows))]
 pub fn fetch(url: &str, to: &Path) -> bool {

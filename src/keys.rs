@@ -32,13 +32,14 @@ pub enum Action {
     Focus,
     Notes,
     Screenshot,
+    Incognito,
 }
 
 const CTRL: u8 = 1;
 const SHIFT: u8 = 2;
 const ALT: u8 = 4;
 
-const TABLE: [(u32, u8, Action); 46] = [
+const TABLE: [(u32, u8, Action); 47] = [
     (0x54, CTRL, Action::NewTab),
     (0x57, CTRL, Action::CloseTab),
     (0x73, CTRL, Action::CloseTab),
@@ -85,6 +86,7 @@ const TABLE: [(u32, u8, Action); 46] = [
     (0x46, CTRL | SHIFT, Action::Focus),
     (0x45, CTRL | SHIFT, Action::Notes),
     (0x53, CTRL | SHIFT, Action::Screenshot),
+    (0x4E, CTRL | SHIFT, Action::Incognito),
 ];
 
 impl Action {
@@ -122,6 +124,8 @@ mod tests {
         assert_eq!(command(0x46, true, false, false), Some(Action::Find));
         assert_eq!(command(0x46, true, true, false), Some(Action::Focus));
         assert_eq!(command(0x41, true, true, false), Some(Action::Palette));
+        assert_eq!(command(0x4E, true, true, false), Some(Action::Incognito));
+        assert_eq!(command(0x4E, true, false, false), None);
         for (i, a) in TABLE.iter().enumerate() {
             assert!(TABLE[i + 1..].iter().all(|b| (a.0, a.1) != (b.0, b.1)));
         }

@@ -289,6 +289,7 @@ pub fn now() -> u64 {
 
 pub struct Disk {
     pub dir: PathBuf,
+    pub readonly: bool,
 }
 
 impl Disk {
@@ -304,6 +305,9 @@ impl Disk {
     }
 
     pub fn save<T: Serialize>(&self, name: &str, value: &T) {
+        if self.readonly {
+            return;
+        }
         if let Ok(text) = serde_json::to_vec(value) {
             let _ = replace(&self.dir.join(name), &text);
         }
@@ -619,7 +623,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("crystal-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("settings.json"), "{oops").unwrap();
-        let disk = Disk { dir: dir.clone() };
+        let disk = Disk { dir: dir.clone(), readonly: false };
         assert_eq!(disk.load::<Settings>("settings.json"), Settings::default());
         assert!(dir.join("settings.broken").exists());
         fs::write(dir.join("settings.json"), r#"{"sleep":15}"#).unwrap();
@@ -627,6 +631,16 @@ mod tests {
         assert_eq!((loaded.sleep, loaded.engine.as_str()), (15, "duckduckgo"));
         disk.save("settings.json", &loaded);
         assert_eq!(disk.load::<Settings>("settings.json"), loaded);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn readonly_disk_never_writes() {
+        let dir = std::env::temp_dir().join(format!("crystal-private-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let disk = Disk { dir: dir.clone(), readonly: true };
+        disk.save("history.json", &vec![1, 2, 3]);
+        assert!(!dir.join("history.json").exists());
         fs::remove_dir_all(dir).unwrap();
     }
 }

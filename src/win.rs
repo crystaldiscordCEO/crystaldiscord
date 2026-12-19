@@ -867,6 +867,30 @@ pub fn reveal(path: &Path) {
         .spawn();
 }
 
+pub fn alive(pid: u32) -> bool {
+    use windows::Win32::System::Threading::{GetExitCodeProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    unsafe {
+        let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return false };
+        let mut code = 0u32;
+        let running = GetExitCodeProcess(process, &mut code).is_ok() && code == 259;
+        let _ = CloseHandle(process);
+        running
+    }
+}
+
+pub fn main_running() -> bool {
+    use windows::Win32::System::Threading::{OpenEventW, SYNCHRONIZATION_SYNCHRONIZE};
+    unsafe {
+        match OpenEventW(SYNCHRONIZATION_SYNCHRONIZE, false, w!("Local\\CrystalBrowserWake")) {
+            Ok(event) => {
+                let _ = CloseHandle(event);
+                true
+            }
+            Err(_) => false,
+        }
+    }
+}
+
 pub fn single(dir: &Path, url: Option<&str>, wake: impl Fn() + Send + 'static) -> bool {
     unsafe {
         let Ok(event) = CreateEventW(None, false, false, w!("Local\\CrystalBrowserWake")) else {

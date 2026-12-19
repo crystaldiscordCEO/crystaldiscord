@@ -64,6 +64,7 @@ const SOUND = "M3 6v4h2.5L9 13V3L5.5 6zM11.5 5.5a4 4 0 0 1 0 5";
 const SILENT = "M3 6v4h2.5L9 13V3L5.5 6zM11 6l4 4M15 6l-4 4";
 const LENS = "M11.2 7a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0zM10.2 10.2l3.3 3.3";
 const GEM = "M5 2.5h6l3 4L8 14 2 6.5zM2 6.5h12M5 2.5 8 14l3-11.5";
+const MASK = "M2 7.5h12M4 7.5l1.3-4h5.4l1.3 4M3.6 11.2a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0zM8.6 11.2a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0zM7.4 11.2h1.2";
 const CLOCK = "M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM8 5v3.2l2.2 1.5";
 const PLUS = "M8 3v10M3 8h10";
 const NAMES = { "": "Новая вкладка", "crystal:welcome": "Добро пожаловать", "crystal:history": "История", "crystal:bookmarks": "Закладки", "crystal:downloads": "Загрузки", "crystal:settings": "Настройки" };
@@ -83,8 +84,10 @@ const FONT_STACKS = {
   consolas: 'Consolas, "Cascadia Mono", monospace',
 };
 
+const INCOGNITO_LOOK = { theme: "dark", sat: 0, hue: 0, accent: "#e9e9e9", oled: false, backdrop: "none", textColor: "", tabColor: "", fieldColor: "" };
+
 function look() {
-  return { ...state.settings, ...preview };
+  return state && state.private ? { ...state.settings, ...preview, ...INCOGNITO_LOOK } : { ...state.settings, ...preview };
 }
 
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
@@ -230,7 +233,7 @@ function buildRow(id) {
   row.oncontextmenu = e => {
     e.preventDefault();
     const tab = get();
-    if (tab) openPopup("tab", row, 270, () => ({ id, pinned: tab.pinned, muted: tab.muted, awake: tab.awake, internal: internal(tab.url), title: nameOf(tab), url: tab.url, icon: tab.icon || "", active: id === state.active }), true);
+    if (tab) openPopup("tab", row, 270, () => ({ id, pinned: tab.pinned, muted: tab.muted, awake: tab.awake, internal: internal(tab.url), title: nameOf(tab), url: tab.url, icon: tab.icon || "", active: id === state.active, incognito: !!state.private }), true);
   };
   row.ondragstart = e => { dragged = id; e.dataTransfer.effectAllowed = "move"; };
   row.ondragover = e => { if (dragged) { e.preventDefault(); row.classList.add("over"); } };
@@ -691,7 +694,25 @@ function tick() {
   clock = setTimeout(tick, 60000 - now % 60000 + 50);
 }
 
+function privateHome() {
+  const input = make("input", { id: "home", type: "text", autocomplete: "off", spellcheck: false, placeholder: "Поиск или адрес" });
+  input.setAttribute("aria-label", "Поиск или адрес");
+  const gem = make("button", { className: "gem", title: "Спросить ИИ, Ctrl+Enter" }, glyph(GEM));
+  bindField(input, gem);
+  const point = (title, text) => make("div", { className: "point" }, make("b", { textContent: title }), make("span", { textContent: text }));
+  inner.replaceChildren(
+    make("div", { className: "incog-mark rise" }, glyph(MASK)),
+    make("h1", { className: "incog-title rise", style: "animation-delay:.03s", textContent: "Инкогнито" }),
+    make("p", { className: "incog-lede rise", style: "animation-delay:.05s", textContent: "Crystal не запомнит это окно. Когда закроешь его, всё, что здесь было, исчезнет." }),
+    make("div", { className: "field rise", style: "animation-delay:.07s" }, glyph(LENS), input, gem),
+    make("div", { className: "incog-points rise", style: "animation-delay:.1s" },
+      point("Удалится при закрытии", "История, cookies, входы в аккаунты, данные сайтов и кэш"),
+      point("Останется", "Скачанные файлы в папке загрузок"),
+      point("Всё равно видят", "Сайты, на которые ты входишь, и провайдер. Адрес скроет VPN")));
+}
+
 function homePage() {
+  if (state.private) return privateHome();
   const past = make("button", { className: "past" }, glyph(CLOCK), "История");
   past.onclick = () => openPage("history");
   const input = make("input", { id: "home", type: "text", autocomplete: "off", spellcheck: false, placeholder: "Поиск или адрес" });
@@ -1313,6 +1334,7 @@ function sectionKeys() {
   const rows = [
     ["Командная палитра: вкладки, команды, наборы", ["Ctrl+Shift+A"]],
     ["Открыть, закрыть, вернуть вкладку", ["Ctrl+T", "Ctrl+W", "Ctrl+Shift+T"]],
+    ["Новое окно инкогнито", ["Ctrl+Shift+N"]],
     ["Переключить вкладку", ["Ctrl+Tab", "Ctrl+1..9"]],
     ["Адресная строка", ["Ctrl+L"]],
     ["Спросить ИИ из адреса", ["Ctrl+Enter"]],
@@ -1335,7 +1357,7 @@ const RENDERERS = { sites: sectionSites, vpn: sectionVpn, look: sectionLook, lay
 
 let settingsQuery = "";
 const norm = text => text.toLowerCase().replace(/ё/g, "е");
-const ALIASES = [["сон", "усып"], ["спящ", "усып"], ["засып", "усып"], ["adblock", "реклам"], ["адблок", "реклам"], ["блокировщ", "реклам"], ["впн", "vpn"], ["куки", "cookie"], ["обои", "фон"], ["горяч", "клавиш"], ["хоткей", "клавиш"], ["тема", "тем"], ["язык", "поиск"], ["нейрос", "ии"], ["ai", "ии"], ["приватн", "безопасн"], ["пароли", "парол"], ["оперативк", "памят"], ["ram", "памят"], ["озу", "памят"], ["экономи", "экономн"], ["автозап", "запуска"], ["автозагр", "запуска"], ["старт", "запуска"], ["винд", "windows"]];
+const ALIASES = [["сон", "усып"], ["спящ", "усып"], ["засып", "усып"], ["adblock", "реклам"], ["адблок", "реклам"], ["блокировщ", "реклам"], ["впн", "vpn"], ["куки", "cookie"], ["обои", "фон"], ["горяч", "клавиш"], ["хоткей", "клавиш"], ["тема", "тем"], ["язык", "поиск"], ["нейрос", "ии"], ["ai", "ии"], ["приватн", "безопасн"], ["инкогн", "инкогнито"], ["incognito", "инкогнито"], ["пароли", "парол"], ["оперативк", "памят"], ["ram", "памят"], ["озу", "памят"], ["экономи", "экономн"], ["автозап", "запуска"], ["автозагр", "запуска"], ["старт", "запуска"], ["винд", "windows"]];
 
 function hits(hay, query) {
   return norm(query).split(/\s+/).filter(Boolean).every(word => {
@@ -1399,7 +1421,8 @@ function fillSection(animate) {
   const top = body.scrollTop;
   const groups = settingsQuery ? settingsSearch(settingsQuery) : null;
   if (groups) for (const b of document.querySelectorAll(".config .nav > button[data-sec]")) b.hidden = !groups.some(g => g.id === b.dataset.sec);
-  const page = make("div", { className: "page" }, ...(groups ? searchPage(groups) : RENDERERS[settingsTab]().filter(Boolean)));
+  const notice = state.private ? make("p", { className: "incog-note" }, glyph(MASK), make("span", { textContent: "Это окно инкогнито: изменения работают только в нём и пропадут, когда закроешь окно. Чтобы сохранить настройки, меняй их в обычном окне Crystal." })) : null;
+  const page = make("div", { className: "page" }, ...[notice, ...(groups ? searchPage(groups) : RENDERERS[settingsTab]())].filter(Boolean));
   if (!animate) page.style.animation = "none";
   const shut = make("button", { className: "close", title: "Закрыть, Esc" }, glyph(CROSS));
   shut.onclick = () => send("close", { id: state.active });
@@ -1661,6 +1684,8 @@ window.crystal = {
     trackDownloads();
     watchDownloads();
     document.body.classList.toggle("full", state.fullscreen);
+    document.body.classList.toggle("incognito", !!state.private);
+    if ($("incog").hidden !== !state.private) { $("incog").hidden = !state.private; layout(); }
     renderSide();
     renderPage();
     showToast(state.toast);

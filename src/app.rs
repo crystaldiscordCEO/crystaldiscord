@@ -103,6 +103,7 @@ enum Command {
     ConfirmDownload,
     Update,
     Startup { on: bool },
+    Incognito { url: Option<String> },
     Memory,
     CheckUpdates,
     Log { text: String },
@@ -175,6 +176,7 @@ struct Vpn {
     error: String,
     restart: bool,
     tried: Option<Instant>,
+    shared: Option<u16>,
 }
 
 struct App {
@@ -186,6 +188,7 @@ struct App {
     memory: Option<(u64, u32)>,
     deferred: bool,
     folded: bool,
+    private: bool,
     section: Option<&'static str>,
     popup: Option<Popup>,
     quit: bool,
@@ -418,6 +421,7 @@ impl App {
         let profile = self.vpn.stored.profile.as_ref();
         let status = self.vpn.tunnel.as_ref().map(|t| t.status.lock().unwrap_or_else(|e| e.into_inner()).clone());
         let (state, text) = match (&status, self.vpn.stored.on) {
+            _ if self.vpn.shared.is_some() => ("connected", "Работает через основное окно Crystal".to_string()),
             _ if self.vpn.busy => ("busy", "Получаю доступ к WARP".to_string()),
             (_, true) if self.vpn.relay.is_none() => ("restart", "Нужен перезапуск Crystal".to_string()),
             (Some(status), true) => (status.state, status.text.clone()),
@@ -529,6 +533,7 @@ impl App {
     fn panel(&mut self, url: &str, slot: Slot, main: bool) -> wry::Result<WebView> {
         let proxy = self.proxy.clone();
         let builder = WebViewBuilder::new_with_web_context(&mut self.context)
+            .with_incognito(self.private)
             .with_bounds(slot.rect())
             .with_visible(main)
             .with_focused(main)
@@ -554,12 +559,12 @@ impl App {
             builder
                 .with_additional_browser_args({
                     let settings = self.shared.settings.borrow();
-                    page::args(settings.force_dark, settings.no_autoplay, settings.lite, self.vpn.relay.as_ref().map(|r| r.port))
+                    page::args(settings.force_dark, settings.no_autoplay, settings.lite, self.vpn.relay.as_ref().map(|r| r.port).or(self.vpn.shared))
                 })
                 .with_browser_extensions_enabled(true)
                 .with_browser_accelerator_keys(false)
                 .with_default_context_menus(false)
-                .with_theme(page::theme(&self.shared.settings.borrow().theme))
+                .with_theme(page::theme(&if self.private { "dark".to_string() } else { self.shared.settings.borrow().theme.clone() }))
         };
         #[cfg(windows)]
         let builder = match &self.ui {
@@ -791,6 +796,12 @@ impl App {
         self.downloads.iter().any(|d| d.tab == id && d.state == "active")
     }
 
+    fn incognito(&mut self, url: Option<&str>) {
+        if !system::open_incognito(url) {
+            self.toast("Не удалось открыть окно инкогнито", "");
+        }
+    }
+
     fn measure(&mut self) {
         #[cfg(windows)]
         if let Some(ui) = &self.ui {
@@ -1009,6 +1020,7 @@ impl App {
             }
             Action::Notes => self.toggle_notes(),
             Action::Screenshot => self.screenshot(),
+            Action::Incognito => self.incognito(None),
             Action::Print => {
                 if let Some(view) = self.view() {
                     let _ = view.print();
@@ -1287,6 +1299,7 @@ impl App {
                 eprintln!("ui: {text}");
             }
             Command::Update => self.restart(),
+            Command::Incognito { url } => self.incognito(url.as_deref()),
             Command::Memory => {
                 self.measure();
                 self.dirty = true;
@@ -1551,6 +1564,7 @@ impl App {
                         "notes" => Some(Action::Notes),
                         "focus" => Some(Action::Focus),
                         "screenshot" => Some(Action::Screenshot),
+                        "incognito" => Some(Action::Incognito),
                         "mute" => Some(Action::Mute),
                         "fullscreen" => Some(Action::Fullscreen),
                         "print" => Some(Action::Print),
@@ -1579,6 +1593,10 @@ impl App {
                 self.disk.save("notes.json", &self.notes);
             }
             Command::VpnToggle => {
+                if self.vpn.shared.is_some() {
+                    self.toast("В инкогнито VPN идёт через основное окно. Выключить его можно там", "");
+                    return;
+                }
                 if self.vpn.stored.profile.is_none() {
                     return self.command(Command::OpenVpn);
                 }
@@ -1745,7 +1763,9 @@ impl App {
                         let _ = view.evaluate_script(&format!("scrollTo({},{})", scroll.0, scroll.1));
                     }
                 }
-                self.library.visit(&url, &title, now());
+                if !self.private {
+                    self.library.visit(&url, &title, now());
+                }
                 self.unsaved_library = true;
                 self.unsaved = true;
             }
@@ -1819,7 +1839,7 @@ impl App {
             self.dirty = true;
         }
         #[cfg(windows)]
-        if self.startup.is_none() || self.startup_seen.elapsed() > Duration::from_secs(3) {
+        if !self.private && (self.startup.is_none() || self.startup_seen.elapsed() > Duration::from_secs(3)) {
             self.startup_seen = Instant::now();
             let now = Some(crate::win::startup_enabled());
             if now != self.startup {
@@ -1857,7 +1877,7 @@ impl App {
             Some(at) => at.elapsed() > Duration::from_secs(3600),
             None => self.born.elapsed() > Duration::from_secs(8),
         };
-        if due && self.updates.ready.is_none() && self.shared.settings.borrow().updates {
+        if due && !self.private && self.updates.ready.is_none() && self.shared.settings.borrow().updates {
             self.check_updates(false);
         }
         self.save();
@@ -1913,6 +1933,7 @@ impl App {
             }).collect::<Vec<_>>(),
             "settings": *settings,
             "fullscreen": self.fullscreen,
+            "private": self.private,
             "maximized": self.window.is_maximized(),
             "extensions": self.extensions,
             "extensionNote": self.extension_note,
@@ -2075,18 +2096,22 @@ fn lighten(view: &WebView, low: bool) {
 #[cfg(not(windows))]
 fn lighten(_view: &WebView, _low: bool) {}
 
-pub fn run(url: Option<String>, restarted: bool, boot: bool) {
+pub fn run(url: Option<String>, restarted: bool, boot: bool, private: bool) {
     let dir = system::data_dir();
     let _ = std::fs::create_dir_all(&dir);
     let event_loop = EventLoopBuilder::<Event>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let wake = proxy.clone();
-    if !system::single(&dir, url.as_deref(), move || {
+    if !private && !system::single(&dir, url.as_deref(), move || {
         let _ = wake.send_event(Event::Wake);
     }) {
         return;
     }
-    let disk = Disk { dir: dir.clone() };
+    let profile = if private { system::private_dir(&dir) } else { dir.join("profile") };
+    if !private {
+        let _ = system::private_dir(&dir);
+    }
+    let disk = Disk { dir: dir.clone(), readonly: private };
     let settings: Settings = disk.load("settings.json");
     let library = Library {
         history: disk.load("history.json"),
@@ -2094,7 +2119,10 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
         icons: disk.load("icons.json"),
     };
     let mut tabs = Tabs::new();
-    if settings.restore {
+    if private {
+        let first = url.as_deref().filter(|u| address::is_web(u)).unwrap_or_default();
+        tabs.open(Saved { url: first.into(), ..Default::default() }, None, true);
+    } else if settings.restore {
         let session: Session = disk.load("session.json");
         let active = session.active;
         for saved in session.tabs {
@@ -2117,10 +2145,10 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
     };
     let window = match builder
         .with_decorations(false)
-        .with_title("Crystal")
+        .with_title(if private { "Crystal Инкогнито" } else { "Crystal" })
         .with_inner_size(LogicalSize::new(1280.0, 820.0))
         .with_min_inner_size(LogicalSize::new(720.0, 440.0))
-        .with_theme(theme(&settings.theme))
+        .with_theme(theme(if private { "dark" } else { &settings.theme }))
         .with_maximized(cfg!(windows))
         .with_window_icon(icon())
         .build(&event_loop)
@@ -2146,9 +2174,18 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
     shield.load(&dir);
     let registry: Registry = disk.load("extensions.json");
     let stored: vpn::Stored = disk.load("vpn.json");
-    let relay = if stored.profile.is_some() { socks::listen(socks::Route::default()).ok() } else { None };
+    let shared = if private && stored.on && system::main_running() {
+        std::fs::read_to_string(dir.join("relay.port")).ok().and_then(|t| t.trim().parse::<u16>().ok())
+    } else {
+        None
+    };
+    let relay = if stored.profile.is_some() && shared.is_none() { socks::listen(socks::Route::default()).ok() } else { None };
+    if let (false, Some(relay)) = (private, &relay) {
+        let _ = std::fs::write(dir.join("relay.port"), relay.port.to_string());
+    }
     let mut app = App {
-        vpn: Vpn { stored, relay, ..Default::default() },
+        vpn: Vpn { stored, relay, shared, ..Default::default() },
+        private,
         updates: Updates::default(),
         born: Instant::now(),
         startup: None,
@@ -2174,7 +2211,7 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
         suggester: None,
         last_shot: None,
         window,
-        context: WebContext::new(Some(dir.join("profile"))),
+        context: WebContext::new(Some(profile)),
         proxy,
         shared: Rc::new(Shared {
             shield: RefCell::new(shield),
@@ -2206,7 +2243,7 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
         #[cfg(target_os = "linux")]
         fixed,
     };
-    if app.vpn.stored.on {
+    if app.vpn.stored.on && app.vpn.shared.is_none() {
         app.vpn_start();
     }
     if let Ok(mut exposed) = app.exposed.lock() {
@@ -2224,7 +2261,7 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool) {
     if shield::stale(&dir) {
         app.update_filters();
     }
-    if let Some(url) = url {
+    if let Some(url) = url.filter(|_| !private) {
         app.open_outside(&url);
     }
     let mut next = Instant::now() + TICK;
