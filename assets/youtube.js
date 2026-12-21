@@ -53,6 +53,29 @@
     return out;
   };
 
+  const guard = node => {
+    if (node.nodeName !== "SCRIPT" || node.src) return;
+    const text = node.textContent || "";
+    if (text.includes('window,"fetch"') || text.includes("window, \"fetch\"")) {
+      node.setAttribute("type", "text/plain");
+      node.remove();
+    }
+  };
+  new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeName === "SCRIPT") guard(node);
+        else if (node.nodeType === 1 && node.firstElementChild) for (const inner of node.querySelectorAll("script:not([src])")) guard(inner);
+      }
+    }
+  }).observe(document, { childList: true, subtree: true });
+
+  const timeout = window.setTimeout;
+  window.setTimeout = disguise(function (callback, delay, ...rest) {
+    if (delay === 17000 && typeof callback === "function" && String(callback).includes("[native code]")) delay = 17;
+    return timeout.call(window, callback, delay, ...rest);
+  }, timeout);
+
   const parse = JSON.parse;
   JSON.parse = disguise(function (text, reviver) {
     const value = parse.call(this, text, reviver);
