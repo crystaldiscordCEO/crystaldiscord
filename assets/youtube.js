@@ -76,16 +76,61 @@
     return timeout.call(window, callback, delay, ...rest);
   }, timeout);
 
-  const parse = JSON.parse;
-  JSON.parse = disguise(function (text, reviver) {
-    const value = parse.call(this, text, reviver);
-    return typeof text === "string" && text.length > 200 && /"(adPlacements|adSlots|playerAds|isAd)"/.test(text) ? prune(value) : value;
-  }, parse);
+  const embedded = () => location.pathname.startsWith("/embed/");
+  const premium = () => {
+    try {
+      if (window.ytInitialData.topbar.desktopTopbarRenderer.logo.topbarLogoRenderer.iconImage.iconType === "YOUTUBE_PREMIUM_LOGO") return true;
+    } catch {}
+    const masthead = document.getElementById("masthead");
+    return !!masthead && masthead.getAttribute("logo-type") === "YOUTUBE_PREMIUM_LOGO";
+  };
+  const plans = () => embedded() ? ["channel", "eafg"] : ["channel", "oaeb", "eafg"];
+  let queue = plans();
+  let plan = null;
 
-  const json = Response.prototype.json;
-  Response.prototype.json = disguise(function () {
-    return json.call(this).then(prune);
-  }, json);
+  const edit = body => {
+    if (!plan || !body || typeof body !== "object" || Array.isArray(body)) return;
+    const context = body.context;
+    const client = context && context.client;
+    if (!client) return;
+    const player = !!body.attestationRequest;
+    const embed = !!body.serializedThirdPartyEmbedConfig;
+    const thirdParty = !!(context.thirdParty && context.thirdParty.embeddedPlayerContext);
+    if (!player && !embed && !thirdParty) return;
+    if (plan === "channel" && ((player && client.clientName === "WEB") || (embed && client.clientName === "WEB_EMBEDDED_PLAYER"))) client.clientScreen = "CHANNEL";
+    if (plan === "oaeb" && player) body.params = "oAEBogYBLg";
+    if (plan === "eafg" && (player || embed)) body.params = "eAFgAQ";
+    if (player || thirdParty) {
+      const playback = body.playbackContext && body.playbackContext.contentPlaybackContext;
+      if (playback) {
+        const referer = String(playback.referer || location.href);
+        if (!referer.endsWith("#reloadxhr")) playback.referer = referer.replace(/#.*$/, "") + "#reloadxhr";
+      }
+    }
+  };
+
+  const stringify = JSON.stringify;
+  JSON.stringify = disguise(function (value, replacer, space) {
+    if (plan) {
+      try { edit(value); } catch {}
+    }
+    return stringify.call(this, value, replacer, space);
+  }, stringify);
+
+  const checked = new WeakMap();
+  const harmless = function () {};
+  const then = Promise.prototype.then;
+  Promise.prototype.then = disguise(function (done, failed) {
+    if (typeof done === "function") {
+      let bad = checked.get(done);
+      if (bad === undefined) {
+        try { bad = Function.prototype.toString.call(done).includes("onAbnormalityDetected"); } catch { bad = false; }
+        checked.set(done, bad);
+      }
+      if (bad) done = harmless;
+    }
+    return then.call(this, done, failed);
+  }, then);
 
   const address = input => {
     try {
@@ -186,7 +231,71 @@
     (document.head || document.documentElement).append(node);
   };
 
-  let saved = null;
+  let muted = null;
+  let stuckSince = 0;
+  let tries = new Map();
+
+  const read = () => {
+    const player = document.getElementById("movie_player");
+    if (!player) return {};
+    const call = name => { try { return typeof player[name] === "function" ? player[name]() : undefined; } catch { return undefined; } };
+    return { player, response: call("getPlayerResponse"), stats: call("getStatsForNerds"), progress: call("getProgressState"), state: call("getPlayerStateObject") };
+  };
+
+  const black = (state, stats) => !!state && state.isBuffering && !!stats && stats.buffer_health_seconds === "0.00 s" && stats.resolution === "0x0";
+
+  const reload = (player, response) => {
+    const details = response && response.videoDetails;
+    const id = details && details.videoId;
+    if (!id || typeof player.loadVideoById !== "function") return;
+    const count = (tries.get(id) || 0) + 1;
+    if (count > 3) return;
+    tries.set(id, count);
+    const query = new URLSearchParams(location.search);
+    const start = (response.playerConfig && response.playerConfig.playbackStartConfig && response.playerConfig.playbackStartConfig.startSeconds) || parseInt(query.get("t") || "0", 10) || 0;
+    stuckSince = 0;
+    player.loadVideoById(id, start);
+  };
+
+  const advance = (player, response) => {
+    const edited = (() => {
+      try { return response.playbackTracking.videostatsPlaybackUrl.baseUrl.includes("reloadxhr"); } catch { return false; }
+    })();
+    if (edited && plan) queue = queue.slice(1);
+    plan = queue[0] || null;
+    if (plan) reload(player, response);
+  };
+
+  const rescue = () => {
+    const watching = location.pathname === "/watch" || embedded();
+    if (!watching) {
+      queue = plans();
+      stuckSince = 0;
+      return;
+    }
+    if (premium()) return;
+    const { player, response, stats, progress, state } = read();
+    if (!player) return;
+    if (stats && typeof stats.debug_info === "string" && stats.debug_info.startsWith("SSAP, AD")) {
+      if (progress && progress.duration > 0 && typeof player.seekTo === "function") player.seekTo(progress.duration);
+      return;
+    }
+    const status = response && response.playabilityStatus;
+    if (status && status.status === "UNPLAYABLE") {
+      const screen = status.errorScreen;
+      const runs = screen && stringify.call(JSON, (screen.playerErrorMessageRenderer && screen.playerErrorMessageRenderer.subreason) || screen.playerInterstitialRenderer || "");
+      if (runs && runs.includes("answer/3037019") && !(screen.playerErrorMessageRenderer && screen.playerErrorMessageRenderer.playerCaptchaViewModel)) {
+        advance(player, response);
+        return;
+      }
+    }
+    if (black(state, stats)) {
+      if (!stuckSince) stuckSince = Date.now();
+      if (Date.now() - stuckSince > 3000) advance(player, response);
+    } else {
+      stuckSince = 0;
+    }
+  };
 
   const skip = () => {
     const player = document.querySelector(".html5-video-player");
@@ -195,17 +304,14 @@
     if (!video) return;
     const ad = player.classList.contains("ad-showing") || player.classList.contains("ad-interrupting");
     if (ad) {
-      if (!saved) saved = { muted: video.muted, rate: video.playbackRate || 1 };
+      if (muted === null) muted = video.muted;
       video.muted = true;
-      if (video.playbackRate < 16) video.playbackRate = 16;
-      if (video.paused && video.readyState > 2) video.play().catch(() => {});
       for (const button of player.querySelectorAll(".ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button-container button")) {
         button.click();
       }
-    } else if (saved) {
-      video.muted = saved.muted;
-      video.playbackRate = saved.rate;
-      saved = null;
+    } else if (muted !== null) {
+      video.muted = muted;
+      muted = null;
     }
   };
 
@@ -237,7 +343,10 @@
   const watch = () => {
     style();
     new MutationObserver(soon).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
-    setInterval(check, 500);
+    setInterval(() => {
+      check();
+      try { rescue(); } catch {}
+    }, 700);
   };
   if (document.documentElement) watch();
   else document.addEventListener("readystatechange", watch, { once: true });
