@@ -418,6 +418,7 @@ fn guard(
                     let (body, headers) = match kind {
                         "image" => (SHCreateMemStream(Some(&PIXEL)), w!("Content-Type: image/gif\r\nAccess-Control-Allow-Origin: *")),
                         "script" => (None, w!("Content-Type: text/javascript\r\nAccess-Control-Allow-Origin: *")),
+                        "xmlhttprequest" => (SHCreateMemStream(Some(b"{}")), w!("Content-Type: application/json\r\nAccess-Control-Allow-Origin: *")),
                         _ => (None, w!("Content-Type: text/plain\r\nAccess-Control-Allow-Origin: *")),
                     };
                     let response = environment.CreateWebResourceResponse(body.as_ref(), 200, w!("OK"), headers)?;
