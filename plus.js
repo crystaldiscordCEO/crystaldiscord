@@ -1,5 +1,5 @@
 {
-  const LIVE = {
+  const LIVE = Crystal.live = {
     chrome: { colors: ['#060606', '#8a8a8a', '#3a3a3a', '#ffffff'], text: '#f5f5f5' },
     aurora: { colors: ['#030a12', '#12b886', '#3b5bdb', '#6df2c0'], text: '#eafff6' },
     space: { colors: ['#05030d', '#5f3dc4', '#c2255c', '#c9a6ff'], text: '#f3eeff' },

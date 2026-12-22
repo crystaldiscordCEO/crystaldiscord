@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="site.css?v=5">
 <link rel="stylesheet" href="home.css?v=3">
 <link rel="stylesheet" href="music.css?v=2">
+<link rel="stylesheet" href="faces.css?v=1">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true">
@@ -141,12 +142,34 @@
         <button type="button" data-live="chrome" aria-pressed="false"><img src="live-chrome.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Liquid chrome">Жидкий хром</span></button><button type="button" data-live="aurora" aria-pressed="false"><img src="live-aurora.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Northern lights">Северное сияние</span></button><button type="button" data-live="space" aria-pressed="false"><img src="live-space.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Nebula">Туманность</span></button><button type="button" data-live="rain" aria-pressed="false"><img src="live-rain.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Rain on glass">Дождь на стекле</span></button><button type="button" data-live="silk" aria-pressed="false"><img src="live-silk.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Black silk">Чёрный шёлк</span></button><button type="button" data-live="lava" aria-pressed="false"><img src="live-lava.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Lava">Лава</span></button><button type="button" data-live="neon" aria-pressed="false"><img src="live-neon.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Neon horizon">Неоновый горизонт</span></button><button type="button" data-live="ink" aria-pressed="false"><img src="live-ink.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Ink">Тушь</span></button>
       </div>
     </div>
+    <div class="face" id="face">
+      <div class="pro" role="img" aria-label="Карточка профиля">
+        <div class="pro-banner"><img src="live-chrome.webp" alt="" loading="lazy"></div>
+        <div class="pro-top"><span class="framed" style="--s:106px"><span class="ava"><img src="music-180.png" alt="" loading="lazy"></span></span><span class="pro-badges"></span></div>
+        <div class="pro-body">
+          <div class="pro-name"><span class="nick nick-chrome">crystal</span><i class="gem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l5 6-10 12L2 9z"/></svg></i></div>
+          <p data-en="I write code at night and look for music by day. Or the other way round.">Пишу код ночью, музыку ищу днём. Или наоборот.</p>
+          <div class="pro-song"><span class="pro-cover"><img src="live-aurora.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg></span><span><small data-en="Favorite song">Любимый трек</small><b data-en="North wind">Северный ветер</b><em>Lumen Hours</em></span></div>
+          <span class="pro-since"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm12 8H5v9h14z"/></svg><span data-en="In Crystalfy since December 2026">В Crystalfy с декабря 2026</span></span>
+        </div>
+      </div>
+      <div class="facebody">
+        <h2 data-en="Put your profile together">Собери свой профиль</h2>
+        <p data-en="Pick anything and see the card your friends will open in a room or in chat. In the player the frame and the effect also move with the music.">Выбирай что угодно и смотри на карточку: такой её увидят друзья в комнате и в чате. В плеере рамка и эффект ещё и двигаются в такт музыке.</p>
+        <div class="ftop">
+          <div class="ftabs" role="group" aria-label="Оформление карточки"><button type="button" data-tab="ring" aria-pressed="true" data-en="Frame">Рамка</button><button type="button" data-tab="effect" aria-pressed="false" data-en="Effect">Эффект</button><button type="button" data-tab="nick" aria-pressed="false" data-en="Nickname">Ник</button><button type="button" data-tab="scene" aria-pressed="false" data-en="Banner">Баннер</button><button type="button" data-tab="badge" aria-pressed="false" data-en="Badges">Значки</button></div>
+          <button type="button" class="dice" aria-label="Случайный образ" title="Случайный образ"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zm2.500 2a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zm7 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zM12 10.500a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zM8.500 14a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zm7 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3z"/></svg></button>
+        </div>
+        <div class="fgrid" data-kind="ring"></div>
+        <p class="fine" data-en="Free for everyone: a photo, a banner picture, a line about yourself, a favorite song and three badges. Plus adds everything that moves: a GIF or a video as the avatar and banner, frames, effects, nickname styles, and six badges instead of three.">Бесплатно для всех: фото, картинка на баннер, пара слов о себе, любимый трек и три значка. С Plus добавляется всё, что движется: гифка или видео на аватарке и баннере, рамки, эффекты и стили ника, а значков становится шесть.</p>
+      </div>
+    </div>
     <div class="plusrow">
       <ul class="perks">
         <li><h3 data-en="Cloud">Облако</h3><p data-en="Likes, playlists, themes and stats on all your computers. Deleted something by mistake? Bring back a copy from an earlier day.">Лайки, плейлисты, темы и статистика на всех компьютерах. Удалил лишнее? Верни копию за прошлые дни.</p></li>
         <li><h3 data-en="Smart playlists">Умные плейлисты</h3><p data-en="Set a rule, such as “liked but not played for a month”, and the playlist builds itself.">Задай условие, например «лайкнул и не слушал месяц», и плейлист соберётся сам.</p></li>
         <li><h3 data-en="Month recap">Итоги месяца</h3><p data-en="Five cards with your minutes, artists and songs. Ready for stories.">Пять карточек с твоими минутами, артистами и песнями. Готовы для сторис.</p></li>
-        <li><h3 data-en="A profile people notice">Заметный профиль</h3><p data-en="A colored nickname, a frame and a GIF instead of the avatar. Everyone in rooms and chat sees it.">Цветной ник, рамка и GIF вместо аватарки. Это видят все в комнатах и чате.</p></li>
+        <li><h3 data-en="A profile people notice">Заметный профиль</h3><p data-en="A GIF or a video as the avatar and banner, 22 frames, 10 effects and 16 nickname styles. Everyone in rooms and chat sees it.">Гифка или видео на аватарке и баннере, 22 рамки, 10 эффектов и 16 стилей ника. Это видят все в комнатах и чате.</p></li>
         <li><h3 data-en="Your own Discord button">Своя кнопка в Discord</h3><p data-en="Your text and your link in the status instead of “Join”.">Твой текст и твоя ссылка в статусе вместо «Присоединиться».</p></li>
       </ul>
       <div class="buy">
@@ -245,8 +268,10 @@
 <script src="crystal.js?v=3"></script>
 <script src="support.js?v=3"></script>
 <script src="music-data.js?v=1"></script>
-<script src="music.js?v=2"></script>
+<script src="music.js?v=3"></script>
 <script src="scenes.js?v=1"></script>
-<script src="plus.js?v=1"></script>
+<script src="plus.js?v=2"></script>
+<script src="decor.js?v=1"></script>
+<script src="faces.js?v=1"></script>
 </body>
 </html>
