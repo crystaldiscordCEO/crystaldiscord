@@ -420,4 +420,51 @@ mod real {
         assert!(more.contains("#top-ads") && more.len() < 2_000);
         assert!(s.hidden(page, &[], &[], false).is_empty());
     }
+
+    #[test]
+    #[ignore]
+    fn youtube_player_stays_reachable() {
+        let dir = std::env::var("CRYSTAL_LISTS").unwrap();
+        let texts: Vec<String> = ["easylist.txt", "easyprivacy.txt", "ruadlist.txt", "filters.txt"]
+            .iter()
+            .map(|f| fs::read_to_string(Path::new(&dir).join(f)).unwrap())
+            .collect();
+        let (binary, generic) = compile(&texts);
+        let mut s = Shield::default();
+        assert!(s.load_bytes(&binary, &generic));
+        let page = "https://www.youtube.com/watch?v=abc";
+        let blocked: Vec<&str> = [
+            ("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", "xmlhttprequest"),
+            ("https://www.youtube.com/youtubei/v1/get_watch?prettyPrint=false", "xmlhttprequest"),
+            ("https://www.youtube.com/youtubei/v1/next?prettyPrint=false", "xmlhttprequest"),
+            ("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", "xmlhttprequest"),
+            ("https://www.youtube.com/youtubei/v1/reel/reel_watch_sequence", "xmlhttprequest"),
+            ("https://www.youtube.com/youtubei/v1/att/get?prettyPrint=false", "xmlhttprequest"),
+            ("https://www.youtube.com/youtubei/v1/log_event?alt=json", "xmlhttprequest"),
+            ("https://jnn-pa.googleapis.com/$rpc/google.internal.waa.v1.Waa/Create", "xmlhttprequest"),
+            ("https://www.google.com/js/th/abc.js", "script"),
+            ("https://rr1---sn-ab.googlevideo.com/videoplayback?expire=1&id=2", "xmlhttprequest"),
+            ("https://rr1---sn-ab.googlevideo.com/generate_204", "image"),
+            ("https://www.youtube.com/s/player/abc/player_ias.vflset/ru_RU/base.js", "script"),
+            ("https://www.youtube.com/api/stats/playback?ns=yt", "xmlhttprequest"),
+            ("https://www.youtube.com/api/stats/watchtime?ns=yt", "xmlhttprequest"),
+            ("https://i.ytimg.com/vi/abc/hqdefault.jpg", "image"),
+            ("https://yt3.ggpht.com/abc", "image"),
+        ]
+        .into_iter()
+        .filter(|(url, kind)| s.blocks(url, page, kind))
+        .map(|(url, _)| url)
+        .collect();
+        assert!(blocked.is_empty(), "{blocked:?}");
+        for (url, kind) in [
+            ("https://www.youtube.com/pagead/interaction/?ai=1", "xmlhttprequest"),
+            ("https://googleads.g.doubleclick.net/pagead/id", "xmlhttprequest"),
+            ("https://www.youtube.com/api/stats/ads?ver=2", "xmlhttprequest"),
+            ("https://www.youtube.com/youtubei/v1/player/ad_break?prettyPrint=false", "xmlhttprequest"),
+            ("https://www.youtube.com/api/stats/qoe?event=streamingstats", "xmlhttprequest"),
+            ("https://www.youtube.com/ptracking?ei=1", "xmlhttprequest"),
+        ] {
+            println!("{} {url}", if s.blocks(url, page, kind) { "blocked" } else { "passes " });
+        }
+    }
 }

@@ -53,7 +53,7 @@ pub struct Host<'a> {
     pub fixed: &'a gtk::Fixed,
 }
 
-pub const TUBE: &str = include_str!("../assets/youtube.js");
+pub const TUBE: &str = concat!(include_str!("../assets/youtube.js"), include_str!("../assets/youtube-look.js"));
 pub const COSMETIC: &str = include_str!("../assets/cosmetic.js");
 
 pub fn tube(settings: &Settings) -> Option<&'static str> {
