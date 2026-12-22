@@ -13,3 +13,4 @@ footer{padding-left:0;padding-right:0}
 footer .wrap{justify-content:flex-start;gap:12px 28px}
 footer a{text-decoration:none}
 footer a:hover{color:var(--gold)}
+@media(max-width:430px){h1{font-size:26px;overflow-wrap:anywhere}}

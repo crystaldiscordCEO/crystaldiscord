@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru" class="music">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12061f">
+<meta name="description" content="Crystalfy: музыкальный плеер для Windows. Поиск сразу по YouTube, SoundCloud, Audius, Deezer и Apple Music, тексты песен, перенос плейлистов по ссылке, 64 темы и 35 плагинов.">
+<title>Crystalfy, музыка на твоём компьютере</title>
+<link rel="icon" type="image/png" sizes="64x64" href="music-64.png">
+<link rel="apple-touch-icon" href="music-180.png">
+<link rel="preload" href="fonts/prata-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css?v=5">
+<link rel="stylesheet" href="home.css?v=3">
+<link rel="stylesheet" href="music.css?v=1">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-discord" viewBox="0 0 24 24"><path fill="currentColor" d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2A19.9 19.9 0 0 0 6.1 21l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-2.9c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></symbol>
+  <symbol id="i-tg" viewBox="0 0 24 24"><path fill="currentColor" d="M21.9 4.3 18.6 19.8c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.3l-4.9-1.5c-1-.3-1.1-1 .2-1.5L20.6 2.9c.9-.3 1.7.2 1.3 1.4Z"/></symbol>
+  <symbol id="i-sup" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zm16 0h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-win" viewBox="0 0 24 24"><path d="M3 5.5l7.5-1v7H3zm0 13l7.5 1v-7H3zm8.5 1.1L21 21v-8.5h-9.5zm0-15.2V11.5H21V3z" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.4v.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-ar" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6.2" cy="18" r="2.8" fill="currentColor"/><circle cx="17.2" cy="16" r="2.8" fill="currentColor"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+<nav class="over">
+  <div class="wrap">
+    <a class="logo" href="#top"><img src="music-64.png" alt="" width="28" height="28">Crystalfy</a>
+    <a class="prod" href="./" title="CrystalDiscord"><img src="crystal-64.png" alt="" width="20" height="20"><span data-en="Discord mod">Мод для Discord</span></a>
+    <a class="prod" href="browser.html" title="Crystal"><img src="browser-64.png" alt="" width="20" height="20"><span data-en="Browser">Браузер</span></a>
+    <div class="links"><a href="#top" class="on" data-en="Music">Музыка</a><a href="#catalog" data-en="Themes and plugins">Темы и плагины</a><a href="#install" data-en="Install">Установка</a><a href="#faq" data-en="FAQ">Вопросы</a></div>
+    <a class="navic dsc" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener" aria-label="Наш Discord-сервер" title="Наш Discord-сервер"><svg aria-hidden="true"><use href="#i-discord"/></svg></a>
+    <button type="button" class="navic" data-sup aria-haspopup="dialog" aria-label="Поддержка" title="Поддержка"><svg aria-hidden="true"><use href="#i-sup"/></svg></button>
+    <div class="lang" id="langSw" role="group" aria-label="Язык сайта"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
+    <a class="navdl" href="https://github.com/crystaldiscordCEO/crystalfy/raw/updates/Crystalfy-Setup.exe" download><svg aria-hidden="true"><use href="#i-down"/></svg><span data-en="Download">Скачать</span></a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="gemstage"><canvas id="ring" aria-hidden="true"></canvas><canvas id="crystal" aria-hidden="true"></canvas><img src="crystal-poster.webp" alt="" width="900" height="900" loading="lazy"></div>
+  <h1>Crystalfy</h1>
+  <div class="wrap herofoot">
+    <div class="pitch">
+      <p class="tag" data-en="All your music in one player.">Вся твоя музыка в одном плеере.</p>
+      <p class="sub2" data-en="Searches five services at once, follows the lyrics in time and brings playlists over by link. Free, with no ads of our own.">Ищет сразу на пяти площадках, показывает текст в такт песне и переносит плейлисты по ссылке. Бесплатно и без рекламы от нас.</p>
+    </div>
+    <div class="getit">
+      <a class="btn main big" href="https://github.com/crystaldiscordCEO/crystalfy/raw/updates/Crystalfy-Setup.exe" download><svg aria-hidden="true"><use href="#i-win"/></svg><span data-en="Download for Windows">Скачать для Windows</span></a>
+      <p class="plat" data-en="For Windows 10 and 11. Updates with one button.">Для Windows 10 и 11. Обновляется по кнопке.</p>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="inside">
+  <div class="wrap gal" id="gal">
+    <div class="galhead">
+      <h2 data-en="Look inside">Загляни внутрь</h2>
+      <div class="gtabs" role="group" aria-label="Экраны плеера">
+        <button type="button" data-s="home" class="on" data-en="Home">Главная</button><button type="button" data-s="card" data-en="Song card">Карточка песни</button><button type="button" data-s="library" data-en="Library">Медиатека</button><button type="button" data-s="themes" data-en="Themes">Темы</button><button type="button" data-s="plugins" data-en="Plugins">Плагины</button>
+      </div>
+    </div>
+    <div class="shotwrap">
+      <div class="stage"><img class="shot" id="galImg" src="cf-home.webp" alt="Окно Crystalfy" width="1920" height="1230"></div>
+      <button type="button" class="gnav prev" aria-label="Предыдущий скриншот"><svg aria-hidden="true"><use href="#i-prev"/></svg></button><button type="button" class="gnav next" aria-label="Следующий скриншот"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="why">
+  <div class="wrap">
+    <h2 data-en="What it does">Что он умеет</h2>
+    <div class="whygrid">
+      <div class="panel wide">
+        <div>
+          <h3 data-en="One search box">Одна строка поиска</h3>
+          <p data-en="Type the first letters and Crystalfy searches every service at once. When a service only has a preview, the player looks for the full version on YouTube, SoundCloud or Audius. It does not find one for every song.">Пишешь первые буквы, и Crystalfy ищет на всех площадках сразу. Если у площадки есть только отрывок, плеер сам подбирает полную версию на YouTube, SoundCloud или Audius. Найти её получается не для каждой песни.</p>
+        </div>
+        <dl class="srcs">
+          <div class="full"><dt>YouTube</dt><dd data-en="full, official player">целиком, официальный плеер</dd></div>
+          <div class="full"><dt>SoundCloud</dt><dd data-en="full, official player">целиком, официальный плеер</dd></div>
+          <div class="full"><dt>Audius</dt><dd data-en="full">целиком</dd></div>
+          <div><dt>Apple Music</dt><dd data-en="catalog and 30 seconds">каталог и 30 секунд</dd></div>
+          <div><dt>Deezer</dt><dd data-en="catalog and 30 seconds">каталог и 30 секунд</dd></div>
+        </dl>
+      </div>
+      <div class="panel">
+        <h3 data-en="Lyrics follow the voice">Текст идёт за голосом</h3>
+        <p data-en="Lines light up in time, like karaoke.">Строки подсвечиваются в такт, как в караоке.</p>
+        <div class="sing" aria-hidden="true"><span data-en="City lights go one by one">Город гаснет по окну</span><span data-en="We ride quiet to the end">Мы молчим до кольца</span><span data-en="The last tram is gone">Последний трамвай</span><span data-en="Bringing spring again">Везёт весну</span></div>
+      </div>
+      <div class="panel">
+        <h3 data-en="Playlists by link">Плейлисты по ссылке</h3>
+        <p data-en="Paste a link to a public playlist or album and it appears in your library. No keys, no signing in.">Вставь ссылку на открытый плейлист или альбом, и он появится в медиатеке. Без ключей и входа в аккаунт.</p>
+        <div class="links4" aria-hidden="true"><span>Spotify</span><span>SoundCloud</span><span>Apple Music</span><span data-en="Yandex Music">Яндекс Музыка</span></div>
+      </div>
+      <div class="panel wide">
+        <div>
+          <h3 data-en="One track for two">Один трек на двоих</h3>
+          <p data-en="Create a room, invite a friend by code or nickname, and the music plays for both of you at the same time. There is a chat too. Your Discord profile shows what you are listening to.">Создай комнату, позови друга по коду или нику, и музыка пойдёт у вас одновременно. Там же чат. В профиле Discord видно, что ты слушаешь.</p>
+        </div>
+        <div class="room" aria-hidden="true">
+          <div class="who"><i>А</i><div><b data-en="You">Ты</b><span data-en="The last tram">Последний трамвай</span></div></div>
+          <div class="line"></div>
+          <div class="who"><i style="--m:62%">К</i><div><b data-en="Friend">Друг</b><span data-en="the same second">та же секунда</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="catalog">
+  <div class="wrap">
+    <div class="fhead">
+      <h2 data-en="Try a theme on right here">Примерь тему прямо здесь</h2>
+      <p class="lead" data-en="Click a theme and this page takes on its colors. Everything in the catalog is already built into the player: themes are under Appearance, plugins turn on with one switch.">Нажми на тему, и страница перекрасится в её цвета. Всё из каталога уже встроено в плеер: темы лежат в разделе «Оформление», плагины включаются одним переключателем.</p>
+    </div>
+    <div class="cbar">
+      <div class="ctabs"><button type="button" data-t="themes" class="on">Темы</button><button type="button" data-t="plugins">Плагины</button></div>
+      <label class="cfind"><svg aria-hidden="true"><use href="#i-find"/></svg><input id="cfind" type="search" autocomplete="off" placeholder="Найти тему или плагин"></label>
+    </div>
+    <div id="clist" class="tgrid"></div>
+    <p class="cnone" id="cnone" hidden></p>
+    <div class="cmore" id="cmore"><button type="button" class="btn alt big"></button></div>
+    <p class="cnote" data-en="The colors of 53 themes come from the open projects &lt;a href=&quot;https://github.com/spicetify/spicetify-themes&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;spicetify-themes&lt;/a&gt; and &lt;a href=&quot;https://github.com/catppuccin/spicetify&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Catppuccin&lt;/a&gt; under the MIT license. The plugins are written by us from scratch, each one says where the idea came from. Crystalfy is not affiliated with Spicetify or Spotify.">Цвета 53 тем взяты из открытых проектов <a href="https://github.com/spicetify/spicetify-themes" target="_blank" rel="noopener">spicetify-themes</a> и <a href="https://github.com/catppuccin/spicetify" target="_blank" rel="noopener">Catppuccin</a> с лицензией MIT. Плагины написаны нами с нуля, у каждого подписано, откуда идея. Crystalfy не связан со Spicetify и Spotify.</p>
+  </div>
+</section>
+
+<section class="band" id="install">
+  <div class="wrap">
+    <div class="side">
+      <h2 data-en="Installs in a minute">Установка за минуту</h2>
+      <p data-en="One file, about 4 MB. No admin rights needed.">Один файл, около 4 МБ. Права администратора не нужны.</p>
+    </div>
+    <ol class="steps">
+      <li><div><b data-en="Download the installer">Скачай установщик</b><span data-en="The file &lt;code&gt;Crystalfy-Setup.exe&lt;/code&gt; from the Download button.">Файл <code>Crystalfy-Setup.exe</code> по кнопке «Скачать».</span></div></li>
+      <li><div><b data-en="Run it">Запусти его</b><span data-en="If Windows shows “Windows protected your PC”, click “More info”, then “Run anyway”.">Если Windows покажет «Система Windows защитила ваш компьютер», нажми «Подробнее», затем «Выполнить в любом случае».</span></div></li>
+      <li><div><b data-en="Say what you like">Расскажи, что любишь</b><span data-en="Pick genres and artists, and the home page fills with music for you.">Выбери жанры и артистов, и на главной появится подборка под тебя.</span></div></li>
+      <li><div><b data-en="Bring your playlists">Перенеси плейлисты</b><span data-en="Open the playlist import and paste a link.">Открой «Перенос плейлистов» и вставь ссылку.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <h2 data-en="Questions">Частые вопросы</h2>
+    <div class="qa">
+      <details><summary data-en="Is it really free?">Это правда бесплатно?</summary><p data-en="Yes. No subscriptions and no ads of our own. The official YouTube player may show YouTube’s own ads.">Да. Подписок нет, своей рекламы тоже. В официальном плеере YouTube может попасться реклама самого YouTube.</p></details>
+      <details><summary data-en="Do all songs play in full?">Все ли песни играют целиком?</summary><p data-en="Not all, but most popular ones do. The player takes full versions from YouTube, SoundCloud and Audius. If a song is not there or the owner does not allow embedding, a 30 second preview stays.">Нет, но большинство популярных да. Полную версию плеер берёт с YouTube, SoundCloud и Audius. Если её там нет или правообладатель запретил встраивание, останется отрывок на 30 секунд.</p></details>
+      <details><summary data-en="Do I need keys or accounts?">Нужны ли ключи или аккаунты?</summary><p data-en="Not to start. You can add your own free YouTube key in the plugin settings, and the player will find more songs. A Crystalfy account is only needed for rooms.">Для начала нет. Свой бесплатный ключ YouTube можно добавить в настройках плагина, тогда плеер найдёт больше песен. Аккаунт Crystalfy нужен только для комнат.</p></details>
+      <details><summary data-en="Do Spicetify themes and plugins work?">Заработают ли темы и плагины Spicetify?</summary><p data-en="Not directly: they are written for the Spotify window and do not run outside it. We brought over the colors of popular themes and made our own plugins with the same ideas. You can install your own theme or plugin from a file.">Напрямую нет: они написаны под окно Spotify и вне его не запускаются. Мы перенесли цвета популярных тем и сделали свои плагины с теми же идеями. Свою тему или плагин можно поставить файлом.</p></details>
+      <details><summary data-en="How does it update?">Как он обновляется?</summary><p data-en="When a new version is out, an Update button appears in the player. Playlists and settings stay in place.">Когда выходит новая версия, в плеере появляется кнопка «Обновить». Плейлисты и настройки остаются на месте.</p></details>
+      <details><summary data-en="Is there an English version?">Есть ли английский язык?</summary><p data-en="Not yet, the player interface is in Russian.">Пока нет, интерфейс плеера на русском.</p></details>
+      <details><summary data-en="Why does Windows warn me?">Почему Windows предупреждает об установщике?</summary><p data-en="The installer has no paid digital signature yet, so SmartScreen does not know it. That is the same warning CrystalDiscord shows.">У установщика пока нет платной цифровой подписи, поэтому SmartScreen его не знает. Это то же предупреждение, что и у CrystalDiscord.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="download">
+  <div class="wrap">
+    <h2 data-en="Download Crystalfy">Скачать Crystalfy</h2>
+    <p data-en="Free, for Windows 10 and 11. One file, &lt;code&gt;Crystalfy-Setup.exe&lt;/code&gt;, always the latest version.">Бесплатно, для Windows 10 и 11. Один файл <code>Crystalfy-Setup.exe</code>, всегда последняя версия.</p>
+    <div class="cta">
+      <a class="btn main big" href="https://github.com/crystaldiscordCEO/crystalfy/raw/updates/Crystalfy-Setup.exe" download><svg aria-hidden="true"><use href="#i-down"/></svg><span data-en="Download .exe">Скачать .exe</span></a>
+      <a class="btn alt big" href="https://github.com/crystaldiscordCEO/crystalfy" target="_blank" rel="noopener" data-en="Code on GitHub">Код на GitHub</a>
+    </div>
+  </div>
+</section>
+
+<div class="supm" id="supM" role="dialog" aria-modal="true" aria-labelledby="supT">
+  <div class="sbox">
+    <button class="sx" type="button" data-supx aria-label="Закрыть">×</button>
+    <h2 id="supT" data-en="Support">Поддержка</h2>
+    <p class="ssub" data-en="Ask the community about the player, or write to personal support.">Про плеер удобно спросить в сообществе или написать в личную поддержку.</p>
+    <a class="opt" style="--c:var(--gold)" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-discord"/></svg></span><span class="ot"><b>Discord</b><span data-en="The CrystalDiscord server: the #support channel and news.">Сервер CrystalDiscord: канал #support и новости.</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+    <a class="opt" style="--c:var(--gold)" href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-tg"/></svg></span><span class="ot"><b>Telegram</b><span data-en="Questions and news.">Вопросы и новости.</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+    <a class="opt" style="--c:var(--gold)" href="https://t.me/crystaldiscrod" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-tg"/></svg></span><span class="ot"><b data-en="Personal support">Личная поддержка</b><span data-en="Write directly on Telegram: @crystaldiscrod">Напиши напрямую в Telegram: @crystaldiscrod</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+    <a class="opt" style="--c:var(--gold)" href="https://github.com/crystaldiscordCEO/crystalfy/issues/new" target="_blank" rel="noopener"><span class="oi"><svg aria-hidden="true"><use href="#i-bug"/></svg></span><span class="ot"><b data-en="Report a bug">Сообщить об ошибке</b><span data-en="Open a GitHub issue describing the problem.">Задача на GitHub с описанием проблемы.</span></span><span class="ar"><svg aria-hidden="true"><use href="#i-ar"/></svg></span></a>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="fl"><a class="logo" href="#top"><img src="music-64.png" alt="" width="28" height="28">Crystalfy</a><span data-en="A player from the CrystalDiscord team. Free, for Windows 10 and 11.">Плеер от команды CrystalDiscord. Бесплатно, для Windows 10 и 11.</span></div>
+    <div class="fr"><a href="./" data-en="CrystalDiscord mod">Мод CrystalDiscord</a><a href="browser.html" data-en="Crystal browser">Браузер Crystal</a><a href="terms.html" data-en="Terms">Соглашение</a><a href="privacy.html" data-en="Privacy">Конфиденциальность</a><a href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener">Discord</a><a href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener">Telegram</a><button type="button" data-sup data-en="Support">Поддержка</button></div>
+  </div>
+</footer>
+
+<div class="deck" id="deck">
+  <div class="now"><span class="art" aria-hidden="true"></span><div><b id="deckName" aria-live="polite">Crystal Night</b><span id="deckNote">Цвета этого сайта</span></div></div>
+  <div class="keys">
+    <button type="button" id="deckPrev" aria-label="Предыдущая тема"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.4v14H6zM19 5v14L9.6 12z"/></svg></button>
+    <button type="button" id="deckGo" class="go"><svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="pa" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+    <button type="button" id="deckNext" aria-label="Следующая тема"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 5H18v14h-2.4zM5 5l9.4 7L5 19z"/></svg></button>
+  </div>
+  <canvas class="wv" id="deckWave" aria-hidden="true"></canvas>
+</div>
+
+<script src="crystal.js?v=3"></script>
+<script src="support.js?v=3"></script>
+<script src="music-data.js?v=1"></script>
+<script src="music.js?v=1"></script>
+</body>
+</html>
