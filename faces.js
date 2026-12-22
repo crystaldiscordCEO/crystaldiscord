@@ -22,6 +22,12 @@
     },
   };
   const TINT = { aurora: '#0f8f70', space: '#6741d9', rain: '#1f5f9e', lava: '#d8572a', neon: '#9c36b5' };
+  const LOOKS = [
+    ['crystals', 'chrome', 'snow', 'chrome', ''], ['sakura', 'candy', 'petals', 'silk', '#c2255c'], ['fire', 'lava', 'embers', 'lava', '#d8572a'],
+    ['stardust', 'aurora', 'fireflies', 'aurora', '#12a38b'], ['neon', 'neon', 'fireworks', 'neon', '#8a3ffc'], ['bolt', 'ice', 'rain', 'rain', '#2a6bd8'],
+    ['saturn', 'holo', 'meteors', 'space', '#6b4fd8'], ['phones', 'wave', 'notes', 'silk', ''], ['garland', 'gold', 'snow', 'aurora', '#3f9142'],
+    ['crown', 'gold', 'fireflies', 'silk', '#c98a1b'], ['vinyl', 'spark', 'notes', 'ink', ''], ['hearts', 'sunset', 'hearts', 'space', '#c2255c'],
+  ];
   const MOST = 6;
   const NICK = 'crystal';
   const root = document.documentElement;
@@ -47,6 +53,10 @@
     badge: (id) => badge(id, 72),
   };
 
+  const shade = (color) => {
+    card.classList.toggle('tinted', !!color);
+    card.style.setProperty('--tint', color || '');
+  };
   const roll = (id) => {
     const poster = document.createElement('img');
     poster.alt = '';
@@ -56,8 +66,7 @@
     banner.replaceChildren(poster, canvas);
     film = Crystal.scenes.play(canvas, id, Crystal.live[id].colors, { density: 1, limit: 700, sound: false, awake: () => near && !calm });
     if (!film) canvas.remove();
-    card.classList.toggle('tinted', !!TINT[id]);
-    card.style.setProperty('--tint', TINT[id] || '');
+    shade(TINT[id]);
   };
   const DRESS = {
     ring: (id) => { const spot = card.querySelector('.framed'); spot.querySelector('cf-deco')?.remove(); spot.insertAdjacentHTML('beforeend', `<cf-deco kind="${id}" size="130"></cf-deco>`); },
@@ -87,10 +96,14 @@
     if (tab === 'badge') pin();
     mark();
   });
-  const any = (list) => list[Math.floor(Math.random() * list.length)];
+  const mixed = (list) => list.map((x) => [Math.random(), x]).sort(([a], [b]) => a - b).map(([, x]) => x);
+  let queue = [];
   face.querySelector('.dice').addEventListener('click', () => {
-    Object.keys(look).forEach((kind) => wear(kind, any(Object.keys(SETS[kind]).filter((id) => id !== look[kind]))));
-    worn.splice(0, MOST, ...Object.keys(SETS.badge).sort(() => Math.random() - 0.5).slice(0, MOST));
+    if (!queue.length) queue = mixed(LOOKS.filter(([ring]) => ring !== look.ring));
+    const [ring, nick, effect, scene, tint] = queue.pop();
+    Object.entries({ ring, nick, effect, scene }).forEach(([kind, id]) => wear(kind, id));
+    shade(tint);
+    worn.splice(0, MOST, ...mixed(Object.keys(SETS.badge)).slice(0, MOST));
     pin();
     mark();
   });
