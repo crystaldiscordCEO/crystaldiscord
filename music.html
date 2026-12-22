@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#12061f">
-<meta name="description" content="Crystalfy: музыкальный плеер для Windows. Поиск сразу по YouTube, SoundCloud, Spotify, Audius и Deezer, тексты песен, перенос плейлистов по ссылке, 64 темы и 35 плагинов.">
+<meta name="description" content="Crystalfy: музыкальный плеер для Windows. Поиск сразу по YouTube, SoundCloud, Spotify, Audius и Deezer, тексты песен, перенос плейлистов по ссылке, 64 темы и 36 плагинов. Бесплатно, а в Plus живые темы и облако.">
 <title>Crystalfy, музыка на твоём компьютере</title>
 <link rel="icon" type="image/png" sizes="64x64" href="music-64.png">
 <link rel="apple-touch-icon" href="music-180.png">
 <link rel="preload" href="fonts/prata-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css?v=5">
 <link rel="stylesheet" href="home.css?v=3">
-<link rel="stylesheet" href="music.css?v=1">
+<link rel="stylesheet" href="music.css?v=2">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true">
@@ -32,7 +32,7 @@
     <a class="logo" href="#top"><img src="music-64.png" alt="" width="28" height="28">Crystalfy</a>
     <a class="prod" href="./" title="CrystalDiscord"><img src="crystal-64.png" alt="" width="20" height="20"><span data-en="Discord mod">Мод для Discord</span></a>
     <a class="prod" href="browser.html" title="Crystal"><img src="browser-64.png" alt="" width="20" height="20"><span data-en="Browser">Браузер</span></a>
-    <div class="links"><a href="#top" class="on" data-en="Music">Музыка</a><a href="#catalog" data-en="Themes and plugins">Темы и плагины</a><a href="#install" data-en="Install">Установка</a><a href="#faq" data-en="FAQ">Вопросы</a></div>
+    <div class="links"><a href="#top" class="on" data-en="Music">Музыка</a><a href="#catalog" data-en="Themes and plugins">Темы и плагины</a><a href="#plus">Plus</a><a href="#install" data-en="Install">Установка</a><a href="#faq" data-en="FAQ">Вопросы</a></div>
     <a class="navic dsc" href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener" aria-label="Наш Discord-сервер" title="Наш Discord-сервер"><svg aria-hidden="true"><use href="#i-discord"/></svg></a>
     <button type="button" class="navic" data-sup aria-haspopup="dialog" aria-label="Поддержка" title="Поддержка"><svg aria-hidden="true"><use href="#i-sup"/></svg></button>
     <div class="lang" id="langSw" role="group" aria-label="Язык сайта"><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
@@ -60,7 +60,7 @@
     <div class="galhead">
       <h2 data-en="Look inside">Загляни внутрь</h2>
       <div class="gtabs" role="group" aria-label="Экраны плеера">
-        <button type="button" data-s="home" class="on" data-en="Home">Главная</button><button type="button" data-s="card" data-en="Song card">Карточка песни</button><button type="button" data-s="library" data-en="Library">Медиатека</button><button type="button" data-s="themes" data-en="Themes">Темы</button><button type="button" data-s="plugins" data-en="Plugins">Плагины</button>
+        <button type="button" data-s="home" class="on" data-en="Home">Главная</button><button type="button" data-s="live" data-en="Live theme">Живая тема</button><button type="button" data-s="card" data-en="Song card">Карточка песни</button><button type="button" data-s="library" data-en="Library">Медиатека</button><button type="button" data-s="themes" data-en="Themes">Темы</button><button type="button" data-s="plugins" data-en="Plugins">Плагины</button>
       </div>
     </div>
     <div class="shotwrap">
@@ -129,11 +129,53 @@
   </div>
 </section>
 
+<section class="band" id="plus">
+  <div class="wrap">
+    <div class="live" id="live">
+      <img src="live-chrome.webp" alt="" width="640" height="360" loading="lazy">
+      <div class="livetext">
+        <h2>Crystalfy Plus</h2>
+        <p data-en="Eight live themes that move with the music. Pick one and see how it looks.">Восемь живых тем, которые двигаются в такт музыке. Выбери любую и посмотри, как она выглядит.</p>
+      </div>
+      <div class="livepick" role="group" aria-label="Живые темы">
+        <button type="button" data-live="chrome" aria-pressed="false"><img src="live-chrome.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Liquid chrome">Жидкий хром</span></button><button type="button" data-live="aurora" aria-pressed="false"><img src="live-aurora.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Northern lights">Северное сияние</span></button><button type="button" data-live="space" aria-pressed="false"><img src="live-space.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Nebula">Туманность</span></button><button type="button" data-live="rain" aria-pressed="false"><img src="live-rain.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Rain on glass">Дождь на стекле</span></button><button type="button" data-live="silk" aria-pressed="false"><img src="live-silk.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Black silk">Чёрный шёлк</span></button><button type="button" data-live="lava" aria-pressed="false"><img src="live-lava.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Lava">Лава</span></button><button type="button" data-live="neon" aria-pressed="false"><img src="live-neon.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Neon horizon">Неоновый горизонт</span></button><button type="button" data-live="ink" aria-pressed="false"><img src="live-ink.webp" alt="" width="96" height="54" loading="lazy"><span data-en="Ink">Тушь</span></button>
+      </div>
+    </div>
+    <div class="plusrow">
+      <ul class="perks">
+        <li><h3 data-en="Cloud">Облако</h3><p data-en="Likes, playlists, themes and stats on all your computers. Deleted something by mistake? Bring back a copy from an earlier day.">Лайки, плейлисты, темы и статистика на всех компьютерах. Удалил лишнее? Верни копию за прошлые дни.</p></li>
+        <li><h3 data-en="Smart playlists">Умные плейлисты</h3><p data-en="Set a rule, such as “liked but not played for a month”, and the playlist builds itself.">Задай условие, например «лайкнул и не слушал месяц», и плейлист соберётся сам.</p></li>
+        <li><h3 data-en="Month recap">Итоги месяца</h3><p data-en="Five cards with your minutes, artists and songs. Ready for stories.">Пять карточек с твоими минутами, артистами и песнями. Готовы для сторис.</p></li>
+        <li><h3 data-en="A profile people notice">Заметный профиль</h3><p data-en="A colored nickname, a frame and a GIF instead of the avatar. Everyone in rooms and chat sees it.">Цветной ник, рамка и GIF вместо аватарки. Это видят все в комнатах и чате.</p></li>
+        <li><h3 data-en="Your own Discord button">Своя кнопка в Discord</h3><p data-en="Your text and your link in the status instead of “Join”.">Твой текст и твоя ссылка в статусе вместо «Присоединиться».</p></li>
+      </ul>
+      <div class="buy">
+        <div class="price" data-stars="month">100</div>
+        <p class="term" data-en="Telegram Stars a month, about $2">звёзд Telegram в месяц, около 2 $</p>
+        <p class="yearly"><b data-stars="year">750</b> <span data-en="a year, about $15">в год, около 15 $</span></p>
+        <a class="btn main big" href="https://github.com/crystaldiscordCEO/crystalfy/raw/updates/Crystalfy-Setup.exe" download><span data-en="Try it for 14 days">Попробовать 14 дней</span></a>
+        <p class="fine" data-en="Free, no card. It never turns into a paid plan by itself.">Бесплатно и без карты. Сам в платный не превратится.</p>
+        <p id="plusLater" hidden class="fine later" data-en="Payments open a little later, the trial works right now.">Оплата откроется чуть позже, а пробный период работает уже сейчас.</p>
+        <ol>
+          <li data-en="Download the player and sign in.">Скачай плеер и войди в аккаунт.</li>
+          <li data-en="Open the “Crystalfy Plus” page at the bottom left.">Открой страницу «Crystalfy Plus» слева внизу.</li>
+          <li data-en="Press Try, or pay with Telegram Stars. The monthly plan renews by itself and can be turned off at any time.">Нажми «Попробовать» или оплати звёздами Telegram. Месячная подписка продлевается сама, отключить её можно в любой момент.</li>
+        </ol>
+        <p class="fine"><span data-en="Changed your mind within 14 days of paying? We refund the stars.">Передумал в первые 14 дней после оплаты: вернём звёзды.</span> <a href="plus-terms.html" data-en="Plus terms">Условия Plus</a></p>
+      </div>
+    </div>
+    <div class="panel stays">
+      <h3 data-en="Everything else is free">Всё остальное бесплатно</h3>
+      <p data-en="Search, songs, lyrics, playlists and importing them, rooms with friends, the Discord status, 64 themes, 36 plugins and a library backup file. We do not charge for music.">Поиск, песни, тексты, плейлисты и их перенос, комнаты с друзьями, статус в Discord, 64 темы, 36 плагинов и копия медиатеки в файл. За музыку мы денег не берём.</p>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="install">
   <div class="wrap">
     <div class="side">
       <h2 data-en="Installs in a minute">Установка за минуту</h2>
-      <p data-en="One file, about 4 MB. No admin rights needed.">Один файл, около 4 МБ. Права администратора не нужны.</p>
+      <p data-en="One file, about 5 MB. No admin rights needed.">Один файл, около 5 МБ. Права администратора не нужны.</p>
     </div>
     <ol class="steps">
       <li><div><b data-en="Download the installer">Скачай установщик</b><span data-en="The file &lt;code&gt;Crystalfy-Setup.exe&lt;/code&gt; from the Download button.">Файл <code>Crystalfy-Setup.exe</code> по кнопке «Скачать».</span></div></li>
@@ -148,9 +190,10 @@
   <div class="wrap">
     <h2 data-en="Questions">Частые вопросы</h2>
     <div class="qa">
-      <details><summary data-en="Is it really free?">Это правда бесплатно?</summary><p data-en="Yes. No subscriptions and no ads of our own. The official YouTube player may show YouTube’s own ads.">Да. Подписок нет, своей рекламы тоже. В официальном плеере YouTube может попасться реклама самого YouTube.</p></details>
+      <details><summary data-en="Is it really free?">Это правда бесплатно?</summary><p data-en="Yes. Search, songs, playlists, rooms, plugins and 64 themes are free, and we show no ads of our own. Only the Plus subscription is paid: live themes, the cloud and profile looks. The official YouTube player may show YouTube’s own ads.">Да. Поиск, песни, плейлисты, комнаты, плагины и 64 темы бесплатны, своей рекламы у нас нет. Платная только подписка Plus: живые темы, облако и оформление профиля. В официальном плеере YouTube может попасться реклама самого YouTube.</p></details>
+      <details><summary data-en="What happens when Plus ends?">Что будет, когда Plus закончится?</summary><p data-en="Nothing is deleted. Your library stays on the computer, smart playlists keep working, and old cloud copies can be brought back or deleted. A live theme changes to a regular one.">Ничего не удалится. Медиатека останется на компьютере, умные плейлисты продолжат работать, а старые копии из облака можно вернуть или удалить. Живая тема сменится на обычную.</p></details>
       <details><summary data-en="Do all songs play in full?">Все ли песни играют целиком?</summary><p data-en="Not all, but most popular ones do. The player takes full versions from YouTube, SoundCloud and Audius. If a song is not there or the owner does not allow embedding, a 30 second preview stays.">Нет, но большинство популярных да. Полную версию плеер берёт с YouTube, SoundCloud и Audius. Если её там нет или правообладатель запретил встраивание, останется отрывок на 30 секунд.</p></details>
-      <details><summary data-en="Do I need keys or accounts?">Нужны ли ключи или аккаунты?</summary><p data-en="Not to start. You can add your own free YouTube key in the plugin settings, and the player will find more songs. A Crystalfy account is only needed for rooms.">Для начала нет. Свой бесплатный ключ YouTube можно добавить в настройках плагина, тогда плеер найдёт больше песен. Аккаунт Crystalfy нужен только для комнат.</p></details>
+      <details><summary data-en="Do I need keys or accounts?">Нужны ли ключи или аккаунты?</summary><p data-en="Not to start. You can add your own free YouTube key in the plugin settings, and the player will find more songs. A Crystalfy account is only needed for rooms and Plus.">Для начала нет. Свой бесплатный ключ YouTube можно добавить в настройках плагина, тогда плеер найдёт больше песен. Аккаунт Crystalfy нужен только для комнат и Plus.</p></details>
       <details><summary data-en="Do Spicetify themes and plugins work?">Заработают ли темы и плагины Spicetify?</summary><p data-en="Not directly: they are written for the Spotify window and do not run outside it. We brought over the colors of popular themes and made our own plugins with the same ideas. You can install your own theme or plugin from a file.">Напрямую нет: они написаны под окно Spotify и вне его не запускаются. Мы перенесли цвета популярных тем и сделали свои плагины с теми же идеями. Свою тему или плагин можно поставить файлом.</p></details>
       <details><summary data-en="How does it update?">Как он обновляется?</summary><p data-en="When a new version is out, an Update button appears in the player. Playlists and settings stay in place.">Когда выходит новая версия, в плеере появляется кнопка «Обновить». Плейлисты и настройки остаются на месте.</p></details>
       <details><summary data-en="Is there an English version?">Есть ли английский язык?</summary><p data-en="Not yet, the player interface is in Russian.">Пока нет, интерфейс плеера на русском.</p></details>
@@ -185,7 +228,7 @@
 <footer>
   <div class="wrap">
     <div class="fl"><a class="logo" href="#top"><img src="music-64.png" alt="" width="28" height="28">Crystalfy</a><span data-en="A player from the CrystalDiscord team. Free, for Windows 10 and 11.">Плеер от команды CrystalDiscord. Бесплатно, для Windows 10 и 11.</span></div>
-    <div class="fr"><a href="./" data-en="CrystalDiscord mod">Мод CrystalDiscord</a><a href="browser.html" data-en="Crystal browser">Браузер Crystal</a><a href="terms.html" data-en="Terms">Соглашение</a><a href="privacy.html" data-en="Privacy">Конфиденциальность</a><a href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener">Discord</a><a href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener">Telegram</a><button type="button" data-sup data-en="Support">Поддержка</button></div>
+    <div class="fr"><a href="./" data-en="CrystalDiscord mod">Мод CrystalDiscord</a><a href="browser.html" data-en="Crystal browser">Браузер Crystal</a><a href="terms.html" data-en="Terms">Соглашение</a><a href="plus-terms.html" data-en="Plus terms">Условия Plus</a><a href="privacy.html" data-en="Privacy">Конфиденциальность</a><a href="https://discord.gg/YK6PgMfqSx" target="_blank" rel="noopener">Discord</a><a href="https://t.me/+INPPneWGl5A2ODY0" target="_blank" rel="noopener">Telegram</a><button type="button" data-sup data-en="Support">Поддержка</button></div>
   </div>
 </footer>
 
@@ -202,6 +245,8 @@
 <script src="crystal.js?v=3"></script>
 <script src="support.js?v=3"></script>
 <script src="music-data.js?v=1"></script>
-<script src="music.js?v=1"></script>
+<script src="music.js?v=2"></script>
+<script src="scenes.js?v=1"></script>
+<script src="plus.js?v=1"></script>
 </body>
 </html>

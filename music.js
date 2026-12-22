@@ -16,6 +16,7 @@
     'Поддержка': 'Support',
     'Язык сайта': 'Site language',
     'Экраны плеера': 'Player screens',
+    'Живые темы': 'Live themes',
     'Предыдущий скриншот': 'Previous screenshot',
     'Следующий скриншот': 'Next screenshot',
     'Предыдущая тема': 'Previous theme',
