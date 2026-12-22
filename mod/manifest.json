@@ -1,12 +1,12 @@
 {
-   "version": "1.44.0",
-   "notes": "Новое меню с поиском и каталог плагинов. Плагины BetterDiscord снова работают после обновления Discord, а если плагин вешает Discord, мод предложит запуск без него. Темы снова показывают фон. Стили ника с настоящими шрифтами и эффектами Discord. Меньше нагрузки.",
-   "files": {
-      "loader.js": {
-         "sha256": "d6c3735141c2c8b30e892e493e7235384e6fb465ec157fda3a6f2cc46ac2fb4e"
-      },
-      "preload.js": {
-         "sha256": "3b852bd11bce55d9b64c1bf4dadfbc28e9bf9941b4fea1253fea22fce39f78ef"
-      }
-   }
+  "version": "1.44.1",
+  "notes": "Выдан ранг Admin пользователю (бейдж ADMIN в моде и роль Admin на сервере).",
+  "files": {
+    "loader.js": {
+      "sha256": "d6c3735141c2c8b30e892e493e7235384e6fb465ec157fda3a6f2cc46ac2fb4e"
+    },
+    "preload.js": {
+      "sha256": "599252353a122d37a645df382279273db0be916da7693628ae46f51b79d41ac0"
+    }
+  }
 }
