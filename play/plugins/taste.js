@@ -229,6 +229,7 @@ Crystal.plugin({
       const draw = () => {
         if (step === 1) {
           card.innerHTML = `<img src="assets/crystal.png" alt="" style="width:46px;margin-bottom:8px"><h2>Что ты слушаешь?</h2><div class="sub">Выбери хотя бы один жанр. Потом вкус будет подстраиваться сам</div>
+            ${profile || Crystal.store.raw("auth") || !Crystal.registry.pages.has("account") ? "" : '<button class="onb-enter" data-enter>У меня уже есть аккаунт</button>'}
             <div class="genre-grid">${GENRES.map(g => `<button class="genre ${picked.has(g.id) ? "on" : ""}" data-g="${g.id}" style="background:linear-gradient(135deg, ${g.color}, #111)">${g.name}<span>${g.emoji}</span></button>`).join("")}</div>
             <div class="onb-foot"><span class="hint">Выбрано: ${picked.size}</span><button class="btn" data-next ${picked.size ? "" : "disabled style=\"opacity:.4\""}>Дальше</button></div>`;
         } else {
@@ -251,6 +252,7 @@ Crystal.plugin({
         if (g) { picked.has(g.dataset.g) ? picked.delete(g.dataset.g) : picked.add(g.dataset.g); draw(); return; }
         const a = e.target.closest("[data-a]");
         if (a) { artists.has(a.dataset.a) ? artists.delete(a.dataset.a) : artists.add(a.dataset.a); a.classList.toggle("on"); return; }
+        if (e.target.closest("[data-enter]")) { close(); api.ui.navigate("page", "account"); return; }
         if (e.target.closest("[data-next]") && picked.size) { step = 2; draw(); return; }
         if (e.target.closest("[data-back]")) { step = 1; draw(); return; }
         if (e.target.closest("[data-done]")) {
@@ -260,15 +262,15 @@ Crystal.plugin({
           artists.forEach(a => { profile.artists[a] = Math.max(8, old.artists[a] || 0); });
           save();
           recCache.clear();
-          modal.remove();
-          modal = null;
+          close();
           api.ui.toast("Готово! Рекомендации на главной");
           api.ui.navigate("home");
         }
       });
       draw();
     };
-    api.onDispose(() => modal?.remove());
+    const close = () => { modal?.remove(); modal = null; };
+    api.onDispose(close);
 
     api.ui.addPage({
       id: "taste",
@@ -297,7 +299,7 @@ Crystal.plugin({
     api.storage.watch("profile", next => {
       profile = next;
       recCache.clear();
-      if (profile?.done && modal) { modal.remove(); modal = null; }
+      if (profile?.done) close();
     });
   }
 });

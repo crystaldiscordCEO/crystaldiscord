@@ -197,14 +197,14 @@ Crystal.plus = (() => {
       </div>`;
   };
 
-  const FREE = ["Поиск по всем площадкам", "Песни целиком", "Плейлисты и их перенос", "Тексты песен", "Все темы и плагины, что есть сейчас", "Комнаты с друзьями", "Статус в Discord", "Копия медиатеки в файл"];
+  const FREE = ["Поиск по всем площадкам", "Песни целиком", "Плейлисты и их перенос", "Лайки и плейлисты на всех устройствах", "Тексты песен", "Все темы и плагины, что есть сейчас", "Комнаты с друзьями", "Статус в Discord", "Копия медиатеки в файл"];
 
   const view = root => {
     scene?.stop();
     root.innerHTML = `<div class="plus-page">
       <section class="plus-hero ${active() ? "on" : ""}"><canvas></canvas>
         <div class="plus-lead"><small>${GEM}Crystalfy Plus</small><h1>${active() ? "Ты в Plus" : "Больше красоты и ничего лишнего"}</h1>
-        <p>${active() ? "Спасибо, что поддерживаешь Crystalfy." : "Живые темы, облако, умные плейлисты и профиль, который заметят."}</p>
+        <p>${active() ? "Спасибо, что поддерживаешь Crystalfy." : "Живые темы, умные плейлисты, копии медиатеки по дням и профиль, который заметят."}</p>
         <div class="plus-status">${status()}</div><div class="plus-buttons">${heroButtons()}</div></div></section>
       <div class="plus-features">${[...features.values()].map(f => `<button class="plus-card" data-feature="${f.id}"><i class="plus-pic">${f.picture?.() || ""}</i><b>${esc(f.title)}</b><span>${esc(f.text)}</span></button>`).join("")}</div>
       <section class="plus-pay" data-pay></section>

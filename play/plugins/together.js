@@ -33,6 +33,9 @@ Crystal.plugin({
     let room = null;
     let authMode = "login";
     let busy = false;
+    let returning = false;
+    let missed = false;
+    let retry = 0;
     let found = [];
 
     const accountRoot = document.createElement("div");
@@ -339,7 +342,7 @@ Crystal.plugin({
       if (!configured()) { accountRoot.innerHTML = `<h1>Аккаунт</h1>${setupNote()}`; return; }
       if (!me) {
         const reg = authMode === "register";
-        accountRoot.innerHTML = `<h1>${reg ? "Создать аккаунт" : "Вход"}</h1><div class="sub">Нужен для ника, аватарки и комнат. Слушать музыку можно и без него</div>
+        accountRoot.innerHTML = `<h1>${reg ? "Создать аккаунт" : "Вход"}</h1><div class="sub">С ним лайки и плейлисты есть на всех устройствах, а друзья могут слушать вместе с тобой. Музыка играет и без него</div>
           <form class="soc-card auth">
             <div class="seg"><button type="button" class="${reg ? "" : "active"}" data-auth="login">Вход</button><button type="button" class="${reg ? "active" : ""}" data-auth="register">Регистрация</button></div>
             ${reg ? '<input class="field" name="nickname" placeholder="Ник" maxlength="24" autocomplete="nickname" required>' : ""}
@@ -522,16 +525,32 @@ Crystal.plugin({
       };
     };
 
+    const comeBack = async () => {
+      if (me || busy || returning || disposed || !configured() || !localStorage.getItem("cf.auth")) return;
+      returning = true;
+      clearTimeout(retry);
+      try {
+        const { data } = await (await loadClient()).auth.getSession();
+        if (data.session && !disposed && !me) await enter(data.session.user);
+      } catch (err) {
+        if (!missed) api.ui.toast(explain(err));
+        missed = true;
+      } finally {
+        returning = false;
+        if (!me) retry = api.timeout(comeBack, 30000);
+      }
+    };
+    const onShow = () => { if (!document.hidden) comeBack(); };
+    window.addEventListener("online", comeBack);
+    document.addEventListener("visibilitychange", onShow);
+
     paintAll();
-    if (configured() && localStorage.getItem("cf.auth")) {
-      loadClient()
-        .then(c => c.auth.getSession())
-        .then(({ data }) => { if (data.session && !disposed) return enter(data.session.user); })
-        .catch(err => api.ui.toast(explain(err)));
-    }
+    comeBack();
 
     api.onDispose(() => {
       disposed = true;
+      window.removeEventListener("online", comeBack);
+      document.removeEventListener("visibilitychange", onShow);
       Crystal.account = null;
       document.removeEventListener("click", popClick);
       profile.close();

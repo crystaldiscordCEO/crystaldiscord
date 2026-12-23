@@ -315,6 +315,7 @@ function playlists() {
   });
 }
 
+const quickLists = () => `<div class="quick" style="margin-top:0">${playlists().map(p => `<button class="quick-item" data-pl="${p.id}">${plCover(p)}${esc(p.name)}</button>`).join("")}</div>`;
 const plCover = (p, cls = "") => `<span class="pl-cover ${cls}" style="background:${esc(p.coverCss)}">${p.icon && !p.art ? p.icon : ""}</span>`;
 
 function shuffleArr(a) {
@@ -1345,7 +1346,7 @@ const coreViews = {
       ${hero}
       <div id="homeExtra"></div>
       <h3>Твои плейлисты</h3>
-      <div class="quick" style="margin-top:0">${playlists().map(p => `<button class="quick-item" data-pl="${p.id}">${plCover(p)}${esc(p.name)}</button>`).join("")}</div>
+      ${quickLists()}
       ${albums.length ? `<h3>Альбомы для тебя</h3>
       <div class="cards">${albumCards(0, ALBUMS)}</div>${albums.length > ALBUMS ? `<button class="btn ghost more-albums" data-albums-more="${ALBUMS}">${albumsLeft(ALBUMS)}</button>` : ""}` : ""}
       ${currentList.length ? `<h3>Все треки</h3>${trackTable(currentList)}` : ""}`;
@@ -1361,7 +1362,7 @@ const coreViews = {
   },
   library(view) {
     currentList = tracksFor("all");
-    view.innerHTML = `<h1>Медиатека</h1><div class="sub">${currentList.length} треков</div>${trackTable(currentList)}`;
+    view.innerHTML = `<h1>Медиатека</h1><div class="sub">${countSongs(currentList.length)}</div>${Crystal.phone?.small() ? `${quickLists()}<h3>Все треки</h3>` : ""}${trackTable(currentList)}`;
   },
   playlist(view) {
     const p = playlists().find(x => x.id === state.param) || playlists()[0];

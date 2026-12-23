@@ -532,6 +532,7 @@ body.eco .lyrics p.active { color: var(--lit); background: none; }
 .onb { width: min(760px, 94vw); padding: 28px; max-height: 86vh; overflow-y: auto; }
 .onb h2 { font-size: 30px; letter-spacing: -1px; }
 .onb .sub { margin: 6px 0 18px; }
+.onb-enter { display: block; margin: -10px 0 16px; padding: 6px 0; font-size: 14px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .genre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .genre { position: relative; height: 84px; border-radius: 16px; padding: 12px 14px; text-align: left; font-weight: 800; font-size: 16px; color: #fff; overflow: hidden; border: 2px solid transparent; transition: transform .3s var(--spring), border-color .2s, filter .3s; filter: grayscale(.85) brightness(.8); }
 .genre span { position: absolute; right: 10px; bottom: 4px; font-size: 32px; transform: rotate(12deg); }
