@@ -224,7 +224,7 @@ Crystal.plugin({
       const picked = new Set(top(profile?.genres, 20).map(([g]) => g));
       const artists = new Set(top(profile?.artists, 30).map(([a]) => a));
       let step = 1;
-      modal = api.ui.element('<div class="modal" style="place-items:center;padding-top:0"><div class="modal-card glass onb"></div></div>');
+      modal = api.ui.element('<div class="modal middle"><div class="modal-card glass onb"></div></div>');
       const card = modal.querySelector(".onb");
       const draw = () => {
         if (step === 1) {
