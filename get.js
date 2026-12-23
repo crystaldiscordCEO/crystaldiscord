@@ -1,7 +1,7 @@
 {
   const agent = navigator.userAgent;
   const apple = /iphone|ipad|ipod/i.test(agent) || (/macintosh/i.test(agent) && navigator.maxTouchPoints > 1);
-  const mine = /android/i.test(agent) ? 'android' : apple ? 'iphone' : 'win';
+  const mine = /android/i.test(agent) ? 'android' : apple ? 'iphone' : /linux/i.test(agent) ? 'linux' : 'win';
   const install = document.getElementById('install');
   const tabs = [...install.querySelectorAll('.ostabs button')];
 
@@ -23,9 +23,10 @@
     });
     box.prepend(first);
   });
-  const file = document.querySelector(`.gets [data-os=${mine}]`).href;
+  const own = document.querySelector(`.gets [data-os=${mine}]`);
   document.querySelectorAll('[data-mine]').forEach((a) => {
-    a.href = file;
+    a.href = own.href;
+    a.toggleAttribute('download', own.hasAttribute('download'));
     a.dataset.os = mine;
   });
   if (mine === 'iphone') {
