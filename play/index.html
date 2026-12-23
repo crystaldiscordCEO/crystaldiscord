@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crystalfy</title>
+<link rel="icon" href="assets/crystal-64.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Crystalfy">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/app.css?v=fbdfdf2">
+<link rel="stylesheet" href="css/phone.css?v=fbdfdf2">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="launch/375x667x2.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/375x812x3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/390x844x3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/393x852x3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/402x874x3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/414x736x3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="launch/414x896x2.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/414x896x3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/420x912x3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/428x926x3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/430x932x3.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/440x956x3.png">
+</head>
+<body data-theme="crystal">
+<div class="backdrop" id="backdrop"></div>
+<div class="titlebar" id="titlebar" hidden>
+  <div class="tb-drag" data-tauri-drag-region></div>
+  <button class="update-btn" id="updateBtn" title="Проверить, есть ли новая версия"><i></i><span>Обновить</span></button>
+  <button class="tb-btn" data-win="min" title="Свернуть"><svg viewBox="0 0 24 24"><path d="M6 11.5h12v1H6z"/></svg></button>
+  <button class="tb-btn" data-win="max" title="Развернуть"><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7zm1 1v8h8V8z"/></svg></button>
+  <button class="tb-btn close" data-win="close" title="Закрыть"><svg viewBox="0 0 24 24"><path d="m7.4 6.7 4.6 4.6 4.6-4.6.7.7-4.6 4.6 4.6 4.6-.7.7-4.6-4.6-4.6 4.6-.7-.7 4.6-4.6-4.6-4.6z"/></svg></button>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="assets/crystal-64.png" alt="">
+      <b>Crystalfy</b>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Главная</span></button>
+      <button class="nav-item" data-view="search"><svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm6.3 10.9 4.4 4.4-1.4 1.4-4.4-4.4z"/></svg><span>Поиск</span><kbd>Ctrl K</kbd></button>
+      <button class="nav-item" data-view="library"><svg viewBox="0 0 24 24"><path d="M4 3h2v18H4zm5 0h2v18H9zm5.2.6 1.9-.6 5 17.4-1.9.6z"/></svg><span>Медиатека</span></button>
+    </nav>
+    <div class="side-scroll">
+      <div class="side-title" id="pluginPagesTitle" hidden>Из плагинов</div>
+      <div class="nav" id="pluginPages"></div>
+      <div class="side-title">Плейлисты</div>
+      <div class="playlists" id="playlists"></div>
+    </div>
+    <div class="side-bottom">
+      <button class="nav-item" data-view="plugins"><svg viewBox="0 0 24 24"><path d="M10 2a2 2 0 0 1 2 2v1h4a1 1 0 0 1 1 1v4h1a2 2 0 1 1 0 4h-1v5a1 1 0 0 1-1 1h-4v-1a2 2 0 1 0-4 0v1H4a1 1 0 0 1-1-1v-4h1a2 2 0 1 0 0-4H3V6a1 1 0 0 1 1-1h4V4a2 2 0 0 1 2-2z"/></svg><span>Плагины</span><em id="pluginCount"></em></button>
+      <button class="nav-item" data-view="themes"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3zM6.5 12a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg><span>Оформление</span></button>
+      <button class="add-btn" id="newPlaylist"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Создать плейлист</button>
+    </div>
+  </aside>
+
+  <main class="main glass" id="main">
+    <header class="topbar">
+      <button class="search-box" id="searchOpen">
+        <svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm6.3 10.9 4.4 4.4-1.4 1.4-4.4-4.4z"/></svg>
+        <input id="search" placeholder="Артист, название или слова из песни" autocomplete="off">
+      </button>
+      <div class="stats" id="stats"></div>
+    </header>
+    <div class="sources" id="sources" role="group" aria-label="Где искать"></div>
+    <section class="view" id="view"></section>
+  </main>
+
+  <aside class="panel glass" id="panel">
+    <div class="panel-head">
+      <div class="tabs" id="tabs"></div>
+      <button class="icon" id="panelFold" title="Свернуть панель (P)"><svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l7-7zm7 0L12 6.4l5.6 5.6-5.6 5.6 1.4 1.4 7-7z"/></svg></button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+  <button class="edge" id="panelEdge"><svg viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button>
+
+  <footer class="player glass">
+    <div class="np">
+      <button class="np-cover" id="npCover" title="Карточка трека (F)"></button>
+      <div class="np-meta">
+        <button class="np-title" id="npTitle" title="Карточка трека (F)">Ничего не играет</button>
+        <div class="np-line"><div class="np-artist" id="npArtist">Выбери трек</div><a class="np-source" id="npSource" target="_blank" rel="noopener" hidden></a></div>
+      </div>
+      <button class="icon like" id="likeBtn" title="Нравится и в медиатеку"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.3h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.6 3.4 4.3 6.7C19.5 16.4 12 21 12 21zm0-2.4c2.3-1.6 6.3-4.6 7.6-7.6.8-2-.4-4-2.4-4-1.4 0-2.4.9-3 2.3h-4.4C9.2 7.9 8.2 7 6.8 7c-2 0-3.2 2-2.4 4 1.3 3 5.3 6 7.6 7.6z"/></svg></button>
+    </div>
+    <div class="center">
+      <div class="controls">
+        <button class="icon" id="shuffleBtn" title="Перемешать"><svg viewBox="0 0 24 24"><path d="M17 4l4 4-4 4V9h-2.6l-7 9H3v-2h3.4l7-9H17zM3 7h4.4l2 2.6-1.3 1.6L6.4 9H3zm12.4 8H17v-3l4 4-4 4v-3h-2.6l-2.1-2.7 1.3-1.6z"/></svg></button>
+        <button class="icon" id="prevBtn" title="Назад"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zm3.5 7L19 5v14z"/></svg></button>
+        <button class="play" id="playBtn" title="Пробел"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <button class="icon" id="nextBtn" title="Вперед"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l9.5 7L5 19z"/></svg></button>
+        <button class="icon" id="repeatBtn" title="Повтор"><svg viewBox="0 0 24 24"><path d="M7 7h10V4l4 4-4 4V9H7v3H5V9a2 2 0 0 1 2-2zm10 10H7v3l-4-4 4-4v3h10v-3h2v3a2 2 0 0 1-2 2z"/></svg></button>
+      </div>
+      <div class="timeline">
+        <span id="curTime">0:00</span>
+        <div class="wave-wrap" id="waveWrap"><canvas id="wave"></canvas></div>
+        <span id="durTime">0:00</span>
+      </div>
+    </div>
+    <div class="right">
+      <div class="plugin-buttons" id="pluginButtons"></div>
+      <canvas id="viz" width="72" height="24"></canvas>
+      <button class="icon" id="panelBtn" aria-controls="panel" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v12h9V6z"/></svg></button>
+      <button class="icon" id="fullBtn" title="Карточка трека (F)"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
+      <div class="vol">
+        <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+        <input type="range" id="volume" min="0" max="2" step="0.01" value="1" title="Громкость">
+      </div>
+    </div>
+  </footer>
+</div>
+
+<div class="fullscreen" id="fullscreen" role="dialog" aria-label="Карточка трека">
+  <canvas class="fs-bg" id="fsBg"></canvas>
+  <canvas class="fs-wave" id="fsWave" aria-hidden="true"></canvas>
+  <button class="icon fs-close" id="fsClose" title="Закрыть (Esc)"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg></button>
+  <div class="fs-inner">
+    <div class="fs-left">
+      <div class="fs-stage" id="fsStage"><div class="fs-cover" id="fsCover"></div></div>
+      <div class="fs-title" id="fsTitle"></div>
+      <div class="fs-artist" id="fsArtist"></div>
+      <div class="fs-actions">
+        <button class="fs-chip" id="fsLike" aria-pressed="false"></button>
+        <button class="fs-chip" id="fsAdd"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg><span>В плейлист</span></button>
+        <a class="fs-chip" id="fsSource" target="_blank" rel="noopener" hidden></a>
+      </div>
+      <div class="fs-seek"><span id="fsCur">0:00</span><div class="fs-progress" id="fsSeek" role="slider" aria-label="Перемотка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="fsProgress"></i></div><span id="fsDur">0:00</span></div>
+      <div class="fs-controls">
+        <button class="icon" data-act="prev" title="Назад"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zm3.5 7L19 5v14z"/></svg></button>
+        <button class="play big" data-act="toggle" title="Играть или пауза"><svg viewBox="0 0 24 24" class="fs-play-ico"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+        <button class="icon" data-act="next" title="Вперед"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l9.5 7L5 19z"/></svg></button>
+      </div>
+    </div>
+    <div class="fs-right">
+      <div class="fs-tabs" role="tablist"><button class="active" role="tab" aria-selected="true" data-fs-tab="lyrics">Текст</button><button role="tab" aria-selected="false" data-fs-tab="versions">Другие версии<em id="fsVerCount"></em></button></div>
+      <div class="fs-lyrics lyrics" id="fsLyrics"></div>
+      <div class="fs-versions" id="fsVersions" hidden></div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="drop" id="drop"><div><img src="assets/crystal.png" alt=""><b>Отпусти, чтобы добавить</b><span>Плагин, тема, .lrc с текстом или файл плейлиста</span></div></div>
+
+<script src="js/config.js?v=fbdfdf2"></script>
+<script src="js/shell.js?v=fbdfdf2"></script>
+<script src="js/art.js?v=fbdfdf2"></script>
+<script src="js/loudness.js?v=fbdfdf2"></script>
+<script src="js/core.js?v=fbdfdf2"></script>
+<script src="js/pace.js?v=fbdfdf2"></script>
+<script src="js/theme-catalog.js?v=fbdfdf2"></script>
+<script src="js/themes.js?v=fbdfdf2"></script>
+<script src="js/waves.js?v=fbdfdf2"></script>
+<script src="js/playlists.js?v=fbdfdf2"></script>
+<script src="js/card.js?v=fbdfdf2"></script>
+<script src="js/panel.js?v=fbdfdf2"></script>
+<script src="js/phone.js?v=fbdfdf2"></script>
+<script src="js/lock-screen.js?v=fbdfdf2"></script>
+<script src="js/plugin-host.js?v=fbdfdf2"></script>
+<script src="js/pulse.js?v=fbdfdf2"></script>
+<script src="js/scenes.js?v=fbdfdf2"></script>
+<script src="js/plus.js?v=fbdfdf2"></script>
+<script src="js/live-themes.js?v=fbdfdf2"></script>
+<script src="js/motion.js?v=fbdfdf2"></script>
+<script src="js/cropper.js?v=fbdfdf2"></script>
+<script src="js/decor.js?v=fbdfdf2"></script>
+<script src="js/looks.js?v=fbdfdf2"></script>
+<script src="js/badges.js?v=fbdfdf2"></script>
+<script src="js/people.js?v=fbdfdf2"></script>
+<script src="js/profile.js?v=fbdfdf2"></script>
+<script src="js/profile-editor.js?v=fbdfdf2"></script>
+<script src="js/smart-lists.js?v=fbdfdf2"></script>
+<script src="js/files.js?v=fbdfdf2"></script>
+<script src="js/recap.js?v=fbdfdf2"></script>
+<script src="js/merge.js?v=fbdfdf2"></script>
+<script src="js/cloud.js?v=fbdfdf2"></script>
+<script src="js/news.js?v=fbdfdf2"></script>
+<script src="js/artists.js?v=fbdfdf2"></script>
+<script src="js/explore.js?v=fbdfdf2"></script>
+<script src="js/picks.js?v=fbdfdf2"></script>
+<script src="js/smart-mix.js?v=fbdfdf2"></script>
+<script src="plugins/soundcloud.js?v=fbdfdf2"></script>
+<script src="plugins/youtube.js?v=fbdfdf2"></script>
+<script src="plugins/spotify.js?v=fbdfdf2"></script>
+<script src="plugins/yandex.js?v=fbdfdf2"></script>
+<script src="plugins/audius.js?v=fbdfdf2"></script>
+<script src="plugins/deezer.js?v=fbdfdf2"></script>
+<script src="plugins/lyrics-online.js?v=fbdfdf2"></script>
+<script src="plugins/taste.js?v=fbdfdf2"></script>
+<script src="plugins/wave.js?v=fbdfdf2"></script>
+<script src="plugins/playlist-import.js?v=fbdfdf2"></script>
+<script src="plugins/command-palette.js?v=fbdfdf2"></script>
+<script src="plugins/equalizer.js?v=fbdfdf2"></script>
+<script src="plugins/sleep-timer.js?v=fbdfdf2"></script>
+<script src="plugins/speed.js?v=fbdfdf2"></script>
+<script src="plugins/ab-loop.js?v=fbdfdf2"></script>
+<script src="plugins/soft-pause.js?v=fbdfdf2"></script>
+<script src="plugins/stats.js?v=fbdfdf2"></script>
+<script src="plugins/live-background.js?v=fbdfdf2"></script>
+<script src="plugins/mini-player.js?v=fbdfdf2"></script>
+<script src="plugins/snowfall.js?v=fbdfdf2"></script>
+<script src="plugins/shortcuts-help.js?v=fbdfdf2"></script>
+<script src="plugins/discord.js?v=fbdfdf2"></script>
+<script src="plugins/tray.js?v=fbdfdf2"></script>
+<script src="plugins/together.js?v=fbdfdf2"></script>
+<script src="plugins/shuffle-plus.js?v=fbdfdf2"></script>
+<script src="plugins/trash.js?v=fbdfdf2"></script>
+<script src="plugins/skip-words.js?v=fbdfdf2"></script>
+<script src="plugins/bookmarks.js?v=fbdfdf2"></script>
+<script src="plugins/queue-time.js?v=fbdfdf2"></script>
+<script src="plugins/smart-mix.js?v=fbdfdf2"></script>
+<script src="plugins/history.js?v=fbdfdf2"></script>
+<script src="plugins/vinyl.js?v=fbdfdf2"></script>
+<script src="plugins/beat-ring.js?v=fbdfdf2"></script>
+<script src="plugins/copy-song.js?v=fbdfdf2"></script>
+<script src="plugins/resume.js?v=fbdfdf2"></script>
+<script src="plugins/zen.js?v=fbdfdf2"></script>
+<script src="plugins/volume-percent.js?v=fbdfdf2"></script>
+<script src="js/native.js?v=fbdfdf2"></script>
+<script src="js/updater.js?v=fbdfdf2"></script>
+<script src="js/home-screen.js?v=fbdfdf2"></script>
+<script src="js/boot.js?v=fbdfdf2"></script>
+</body>
+</html>

@@ -147,6 +147,9 @@
 .side .ostabs{margin:22px 0 18px;padding:0}
 .steps a,.code{color:var(--gold);text-underline-offset:3px}
 .code{display:inline-block;margin-top:28px}
+.qr{display:block;width:172px;margin-top:16px;border-radius:14px}
+.steps + details{margin-top:8px}
+.steps + details .steps{margin-bottom:12px}
 @media(max-width:1080px){.getit .gets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.getit .main{grid-column:1/-1}.getit .alt{min-height:50px;padding-inline:12px;font-size:15.5px}}
 @media(max-width:960px){.music nav .links a{flex:none}}
 @media(max-width:900px){.fgrid:empty{min-height:390px}}

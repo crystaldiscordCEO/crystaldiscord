@@ -30,14 +30,14 @@
   });
   if (mine === 'iphone') {
     document.querySelectorAll('a[data-os=iphone]').forEach((a) => {
-      a.href = '#install';
+      a.href = 'play/';
       a.removeAttribute('download');
     });
-    const verb = document.querySelector('.getit [data-os=iphone] .verb');
-    verb.textContent = 'Поставить на';
-    verb.dataset.en = 'Install on';
+    install.querySelectorAll('[data-far]').forEach((el) => el.remove());
+    install.querySelector('[data-near]').hidden = false;
   }
   document.querySelectorAll('a[data-os]').forEach((a) => a.addEventListener('click', () => {
+    if (a.dataset.os === 'iphone' && mine === 'iphone') return;
     pick(a.dataset.os);
     if (a.dataset.os !== 'win') install.scrollIntoView({ behavior: 'instant' });
   }));
