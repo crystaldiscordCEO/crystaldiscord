@@ -12,7 +12,7 @@ const MARK_END = '/*CRYSTALDISCORD-END*/';
 const OLD_START = '/*ENDCORD-START*/';
 const OLD_END = '/*ENDCORD-END*/';
 const BAK = '.crystaldiscord.bak';
-const BUILTIN = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js', 'AutoStream.plugin.js'];
+const BUILTIN = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js', 'AutoStream.plugin.js', 'FakeMute.plugin.js'];
 
 const CHANNELS = [
   { id: 'stable', name: 'Discord', dir: 'Discord', exe: 'Discord.exe' },

@@ -8,7 +8,7 @@ app.disableHardwareAcceleration();
 
 const DATA = path.join(process.env.APPDATA || app.getPath('userData'), 'CrystalDiscord');
 const BASE = 'https://raw.githubusercontent.com/crystaldiscordCEO/crystaldiscord/main/mod/';
-const PLUGINS = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js', 'AutoStream.plugin.js'];
+const PLUGINS = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js', 'AutoStream.plugin.js', 'FakeMute.plugin.js'];
 const modDir = app.isPackaged ? path.join(process.resourcesPath, 'mod') : path.join(__dirname, '../../mod');
 const core = require('./core')(modDir);
 let win = null;

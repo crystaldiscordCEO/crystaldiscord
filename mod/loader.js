@@ -34,7 +34,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
     BetterSettings: { enabled: true, disableFade: true, eagerLoad: true },
     VolumeBooster: { enabled: true, multiplier: 2 },
   };
-  const BUILTIN_PLUGINS = new Set(['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js', 'AutoStream.plugin.js']);
+  const BUILTIN_PLUGINS = new Set(['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js', 'AutoStream.plugin.js', 'FakeMute.plugin.js']);
   function compatNeeds() {
     const need = { on: false, declarations: false };
     try {
@@ -186,7 +186,7 @@ if (!global.__CRYSTALDISCORD_LOADED__) {
   // Встроенные плагины мода лежат в репозитории и ставятся в папку plugins один раз.
   // Если человек удалил плагин сам, заново не ставим (список поставленных — в plugins/.builtin.json).
   const PLUG_BASE = 'https://raw.githubusercontent.com/crystaldiscordCEO/crystaldiscord/main/mod/plugins/';
-  const PLUG_BUILTIN = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js', 'AutoStream.plugin.js'];
+  const PLUG_BUILTIN = ['NitroBypass.plugin.js', 'VoiceFinder.plugin.js', 'RoleVoice.plugin.js', 'MessageLogger.plugin.js', 'ServerPresence.plugin.js', 'AutoStream.plugin.js', 'FakeMute.plugin.js'];
   async function installBuiltinPlugins() {
     const mark = path.join(PLUG, '.builtin.json');
     let done = [];
