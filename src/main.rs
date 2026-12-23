@@ -2,6 +2,7 @@
 
 mod address;
 mod app;
+mod bundle;
 mod extensions;
 mod import;
 mod keys;

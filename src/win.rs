@@ -1,7 +1,8 @@
 use crate::address;
 use crate::app::{Event, Proxy};
+use crate::bundle::{self, Word};
 use crate::keys;
-use crate::page::{Download, Note, Shared};
+use crate::page::{Armor, Download, Note, Shared};
 use crate::shield::Shield;
 use std::cell::RefCell;
 use std::path::Path;
@@ -301,9 +302,45 @@ pub fn attach(view: &WebView, id: u64, proxy: &Proxy, shared: &Rc<Shared>, first
         )?;
     }
     quiet(&core, shared)?;
-    cosmetic(&core, shared, page.clone())?;
-    guard(view, &send, shared, page)?;
+    if shared.armor.get() == Armor::On {
+        linked(&core, &send, shared)?;
+    } else {
+        cosmetic(&core, shared, page.clone())?;
+        guard(view, &send, shared, page)?;
+    }
     downloads(&core, id, &send, shared)
+}
+
+fn linked(core: &ICoreWebView2, send: &(impl Fn(Note) + Clone + 'static), shared: &Shared) -> Result<()> {
+    let say = send.clone();
+    let mut token = 0i64;
+    unsafe {
+        core.AddScriptToExecuteOnDocumentCreated(
+            &HSTRING::from(&shared.link),
+            &AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(()))),
+        )?;
+        core.add_WebMessageReceived(
+            &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
+                let Some(args) = args else { return Ok(()) };
+                match bundle::word(&text(|p| args.WebMessageAsJson(p))?) {
+                    Some(Word::Count { count }) => say(Note::Count(count)),
+                    Some(Word::Verdict { popup, ad }) => say(Note::Verdict { popup, ad }),
+                    Some(Word::Plain(word)) if word == "leave" => {
+                        if text(|p| args.Source(p))?.starts_with(&bundle::address("")) {
+                            say(Note::Leave);
+                        }
+                    }
+                    _ => {}
+                }
+                Ok(())
+            })),
+            &mut token,
+        )
+    }
+}
+
+pub fn post(view: &WebView, message: &str) -> Result<()> {
+    unsafe { view.webview().PostWebMessageAsJson(&HSTRING::from(message)) }
 }
 
 #[derive(serde::Deserialize)]
@@ -683,8 +720,16 @@ pub fn add_extension(
     folder: &Path,
     done: impl Fn(std::result::Result<String, String>) + 'static,
 ) -> Result<()> {
+    install(&profile(view)?, folder, done)
+}
+
+fn install(
+    profile: &ICoreWebView2Profile7,
+    folder: &Path,
+    done: impl Fn(std::result::Result<String, String>) + 'static,
+) -> Result<()> {
     unsafe {
-        profile(view)?.AddBrowserExtension(
+        profile.AddBrowserExtension(
             &HSTRING::from(folder),
             &ProfileAddBrowserExtensionCompletedHandler::create(Box::new(move |result, extension| {
                 done(match (result, extension) {
@@ -696,6 +741,33 @@ pub fn add_extension(
             })),
         )
     }
+}
+
+pub fn ensure_extension(
+    view: &WebView,
+    folder: &Path,
+    id: &'static str,
+    fresh: bool,
+    done: impl Fn(std::result::Result<bool, String>) + Clone + 'static,
+) -> Result<()> {
+    let added = {
+        let done = done.clone();
+        move |result: std::result::Result<String, String>| done(result.map(|_| true))
+    };
+    if fresh {
+        return add_extension(view, folder, added);
+    }
+    let home = profile(view)?;
+    let folder = folder.to_path_buf();
+    with_extensions(view, move |all| {
+        let ready = all.iter().any(|e| unsafe { text(|p| e.Id(p)).is_ok_and(|i| i == id) && flag(|p| e.IsEnabled(p)) });
+        if ready {
+            return done(Ok(false));
+        }
+        if let Err(error) = install(&home, &folder, added.clone()) {
+            done(Err(error.message()));
+        }
+    })
 }
 
 pub fn switch_extension(view: &WebView, id: &str, on: Option<bool>, done: impl Fn() + Clone + 'static) -> Result<()> {

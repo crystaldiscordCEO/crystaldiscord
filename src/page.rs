@@ -16,6 +16,9 @@ pub enum Note {
     Audio { playing: bool, muted: bool },
     Open { url: String, background: bool },
     Blocked,
+    Count(u32),
+    Verdict { popup: u64, ad: bool },
+    Leave,
     Fullscreen(bool),
     Crashed,
     Closed,
@@ -36,7 +39,16 @@ pub struct Download {
     pub native: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Armor {
+    Plain,
+    Arming,
+    On,
+}
+
 pub struct Shared {
+    pub armor: Cell<Armor>,
+    pub link: String,
     pub shield: RefCell<Shield>,
     pub settings: RefCell<Settings>,
     pub downloads: Cell<u64>,
@@ -56,8 +68,8 @@ pub struct Host<'a> {
 pub const TUBE: &str = concat!(include_str!("../assets/youtube.js"), include_str!("../assets/youtube-look.js"));
 pub const COSMETIC: &str = include_str!("../assets/cosmetic.js");
 
-pub fn tube(settings: &Settings) -> Option<&'static str> {
-    (settings.shield && !settings.allowed.contains("youtube.com")).then_some(TUBE)
+pub fn tube(settings: &Settings, armor: Armor) -> Option<&'static str> {
+    (armor == Armor::Plain && settings.shield && !settings.allowed.contains("youtube.com")).then_some(TUBE)
 }
 
 pub fn args(force_dark: bool, no_autoplay: bool, lite: bool, proxy: Option<u16>) -> String {
@@ -72,6 +84,10 @@ pub fn args(force_dark: bool, no_autoplay: bool, lite: bool, proxy: Option<u16>)
     }
     if no_autoplay {
         args.push_str(" --autoplay-policy=user-gesture-required");
+    }
+    if cfg!(feature = "lab") {
+        args.push(' ');
+        args.push_str(&std::env::var("CRYSTAL_LAB").unwrap_or_default());
     }
     if let Some(port) = proxy {
         args.push_str(&format!(" --proxy-server=socks5://127.0.0.1:{port} --force-webrtc-ip-handling-policy=disable_non_proxied_udp"));
@@ -150,7 +166,7 @@ pub fn build(host: Host, id: u64, url: &str, bounds: Rect) -> wry::Result<WebVie
             }
         });
     #[cfg(not(windows))]
-    let builder = match tube(&host.shared.settings.borrow()) {
+    let builder = match tube(&host.shared.settings.borrow(), host.shared.armor.get()) {
         Some(script) => builder.with_initialization_script(script),
         None => builder,
     };
@@ -172,7 +188,7 @@ pub fn build(host: Host, id: u64, url: &str, bounds: Rect) -> wry::Result<WebVie
         if let Err(error) = crate::win::attach(&view, id, host.proxy, host.shared, url) {
             eprintln!("{error}");
         }
-        crate::win::page_script(&view, tube(&host.shared.settings.borrow()));
+        crate::win::page_script(&view, tube(&host.shared.settings.borrow(), host.shared.armor.get()));
     }
     view.load_url(url)?;
     Ok(view)

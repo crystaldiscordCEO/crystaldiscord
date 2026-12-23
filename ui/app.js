@@ -71,6 +71,7 @@ const NAMES = { "": "Новая вкладка", "crystal:welcome": "Добро 
 
 const current = () => state.tabs.find(t => t.id === state.active) || state.tabs[0];
 const internal = url => url === "" || url.startsWith("crystal:");
+const armored = url => url.startsWith("chrome-extension://nmaofjcghjjdkblkohopjoeffnblkjcl/");
 const nameOf = tab => tab.title || NAMES[tab.url] || tab.url;
 const motion = () => state ? look().motion : true;
 const zen = () => document.body.classList.contains("zen");
@@ -423,6 +424,7 @@ function readable(url) {
 function shownAddress() {
   const url = state ? current().url : "";
   if (internal(url)) return "";
+  if (armored(url)) return "Crystal Shield";
   try { return new URL(url).host.replace(/^www\./, "") || readable(url); } catch { return url; }
 }
 
@@ -1223,13 +1225,20 @@ function sectionSecurity() {
   });
   const refresh = make("button", { className: "plain", textContent: "Обновить списки" });
   refresh.onclick = () => send("filters");
+  const tune = make("button", { className: "plain", textContent: "Настроить" });
+  tune.onclick = () => send("shieldOptions");
+  const armor = state.armor;
   return [
     make("h1", { textContent: "Безопасность" }),
-    make("p", { className: "lede", textContent: "Блокировка рекламы и трекеров по спискам EasyList, EasyPrivacy, RuAdList и uBlock." }),
+    make("p", { className: "lede", textContent: armor
+      ? "Рекламу, слежку, всплывающие окна и опасные сайты блокирует встроенный Crystal Shield."
+      : "Блокировка рекламы и трекеров по спискам EasyList, EasyPrivacy, RuAdList и uBlock." }),
     make("div", { className: "card" },
       toggleRow("Блокировать рекламу и трекеры", "Сетевые запросы рекламы режутся, а пустые рекламные блоки на странице скрываются", "shield"),
-      toggleRow("Скрывать окна про cookie", "Убирает баннеры «Мы используем cookie» на большинстве сайтов. Списки обновятся сами", "cookieBanners"),
-      srow("Списки фильтров", state.filters === "ready" && state.rules ? `EasyList, EasyPrivacy, RuAdList и uBlock: ${state.rules.toLocaleString("ru")} правил скрытия. Обновляются сами раз в 4 дня` : FILTERS[state.filters], refresh)),
+      toggleRow("Скрывать окна про cookie", "Убирает баннеры «Мы используем cookie» на большинстве сайтов", "cookieBanners"),
+      armor
+        ? srow("Crystal Shield", `Правил: ${armor.toLocaleString("ru")}. Обновляются сами раз в день. В настройках можно включить другие списки, добавить свои правила и вернуть скрытые элементы`, make("div", { className: "control" }, refresh, tune))
+        : srow("Списки фильтров", state.filters === "ready" && state.rules ? `EasyList, EasyPrivacy, RuAdList и uBlock: ${state.rules.toLocaleString("ru")} правил скрытия. Обновляются сами раз в 4 дня` : FILTERS[state.filters], refresh)),
     allowed.length ? make("div", { className: "group", textContent: "РЕКЛАМА РАЗРЕШЕНА НА САЙТАХ" }) : null,
     allowed.length ? make("div", { className: "card" }, ...allowed) : null,
     make("div", { className: "group", textContent: "МЕНЕДЖЕР ПАРОЛЕЙ" }),
@@ -1556,7 +1565,7 @@ function renderPage() {
     }
   } else if (url === "crystal:settings") {
     const { css, ...rest } = state.settings;
-    const mark = JSON.stringify([rest, state.filters, state.extensions, state.extensionNote, state.notice, state.sets, state.fonts, settingsTab === "vpn" ? state.vpn : state.vpn.state]);
+    const mark = JSON.stringify([rest, state.filters, state.armor, state.extensions, state.extensionNote, state.notice, state.sets, state.fonts, settingsTab === "vpn" ? state.vpn : state.vpn.state]);
     if (!same) { settingsPage(); inner.dataset.mark = mark; }
     else if (inner.dataset.mark !== mark) {
       inner.dataset.mark = mark;
@@ -1634,7 +1643,7 @@ window.crystal = {
     $("forward").disabled = !tab.forward;
     $("reload").disabled = internal(tab.url);
     $("reload").classList.toggle("loading", tab.loading);
-    $("star").hidden = internal(tab.url);
+    $("star").hidden = internal(tab.url) || armored(tab.url);
     $("star").classList.toggle("on", state.bookmarked);
     const shield = $("shield");
     shield.hidden = !state.host;

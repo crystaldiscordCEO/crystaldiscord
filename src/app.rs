@@ -1,11 +1,15 @@
+#[path = "armor.rs"]
+mod armor;
+
 use crate::address::{self, ENGINES, SERVICES};
+use crate::bundle;
 use crate::extensions::{self, Extension, Known, Registry};
 use crate::import;
 use crate::socks;
 use crate::tunnel;
 use crate::vpn;
 use crate::keys::{self, Action};
-use crate::page::{self, Download, Host, Note, Shared};
+use crate::page::{self, Armor, Download, Host, Note, Shared};
 use crate::shield::{self, Shield};
 use crate::store::{Bookmark, Disk, TabSet, Library, Session, Settings, now};
 use crate::system;
@@ -41,6 +45,8 @@ pub enum Event {
     Installed(Result<(String, Known), String>),
     Extensions(Vec<(String, String, bool)>),
     ExtensionsChanged,
+    Armed(Result<bool, String>),
+    Courier(String),
     Sources(Vec<import::Source>),
     Shot(Result<PathBuf, String>),
     Imported { id: String, name: String, data: import::Imported },
@@ -127,6 +133,7 @@ enum Command {
     ExtensionSwitch { id: String, on: bool },
     ExtensionRemove { id: String },
     ExtensionOpen { id: String },
+    ShieldOptions,
     Sources,
     Import { id: String, name: String, bookmarks: bool, history: bool },
     FinishWelcome,
@@ -180,6 +187,7 @@ struct Vpn {
 }
 
 struct App {
+    guard: armor::Guard,
     vpn: Vpn,
     updates: Updates,
     born: Instant,
@@ -643,6 +651,11 @@ impl App {
                 return;
             }
         };
+        if self.guard.folder.is_some() && bundle::is_ours(&folder) {
+            self.extension_note = "Crystal Shield уже встроен в браузер, ставить его отдельно не нужно".into();
+            self.dirty = true;
+            return;
+        }
         let Some(page) = extensions::page(&folder) else {
             self.extension_note = "В этой папке нет файла manifest.json".into();
             self.dirty = true;
@@ -825,6 +838,10 @@ impl App {
 
     fn show(&mut self) {
         if !self.ready {
+            return;
+        }
+        if self.shared.armor.get() == Armor::Arming {
+            self.dirty = true;
             return;
         }
         if self.deferred && self.window.is_minimized() {
@@ -1099,8 +1116,9 @@ impl App {
                     let _ = view.set_theme(page::theme(&value.theme));
                 }
             }
-            let script = page::tube(&value);
-            if page::tube(&old) != script {
+            let armor = self.shared.armor.get();
+            let script = page::tube(&value, armor);
+            if page::tube(&old, armor) != script {
                 for view in self.views.values() {
                     crate::win::page_script(view, script);
                 }
@@ -1115,7 +1133,26 @@ impl App {
         if old.theme != value.theme {
             self.window.set_theme(theme(&value.theme));
         }
+        self.tell_wishes();
         self.dirty = true;
+    }
+
+    fn log(&self, text: &str) {
+        let path = self.disk.dir.join("errors.log");
+        if std::fs::metadata(&path).map_or(0, |m| m.len()) < 256_000 {
+            use std::io::Write;
+            if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+                let _ = writeln!(file, "{} {}", crate::update::VERSION, text.chars().take(2000).collect::<String>());
+            }
+        }
+    }
+
+    fn renew_filters(&mut self) {
+        if self.shared.armor.get() == Armor::On {
+            self.refresh_armor();
+        } else {
+            self.update_filters();
+        }
     }
 
     fn update_filters(&mut self) {
@@ -1175,6 +1212,9 @@ impl App {
                 }
                 if !self.ready {
                     self.ready = true;
+                    if self.shared.armor.get() == Armor::Arming {
+                        self.arm();
+                    }
                     self.show();
                     if self.tabs.current().url.is_empty() {
                         self.focus_address();
@@ -1278,9 +1318,9 @@ impl App {
                     settings.allowed.insert(host);
                 }
                 self.apply(settings);
-                self.key(Action::Reload);
+                self.reload_when_told();
             }
-            Command::Filters => self.update_filters(),
+            Command::Filters => self.renew_filters(),
             Command::Settings { value } => self.apply(value),
             Command::Cancel { id } => {
                 #[cfg(windows)]
@@ -1289,13 +1329,7 @@ impl App {
                 let _ = id;
             }
             Command::Log { text } => {
-                let path = self.disk.dir.join("errors.log");
-                if std::fs::metadata(&path).map_or(0, |m| m.len()) < 256_000 {
-                    use std::io::Write;
-                    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
-                        let _ = writeln!(file, "{} {}", crate::update::VERSION, text.chars().take(2000).collect::<String>());
-                    }
-                }
+                self.log(&text);
                 eprintln!("ui: {text}");
             }
             Command::Update => self.restart(),
@@ -1449,6 +1483,7 @@ impl App {
                     self.open(&format!("chrome-extension://{id}/{page}"), false);
                 }
             }
+            Command::ShieldOptions => self.open(&bundle::address("options.html"), false),
             Command::Sources => {
                 let proxy = self.proxy.clone();
                 std::thread::spawn(move || {
@@ -1549,7 +1584,7 @@ impl App {
                 }
                 "allow" => self.command(Command::Shield),
                 "vpn" => self.command(Command::VpnToggle),
-                "filters" => self.update_filters(),
+                "filters" => self.renew_filters(),
                 name => {
                     let action = match name {
                         "newTab" => Some(Action::NewTab),
@@ -1675,7 +1710,14 @@ impl App {
 
     fn note(&mut self, id: u64, note: Note) {
         match note {
-            Note::Open { url, background } => return self.open(&url, background),
+            Note::Open { url, background } => {
+                if !self.ask_about(id, &url, background) {
+                    self.open(&url, background);
+                }
+                return;
+            }
+            Note::Verdict { popup, ad } => return self.verdict(popup, ad),
+            Note::Leave => return self.load(id, ""),
             Note::Download(download) => {
                 let ended = download.state != "active";
                 let tab = download.tab;
@@ -1783,6 +1825,7 @@ impl App {
                 tab.seen = Instant::now();
             }
             Note::Blocked => tab.blocked += 1,
+            Note::Count(count) => tab.blocked = count,
             Note::Rest(answer) => {
                 let state: Vec<f64> = serde_json::from_str(&answer).unwrap_or_default();
                 let quiet = !active && !tab.playing && !tab.awake;
@@ -1834,6 +1877,7 @@ impl App {
 
     fn tick(&mut self) {
         self.folding();
+        self.rest_courier();
         if self.tabs.current().url.starts_with("crystal:settings") {
             self.measure();
             self.dirty = true;
@@ -1958,6 +2002,7 @@ impl App {
                 else if self.shared.shield.borrow().ready() { "ready" }
                 else { "none" },
             "rules": self.shared.shield.borrow().rules(),
+            "armor": (self.shared.armor.get() != Armor::Plain).then_some(self.guard.rules),
             "startup": self.startup,
             "memory": self.memory.map(|(bytes, count)| json!({ "mb": bytes / 1_048_576, "processes": count })),
         });
@@ -2008,8 +2053,8 @@ impl App {
             Event::Key(action) => self.key(action),
             Event::Filters(built) => {
                 self.building = false;
-                let loaded = built && self.shared.shield.borrow_mut().load(&self.disk.dir);
-                self.filters_failed = !loaded;
+                let plain = self.shared.armor.get() == Armor::Plain;
+                self.filters_failed = plain && !(built && self.shared.shield.borrow_mut().load(&self.disk.dir));
                 self.dirty = true;
             }
             Event::Wake => self.wake(),
@@ -2026,6 +2071,8 @@ impl App {
                 self.dirty = true;
             }
             Event::ExtensionsChanged => self.refresh_extensions(),
+            Event::Armed(result) => self.armed(result),
+            Event::Courier(text) => self.courier_said(&text),
             Event::Vpn => self.dirty = true,
             Event::VpnProfile(result) => {
                 self.vpn.busy = false;
@@ -2062,9 +2109,10 @@ impl App {
                 self.dirty = true;
             }
             Event::Extensions(list) => {
+                self.drop_twins(&list);
                 self.extensions = list
                     .into_iter()
-                    .filter(|e| !e.1.starts_with("Microsoft "))
+                    .filter(|e| !e.1.starts_with("Microsoft ") && e.0 != bundle::ID)
                     .map(|(id, name, enabled)| Extension {
                         page: self.registry.get(&id).map(|k| k.page.clone()).unwrap_or_default(),
                         id,
@@ -2170,8 +2218,17 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool, private: bool) {
         }
         fixed
     };
+    let folder = if private || !cfg!(windows) { None } else { bundle::unpack(&dir) };
+    let pact = if private { Default::default() } else { bundle::Pact::load(&disk) };
+    let armor = match &folder {
+        None => Armor::Plain,
+        Some(_) if pact.settled() => Armor::On,
+        Some(_) => Armor::Arming,
+    };
     let mut shield = Shield::default();
-    shield.load(&dir);
+    if armor == Armor::Plain {
+        shield.load(&dir);
+    }
     let registry: Registry = disk.load("extensions.json");
     let stored: vpn::Stored = disk.load("vpn.json");
     let shared = if private && stored.on && system::main_running() {
@@ -2183,7 +2240,9 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool, private: bool) {
     if let (false, Some(relay)) = (private, &relay) {
         let _ = std::fs::write(dir.join("relay.port"), relay.port.to_string());
     }
+    let link = bundle::link(&pact.key);
     let mut app = App {
+        guard: armor::Guard::new(folder, pact),
         vpn: Vpn { stored, relay, shared, ..Default::default() },
         private,
         updates: Updates::default(),
@@ -2214,6 +2273,8 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool, private: bool) {
         context: WebContext::new(Some(profile)),
         proxy,
         shared: Rc::new(Shared {
+            armor: Cell::new(armor),
+            link,
             shield: RefCell::new(shield),
             settings: RefCell::new(settings),
             downloads: Cell::new(0),
@@ -2256,6 +2317,9 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool, private: bool) {
         return;
     }
     app.refresh_extensions();
+    if armor == Armor::On {
+        app.arm();
+    }
     #[cfg(windows)]
     std::thread::spawn(crate::win::ensure_registered);
     if shield::stale(&dir) {
@@ -2282,6 +2346,7 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool, private: bool) {
             app.save();
             app.apply_update(false);
             app.popup = None;
+            app.dismiss_courier();
             app.views.clear();
             app.lingering.clear();
             app.ui = None;
@@ -2292,7 +2357,11 @@ pub fn run(url: Option<String>, restarted: bool, boot: bool, private: bool) {
             next = Instant::now() + TICK;
             app.tick();
         }
+        app.keep_time();
         let mut until = next;
+        if let Some(at) = app.deadline() {
+            until = until.min(at);
+        }
         if app.downloading_now() {
             if app.pulse.elapsed() >= Duration::from_secs(1) {
                 app.pulse = Instant::now();

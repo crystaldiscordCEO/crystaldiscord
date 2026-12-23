@@ -15,6 +15,7 @@ if [ "$version" != "$setup_version" ]; then
 fi
 
 cd "$root"
+bash scripts/shield.sh
 cargo build --release --target "$target"
 mkdir -p setup/payload
 cp "target/$target/release/crystal.exe" setup/payload/

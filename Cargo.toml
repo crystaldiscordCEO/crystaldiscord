@@ -1,7 +1,10 @@
 [package]
 name = "crystal"
-version = "0.8.4"
+version = "0.9.0"
 edition = "2024"
+
+[features]
+lab = []
 
 [dependencies]
 adblock = "0.13.7"
