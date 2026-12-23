@@ -28,6 +28,15 @@
     a.href = file;
     a.dataset.os = mine;
   });
+  if (mine === 'iphone') {
+    document.querySelectorAll('a[data-os=iphone]').forEach((a) => {
+      a.href = '#install';
+      a.removeAttribute('download');
+    });
+    const verb = document.querySelector('.getit [data-os=iphone] .verb');
+    verb.textContent = 'Поставить на';
+    verb.dataset.en = 'Install on';
+  }
   document.querySelectorAll('a[data-os]').forEach((a) => a.addEventListener('click', () => {
     pick(a.dataset.os);
     if (a.dataset.os !== 'win') install.scrollIntoView({ behavior: 'instant' });
