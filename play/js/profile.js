@@ -64,7 +64,7 @@ Crystal.profile = (() => {
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-label", "Профиль");
     const draw = () => {
-      el.innerHTML = card(people.of(person), buttons(people.of(person)));
+      el.innerHTML = card(people.of(person), buttons(people.of(person)) + (Crystal.friends?.profileButtons(people.of(person)) || ""));
       if (anchor.isConnected) place(el, anchor);
     };
     shown = { el, id: person.id, draw };

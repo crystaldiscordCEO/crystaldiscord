@@ -1160,3 +1160,44 @@ cf-scene, cf-scene canvas { display: block; width: 100%; height: 100%; }
 .person[data-who]:hover { background: var(--surface-2); }
 .msg > [data-who] { display: grid; border-radius: 50%; }
 @media (max-width: 1240px) { .pro-page { grid-template-columns: 1fr; } .pro-page aside { position: static; justify-items: start; grid-row: 2; } }
+
+/* Friends and direct messages, using the account page's glass surfaces. */
+.friends-page .friend-add { margin: 18px 0 14px; display: grid; gap: 8px; }
+.friend-add > label { color: var(--muted); font-size: 13px; }
+.friend-add > div { display: flex; gap: 10px; align-items: center; }
+.friend-add .field { flex: 1; min-width: 0; }
+.friend-add .btn { flex: none; white-space: nowrap; }
+.friends-layout { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(280px, 1.35fr); gap: 14px; align-items: start; }
+.friends-layout > div { display: grid; gap: 12px; min-width: 0; }
+.friends-list { padding: 14px; }
+.friends-list h3 { display: flex; align-items: center; gap: 8px; }
+.friends-list h3 small, .friend-row > small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.friend-row { padding: 8px 4px; border-radius: 12px; gap: 6px; flex-wrap: wrap; transition: background .2s var(--ease); }
+.friend-row:hover, .friend-row.chosen { background: var(--surface-2); }
+.friend-person { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 110px; color: var(--text); text-align: left; }
+.friend-person b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+.friend-person > .ava, .friend-person > .framed { flex: none; }
+.friends-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; padding: 1px 5px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 25%, var(--surface)); color: var(--text); font-size: 11px; font-weight: 700; }
+.friends-badge[hidden] { display: none; }
+.friend-remove { color: var(--muted); font-size: 17px; line-height: 1; }
+.friend-remove:hover { color: #ff7777; }
+.friend-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 13px; padding: 10px; }
+.friends-chat { min-height: 360px; display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.friend-chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.friend-chat-head > .icon { font-size: 24px; }
+.friend-history { display: flex; flex-direction: column; gap: 10px; height: clamp(240px, 44vh, 500px); min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px; scrollbar-width: thin; }
+.friend-older { align-self: center; flex: none; }
+.dm-line { display: flex; justify-content: flex-start; }
+.dm-line.mine { justify-content: flex-end; }
+.dm-bubble { max-width: 90%; min-width: 0; display: grid; gap: 5px; padding: 10px 12px; border-radius: 14px 14px 14px 4px; border: 1px solid var(--line); background: var(--surface-2); }
+.dm-line.mine .dm-bubble { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); border-radius: 14px 14px 4px 14px; }
+.dm-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
+.dm-bubble small { color: var(--muted); font-size: 11px; text-align: right; }
+.friend-compose { display: flex; gap: 8px; align-items: flex-end; }
+.friend-msg-label { flex: 1; min-width: 0; }
+.friend-compose textarea { width: 100%; font: inherit; resize: vertical; min-height: 38px; max-height: 140px; }
+.friend-compose .btn { flex: none; }
+.friends-page .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.pro-buttons { flex-wrap: wrap; }
+@media (max-width: 1200px) { .friends-layout { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .friend-add > div, .friend-compose { flex-wrap: wrap; } .friend-add .btn, .friend-compose .btn { width: 100%; } .friend-msg-label { flex-basis: 100%; } }
