@@ -2,7 +2,7 @@
  * @name FakeMute
  * @author CrystalDiscord
  * @description Кнопка рядом с микрофоном: все видят, что у тебя выключены микрофон и наушники, а ты продолжаешь слышать и говорить.
- * @version 1.0.0
+ * @version 1.1.0
  */
 
 const W = BdApi.Webpack;
@@ -14,8 +14,14 @@ const CSS = `
 #${BUTTON_ID}:hover{background:var(--background-modifier-hover,#ffffff14)}
 #${BUTTON_ID}:focus-visible{outline:2px solid #b49cff;outline-offset:1px}
 #${BUTTON_ID}.on{color:#f23f43;background:#f23f4326}
+[data-cdfm] > button[role="switch"][aria-checked="false"]{position:relative;background:#f23f4326 !important}
+[data-cdfm] > button[role="switch"][aria-checked="false"] svg{opacity:0 !important}
+[data-cdfm] > button[role="switch"][aria-checked="false"]::before{content:"";position:absolute;inset:0;margin:auto;width:20px;height:20px;background:#f23f43;pointer-events:none;-webkit-mask:var(--cdfm) center/contain no-repeat;mask:var(--cdfm) center/contain no-repeat}
+[data-cdfm="mic"]{--cdfm:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z%27/%3E%3Cpath d=%27M5 11a7 7 0 0 0 14 0M12 18v3M4 21 20 3%27/%3E%3C/svg%3E")}
+[data-cdfm="headphones"]{--cdfm:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1zM4 21 20 3%27/%3E%3C/svg%3E")}
+[data-cdfm="mic"] > button[role="switch"][aria-checked="false"]::after{content:"";position:absolute;right:3px;bottom:3px;width:7px;height:7px;border-radius:50%;background:#23a55a;pointer-events:none}
 `;
-const ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/><path class="cdfm-slash" d="M4 20 20 4"/></svg>`;
+const ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11a7 7 0 0 1 14 0v10l-2.4-2-2.3 2-2.3-2-2.3 2-2.3-2z"/><path d="M9.5 11v.01M14.5 11v.01"/></svg>`;
 
 module.exports = class FakeMute {
     constructor(meta) {
@@ -74,6 +80,7 @@ module.exports = class FakeMute {
     }
 
     paint() {
+        this.mark(this.row());
         const b = document.getElementById(BUTTON_ID);
         if (!b) return;
         const title = this.s.on ? this.t("Выключить фейк-мут", "Turn fake mute off") : this.t("Включить фейк-мут", "Turn fake mute on");
@@ -81,14 +88,31 @@ module.exports = class FakeMute {
         b.setAttribute("aria-pressed", String(this.s.on));
         b.setAttribute("aria-label", title);
         b.title = title;
-        b.querySelector(".cdfm-slash").style.display = this.s.on ? "" : "none";
+    }
+
+    row() {
+        const switches = document.querySelectorAll('section[class*="panels"] button[role="switch"], div[class*="panels_"] button[role="switch"]');
+        const last = switches[switches.length - 1];
+        return last ? last.closest('[class*="buttons"]') || last.parentElement : null;
+    }
+
+    mark(row) {
+        const [mic, headphones] = row ? row.querySelectorAll('button[role="switch"]') : [];
+        const want = new Map();
+        if (this.active && this.s.on) {
+            if (mic && this.s.mic) want.set(mic.parentElement, "mic");
+            if (headphones && this.s.headphones) want.set(headphones.parentElement, "headphones");
+        }
+        document.querySelectorAll("[data-cdfm]").forEach((el) => { if (!want.has(el)) el.removeAttribute("data-cdfm"); });
+        want.forEach((kind, el) => { if (el.dataset.cdfm !== kind) el.dataset.cdfm = kind; });
     }
 
     inject() {
-        if (document.getElementById(BUTTON_ID)) return;
-        const mic = document.querySelector('section[class*="panels"] button[role="switch"], div[class*="panels_"] button[role="switch"]');
-        if (!mic) return;
-        const row = mic.closest('[class*="buttons"]') || mic.parentElement;
+        const row = this.row();
+        this.mark(row);
+        const old = document.getElementById(BUTTON_ID);
+        if (!row || (old && old.parentElement === row)) return;
+        old?.remove();
         const b = document.createElement("button");
         b.id = BUTTON_ID;
         b.type = "button";
@@ -130,6 +154,7 @@ module.exports = class FakeMute {
         if (was) this.resend();
         this.api.Patcher.unpatchAll();
         document.getElementById(BUTTON_ID)?.remove();
+        this.mark(null);
         this.api.DOM.removeStyle(STYLE_ID);
     }
 
