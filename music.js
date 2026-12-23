@@ -8,8 +8,8 @@
   const STEP = 5;
   const HOUSE = { id: '', name: 'Crystal Night', note: 'Цвета этого сайта', en: 'The colors of this site' };
   const T = {
-    ru: { title: 'Crystalfy, музыка на твоём компьютере', themes: 'Темы', plugins: 'Плагины', find: 'Найти тему или плагин', none: 'Ничего не нашлось. Попробуй другое слово.', more: 'Показать все', now: 'Сейчас на странице', fresh: 'новый', by: 'идея: ', play: 'Листать темы', stop: 'Остановить', own: 'Crystalfy' },
-    en: { title: 'Crystalfy, music on your computer', themes: 'Themes', plugins: 'Plugins', find: 'Find a theme or plugin', none: 'Nothing found. Try another word.', more: 'Show all', now: 'On this page now', fresh: 'new', by: 'idea: ', play: 'Play through themes', stop: 'Stop', own: 'Crystalfy' },
+    ru: { title: 'Crystalfy, музыка на компьютере и телефоне', themes: 'Темы', plugins: 'Плагины', find: 'Найти тему или плагин', none: 'Ничего не нашлось. Попробуй другое слово.', more: 'Показать все', now: 'Сейчас на странице', fresh: 'новый', by: 'идея: ', play: 'Листать темы', stop: 'Остановить', own: 'Crystalfy' },
+    en: { title: 'Crystalfy, music on your computer and phone', themes: 'Themes', plugins: 'Plugins', find: 'Find a theme or plugin', none: 'Nothing found. Try another word.', more: 'Show all', now: 'On this page now', fresh: 'new', by: 'idea: ', play: 'Play through themes', stop: 'Stop', own: 'Crystalfy' },
   };
   const ATTRS = {
     'Наш Discord-сервер': 'Our Discord server',
@@ -17,6 +17,7 @@
     'Язык сайта': 'Site language',
     'Экраны плеера': 'Player screens',
     'Живые темы': 'Live themes',
+    'Устройство': 'Device',
     'Карточка профиля': 'Profile card',
     'Оформление карточки': 'Card look',
     'Случайный образ': 'Random look',
