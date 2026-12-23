@@ -156,3 +156,4 @@
 @media(max-width:640px){.fgrid:empty{min-height:calc(84vw + 180px)}}
 @media(max-width:800px){.music .hero{padding-top:112px}}
 @media(max-width:800px) and (max-height:740px){.music .gemstage{top:31svh;width:min(78vw,46svh)}}
+@media(min-width:961px) and (max-width:1290px){.music nav .prod{width:32px;height:32px;margin-left:2px;padding:0;justify-content:center}.music nav .prod span{display:none}}
