@@ -36,7 +36,7 @@ body.eco .glass { backdrop-filter: none !important; }
   radial-gradient(60vw 50vh at 0% 0%, color-mix(in srgb, var(--glow-1) 45%, transparent), transparent 70%),
   radial-gradient(50vw 50vh at 100% 100%, color-mix(in srgb, var(--glow-2) 35%, transparent), transparent 70%); transition: background .8s var(--ease); }
 
-.app { position: relative; display: grid; grid-template-columns: 248px 1fr 340px; grid-template-rows: 1fr auto; height: 100vh; gap: 12px; padding: 12px; }
+.app { position: relative; display: grid; grid-template-columns: 248px 1fr 340px; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; gap: 12px; padding: 12px; }
 
 .glass { background: var(--glass); border-radius: var(--radius); position: relative; isolation: isolate; box-shadow: 0 1px 0 #ffffff0d inset, 0 20px 60px -20px #0009; }
 .glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: linear-gradient(160deg, #ffffff24, #ffffff05 40%, color-mix(in srgb, var(--accent) 25%, transparent)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; z-index: 2; }
@@ -225,7 +225,7 @@ h3 { font-size: 21px; margin: 32px 0 14px; letter-spacing: -.4px; }
 #panelFold:hover svg { transform: translateX(3px); }
 body.panel-shut .app { grid-template-columns: 248px 1fr; }
 body.panel-shut .panel { display: none; }
-.edge { position: absolute; z-index: 31; grid-area: 1 / 2 / 2 / 3; inset: 0 -12px 0 auto; margin: auto 0; display: grid; place-items: center; width: 22px; height: 84px; border: 1px solid var(--line); border-right: 0; border-radius: 12px 0 0 12px; color: var(--muted); background: color-mix(in srgb, var(--text) 9%, var(--bg)); transition: color .25s var(--ease), background .25s var(--ease); }
+.edge { position: absolute; z-index: 31; grid-area: 2 / 2 / 3 / 3; inset: 0 -12px 0 auto; margin: auto 0; display: grid; place-items: center; width: 22px; height: 84px; border: 1px solid var(--line); border-right: 0; border-radius: 12px 0 0 12px; color: var(--muted); background: color-mix(in srgb, var(--text) 9%, var(--bg)); transition: color .25s var(--ease), background .25s var(--ease); }
 .edge svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .4s cubic-bezier(.32, .72, 0, 1); }
 body.panel-shut .edge { color: var(--text); background: color-mix(in srgb, var(--text) 18%, var(--bg)); }
 .edge:hover, body.panel-shut .edge:hover { color: var(--bg); background: var(--text); }
@@ -463,7 +463,7 @@ body.card-open .yt-card { z-index: 55; bottom: 24px; }
 }
 @media (max-width: 1180px) {
   .app, body.panel-shut .app { grid-template-columns: 220px 1fr; }
-  .panel { position: absolute; grid-area: 1 / 2 / 2 / 3; inset: 0 0 0 auto; width: 340px; z-index: 30; background: linear-gradient(var(--glass), var(--glass)), var(--bg); box-shadow: -30px 0 60px -20px #000a; }
+  .panel { position: absolute; grid-area: 2 / 2 / 3 / 3; inset: 0 0 0 auto; width: 340px; z-index: 30; background: linear-gradient(var(--glass), var(--glass)), var(--bg); box-shadow: -30px 0 60px -20px #000a; }
   body:not(.panel-shut) .edge { right: 340px; }
   .player { grid-template-columns: minmax(236px, 1fr) minmax(290px, 1.5fr) minmax(0, auto); gap: 14px; }
   .right, .plugin-buttons { min-width: 0; }
@@ -1201,3 +1201,26 @@ cf-scene, cf-scene canvas { display: block; width: 100%; height: 100%; }
 .pro-buttons { flex-wrap: wrap; }
 @media (max-width: 1200px) { .friends-layout { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .friend-add > div, .friend-compose { flex-wrap: wrap; } .friend-add .btn, .friend-compose .btn { width: 100%; } .friend-msg-label { flex-basis: 100%; } }
+
+/* Profile and friends share one stable upper-right toolbar. */
+.app > .topbar { grid-column: 1 / -1; padding: 2px 6px; min-width: 0; gap: 12px; }
+.topbar-right, .social-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.social-top .nav-item { padding: 8px 12px; gap: 8px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; border-radius: 999px; }
+.social-top .nav-item:hover { background: var(--surface-2); }
+.social-top .nav-item.active { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.social-top .nav-item.active::before { display: none; }
+.social-top .me-chip { max-width: 220px; }
+.social-top .me-name { min-width: 0; max-width: 155px; }
+.topbar .search-box { min-width: 0; flex: 1; }
+.topbar .search-box input { min-width: 0; }
+.friend-meta { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.friend-meta .friend-activity { color: var(--muted); font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+.friend-activity.playing { color: var(--accent-2); }
+.friend-activity.playing::before { content: "♫ "; }
+.friend-activity-room { color: var(--accent-2); font-size: 11px; }
+.friend-sharing { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 12px 14px; }
+.friend-sharing span:first-child { min-width: 0; }
+.friend-sharing small { display: block; color: var(--muted); margin-top: 5px; font-size: 12px; }
+.friend-room-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+@media (max-width: 750px) { .topbar .stats { display: none; } .social-top .me-chip { max-width: 145px; } .social-top .me-name { max-width: 88px; } }
+@media (max-width: 520px) { .app > .topbar { gap: 6px; } .social-top { gap: 5px; } .social-top .nav-item { padding: 7px; } .social-top .nav-item > span { display: none; } .social-top .friends-badge { min-width: 16px; } }

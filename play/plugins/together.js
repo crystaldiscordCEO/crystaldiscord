@@ -31,6 +31,7 @@ Crystal.plugin({
     let me = null;
     let inbox = null;
     let room = null;
+    let friendActivity = null;
     let authMode = "login";
     let busy = false;
     let returning = false;
@@ -58,7 +59,8 @@ Crystal.plugin({
     });
 
     const chip = api.ui.element('<button class="nav-item me-chip" data-hover></button>');
-    document.querySelector(".side-bottom")?.prepend(chip);
+    document.querySelector("#socialTop")?.append(chip);
+    chip.setAttribute("aria-label", "Профиль");
     chip.onclick = () => api.ui.navigate("page", "account");
     const paintChip = () => {
       chip.innerHTML = me ? `${avatar(me, 26)}<span class="me-name">${nameOf(me)}</span>` : `${ICON.user}<span>Войти</span>`;
@@ -109,6 +111,7 @@ Crystal.plugin({
 
     const signOut = async () => {
       leave();
+      await friendActivity?.clear();
       if (inbox) { client.removeChannel(inbox); inbox = null; }
       await client.auth.signOut();
       me = null;
@@ -281,10 +284,12 @@ Crystal.plugin({
           if (room !== mine) return;
           if (status === "SUBSCRIBED") {
             mine.live = true;
+            friendActivity?.roomChanged();
             await ch.track(presence());
             paintRoom();
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             mine.live = false;
+            friendActivity?.roomChanged();
             api.ui.toast("Связь с комнатой прервалась, переподключаюсь");
             paintRoom();
           }
@@ -299,6 +304,7 @@ Crystal.plugin({
       if (!room) return;
       const { ch } = room;
       room = null;
+      friendActivity?.roomChanged();
       client?.removeChannel(ch);
       paintRoom();
     };
@@ -512,7 +518,10 @@ Crystal.plugin({
 
     api.ui.addPage({ id: "together", title: "Слушать вместе", icon: ICON.room, render: mount(roomRoot) });
     api.ui.addPage({ id: "account", title: "Аккаунт", hidden: true, icon: ICON.user, render: mount(accountRoot) });
-    Crystal.friends?.start(api, config);
+    friendActivity = Crystal.friends?.start(api, config, {
+      code: () => room?.live ? room.code : null,
+      join: code => { if (!cleanCode(code)) return; join(code, false); api.ui.navigate("page", "together"); }
+    });
     api.ui.addCommand({ title: "Создать комнату и слушать вместе", run: () => { api.ui.navigate("page", "together"); if (me && !room) join(newCode(), true); } });
 
     this.settings = el => {

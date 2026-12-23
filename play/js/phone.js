@@ -14,7 +14,6 @@
   const HOME = '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>';
   const FIND = '<svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm6.3 10.9 4.4 4.4-1.4 1.4-4.4-4.4z"/></svg>';
   const BOOKS = '<svg viewBox="0 0 24 24"><path d="M4 3h2v18H4zm5 0h2v18H9zm5.2.6 1.9-.6 5 17.4-1.9.6z"/></svg>';
-  const FRIENDS = '<svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-1a3.5 3.5 0 0 0 0-7h-1a6 6 0 0 1 0 7zm-7 3c-4.4 0-7 2-7 5v3h14v-3c0-3-2.6-5-7-5zm8 0c-.5 0-1 .1-1.5.2A6.4 6.4 0 0 1 18 18v3h4v-3c0-3-2-5-5-5z"/></svg>';
   const MORE = '<svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>';
   const QUEUE = '<svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h10v2H4zm0 5h10v2H4zm12-4 6 3.5-6 3.5z"/></svg>';
 
@@ -28,7 +27,6 @@
     <button class="nav-item" data-view="home">${HOME}<span>Главная</span></button>
     <button class="nav-item" data-view="search">${FIND}<span>Поиск</span></button>
     <button class="nav-item" data-view="library">${BOOKS}<span>Медиатека</span></button>
-    <button class="nav-item" data-page="friends" hidden>${FRIENDS}<span>Друзья</span></button>
     <button class="nav-item" data-more aria-expanded="false">${MORE}<span>Еще</span></button></nav>`);
   const line = make('<i class="mini-line"></i>');
   const queueChip = make(`<button class="fs-chip phone-only">${QUEUE}<span>Очередь</span></button>`);
@@ -39,12 +37,6 @@
   $(".fs-left").append(extras);
 
   const moreBtn = $("[data-more]", dock);
-  // The account plugin owns this page. Do not expose a dead tab if it is disabled.
-  const dockFriends = $('[data-page="friends"]', dock);
-  events.on("render", () => {
-    dockFriends.hidden = !document.querySelector('.sidebar [data-page="friends"]');
-    dock.classList.toggle("with-friends", !dockFriends.hidden);
-  });
   const sheet = open => {
     body.classList.toggle("more-open", open);
     moreBtn.classList.toggle("active", open);
@@ -79,6 +71,7 @@
     sheet(false);
     Crystal.panel.leave();
   });
+  $("#socialTop").addEventListener("click", e => { if (e.target.closest("button")) { sheet(false); Crystal.panel.leave(); } });
   $(".sidebar").addEventListener("click", e => { if (e.target.closest("button")) sheet(false); });
   queueChip.addEventListener("click", () => {
     Crystal.card.close();

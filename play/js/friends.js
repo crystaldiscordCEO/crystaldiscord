@@ -15,7 +15,9 @@ Crystal.friends = (() => {
     friend_already: "Вы уже друзья", friend_pending: "Заявка между вами уже есть", friend_request_missing: "Заявка уже обработана",
     friend_required: "Сообщения можно отправлять только друзьям", message_invalid: "Сообщение должно содержать от 1 до 2000 символов",
     friend_migration: "Система друзей пока не настроена на сервере", PGRST202: "Система друзей пока не настроена на сервере",
-    friend_network: "Сервер не отвечает. Проверь интернет", friend_bad_server: "Не удалось подключиться к серверу"
+    friend_network: "Сервер не отвечает. Проверь интернет", friend_bad_server: "Не удалось подключиться к серверу",
+    room_unavailable: "Друг уже вышел из комнаты или отключил статус", room_request_pending: "Запрос уже отправлен. Подожди ответа",
+    room_request_missing: "Запрос уже обработан или истёк", room_invalid: "Неверный код комнаты"
   };
   const explain = err => errors[err?.code] || errors[err?.message || err] || "Не получилось выполнить действие. Попробуй ещё раз";
   let live = null;
@@ -45,12 +47,94 @@ Crystal.friends = (() => {
     return `<button class="btn" data-friend-profile-add="${esc(p.id)}">Добавить в друзья</button>`;
   };
 
-  const start = (api, config) => {
+  const start = (api, config, roomApi = null) => {
     const root = document.createElement("div");
     root.className = "soc friends-page";
     let account = null, list = empty(), chat = null, listTicket = 0, historyTicket = 0;
     let listError = "", loading = false, disposed = false, polling = false, mutating = false, sending = false;
     let listSignature = "";
+    let activity = { activity: [], incoming: [], outgoing: [] }, activityError = "";
+    let sharing = false, publishing = null, publishAgain = false, lastPublished = "", lastPublishTime = 0, suppressSharing = false;
+    const knownIncoming = new Set(), knownAccepted = new Set();
+    const top = document.querySelector("#socialTop");
+    let navButton = null;
+    if (top) {
+      navButton = document.createElement("button");
+      navButton.className = "nav-item friend-top";
+      navButton.dataset.page = "friends";
+      navButton.title = "Друзья";
+      navButton.innerHTML = ICON + "<span>Друзья</span>";
+      top.prepend(navButton);
+    }
+    const activityRpc = async (a, name, args = {}) => {
+      if (!current(a)) throw new Error("signin");
+      const { data, error } = await a.client.rpc(name, args);
+      if (error) throw error;
+      return data;
+    };
+    const activityOf = id => activity.activity.find(p => p.id === id);
+    const outgoingOf = id => activity.outgoing.find(r => r.receiver_id === id);
+    const trackLabel = p => [p.title, p.artist].filter(Boolean).join(" — ");
+    const storageKey = a => "shareListening." + a.id;
+    const activityPayload = () => {
+      const t = api.player.current();
+      const playing = t && !api.audio.paused;
+      return { share_activity: sharing && !suppressSharing, title: playing ? String(t.title || "").slice(0,200) : null,
+        artist: playing ? String(t.artist || "").slice(0,200) : null, live_room: roomApi.code() };
+    };
+    const publishActivity = async (force = false) => {
+      if (!roomApi || !account || disposed || (!sharing && !force)) return;
+      if (publishing) { publishAgain = true; return publishing; }
+      const a = account, payload = activityPayload();
+      if (!payload.share_activity) { payload.title = null; payload.artist = null; payload.live_room = null; }
+      const signature = JSON.stringify(payload);
+      if (!force && signature === lastPublished && Date.now() - lastPublishTime < 25000) return;
+      publishing = (async () => {
+        try {
+          await activityRpc(a, "friend_activity_update", payload);
+          if (current(a)) { lastPublished = signature; lastPublishTime = Date.now(); }
+        } catch { /* Refresh will show an unavailable feature; retry the heartbeat. */ }
+      })();
+      try { await publishing; } finally {
+        publishing = null;
+        if (publishAgain) { publishAgain = false; await publishActivity(true); }
+      }
+    };
+    const clearActivity = async () => {
+      if (!roomApi || !account || (!sharing && !lastPublished)) return;
+      suppressSharing = true;
+      if (publishing) await publishing;
+      await publishActivity(true);
+    };
+    const roomChanged = () => { if (sharing && !suppressSharing) publishActivity(); };
+    const refreshActivity = async (a, ticket) => {
+      if (!roomApi || !a) return;
+      try {
+        const data = await activityRpc(a, "friend_activity_list");
+        if (!current(a) || ticket !== listTicket) return;
+        activity = { activity: data?.activity || [], incoming: data?.incoming || [], outgoing: data?.outgoing || [] };
+        activityError = "";
+        for (const r of activity.incoming) if (!knownIncoming.has(r.id)) {
+          knownIncoming.add(r.id);
+          const p = list.friends.find(p => p.id === r.sender_id);
+          ui.toast((p?.nickname || "Друг") + " просит присоединиться к комнате. Открой «Друзья»");
+        }
+        for (const r of activity.outgoing) if (r.status === "accepted" && !knownAccepted.has(r.id)) {
+          knownAccepted.add(r.id); ui.toast("Друг принял запрос. Войди в комнату через «Друзья»");
+        }
+      } catch (e) {
+        if (current(a) && ticket === listTicket) { activity = { activity: [], incoming: [], outgoing: [] }; activityError = e?.code === "PGRST202" ? "Статус музыки пока не настроен на сервере" : "Не удалось обновить статус музыки"; }
+      }
+    };
+    const roomButtons = p => {
+      if (!roomApi) return "";
+      const req = outgoingOf(p.id);
+      if (req?.status === "pending") return '<small>Запрос отправлен</small>';
+      if (req?.status === "accepted") return `<button class="chip" data-room-claim="${esc(req.id)}">Войти в комнату</button>`;
+      if (req?.status === "rejected") return '<small>Запрос отклонён</small>';
+      if (activityOf(p.id)?.in_room) return `<button class="chip" data-room-request="${esc(p.id)}">Запросить вход</button>`;
+      return "";
+    };
     const find = sel => root.querySelector(sel);
     const visible = () => api.state.view === "page" && api.state.param === "friends" && !document.hidden;
     const current = a => !disposed && account === a && Crystal.account === a;
@@ -58,29 +142,35 @@ Crystal.friends = (() => {
     const count = n => n > 99 ? "99+" : String(n);
     const unread = p => Number(p.unread) || 0;
     const navBadge = () => {
-      const navs = document.querySelectorAll('.nav-item[data-page="friends"]');
-      const n = list.incoming.length + list.friends.reduce((sum, p) => sum + unread(p), 0);
-      for (const nav of navs) {
-        let badge = nav.querySelector(".friends-badge");
-        if (!badge) { badge = document.createElement("em"); badge.className = "friends-badge"; nav.append(badge); }
-        badge.hidden = !n;
-        badge.textContent = n ? count(n) : "";
-        if (n) nav.setAttribute("aria-label", `Друзья: ${n} новых заявок и сообщений`);
-        else nav.removeAttribute("aria-label");
-      }
+      const nav = document.querySelector('.nav-item[data-page="friends"]');
+      if (!nav) return;
+      const n = list.incoming.length + activity.incoming.length + activity.outgoing.filter(r => r.status === "accepted").length + list.friends.reduce((sum, p) => sum + unread(p), 0);
+      let badge = nav.querySelector(".friends-badge");
+      if (!badge) { badge = document.createElement("em"); badge.className = "friends-badge"; nav.append(badge); }
+      badge.hidden = !n;
+      badge.textContent = n ? count(n) : "";
+      if (n) nav.setAttribute("aria-label", `Друзья: ${n} новых заявок и сообщений`);
+      else nav.setAttribute("aria-label", "Друзья");
     };
-    const row = (p, buttons) => `<div class="person friend-row ${chat?.id === p.id ? "chosen" : ""}">
-      <button class="friend-person" data-friend-person="${esc(p.id)}" title="Открыть профиль">${profile.avatar(person(p), 38)}<b>${profile.nameOf(person(p))}</b></button>${buttons}</div>`;
+    const row = (p, buttons, showActivity = false) => {
+      const a = showActivity ? activityOf(p.id) : null;
+      const label = a?.title ? trackLabel(a) : a ? "Сейчас не слушает" : "Статус скрыт или не в сети";
+      return `<div class="person friend-row ${chat?.id === p.id ? "chosen" : ""}">
+      <button class="friend-person" data-friend-person="${esc(p.id)}" title="Открыть профиль">${profile.avatar(person(p), 38)}<span class="friend-meta"><b>${profile.nameOf(person(p))}</b>${showActivity && roomApi ? `<small class="friend-activity ${a?.title ? "playing" : ""}">${esc(label)}</small>${a?.in_room ? '<small class="friend-activity-room">В комнате</small>' : ""}` : ""}</span></button><div class="friend-room-actions">${buttons}</div></div>`;
+    };
     const section = (title, items, render, note) => `<section class="soc-card friends-list"><h3>${title} <small>${items.length}</small></h3>${items.length ? items.map(render).join("") : `<div class="hint">${note}</div>`}</section>`;
     const paintList = () => {
       navBadge();
       const el = find("[data-friend-list]");
       if (!el) return;
-      const signature = JSON.stringify([list, listError, loading, chat?.id]);
+      const signature = JSON.stringify([list, listError, loading, chat?.id, activity, activityError]);
       if (signature === listSignature) return;
       listSignature = signature;
       const status = listError ? `<div class="friend-status" role="status">${esc(listError)} <button class="chip" data-friend-refresh>Повторить</button></div>` : loading ? '<div class="hint" role="status">Загружаю список…</div>' : "";
-      el.innerHTML = status + section("Друзья", list.friends, p => row(p, `<button class="chip" data-friend-chat="${esc(p.id)}">Написать${unread(p) ? ` <span class="friends-badge">${count(unread(p))}</span>` : ""}</button><button class="chip friend-remove" aria-label="Удалить из друзей" title="Удалить из друзей" data-friend-remove="${esc(p.id)}">×</button>`), "Пока нет друзей. Добавь кого-нибудь по нику.")
+      const incomingRooms = activity.incoming.map(r => ({ ...list.friends.find(p => p.id === r.sender_id), request_id: r.id })).filter(p => p.id);
+      el.innerHTML = status + (activityError ? `<div class="hint" role="status">${esc(activityError)}</div>` : "") +
+        (incomingRooms.length ? section("Запросы на вход в комнату", incomingRooms, p => row(p, `<small>Хочет слушать вместе</small><button class="chip" data-room-accept="${esc(p.request_id)}">Принять</button><button class="chip" data-room-reject="${esc(p.request_id)}">Отклонить</button>`), "") : "") +
+        section("Друзья", list.friends, p => row(p, `<button class="chip" data-friend-chat="${esc(p.id)}">Написать${unread(p) ? ` <span class="friends-badge">${count(unread(p))}</span>` : ""}</button><button class="chip friend-remove" aria-label="Удалить из друзей" title="Удалить из друзей" data-friend-remove="${esc(p.id)}">×</button>${roomButtons(p)}`, true), "Пока нет друзей. Добавь кого-нибудь по нику.")
         + section("Входящие заявки", list.incoming, p => row(p, `<button class="chip" data-friend-accept="${esc(p.request_id)}">Принять</button><button class="chip" data-friend-reject="${esc(p.request_id)}">Отклонить</button>`), "Нет новых заявок")
         + section("Отправленные", list.outgoing, p => row(p, '<small>Ожидает ответа</small>'), "Нет отправленных заявок");
     };
@@ -123,7 +213,8 @@ Crystal.friends = (() => {
         navBadge();
         return;
       }
-      root.innerHTML = `<h1>Друзья</h1><div class="sub">Добавляй друзей по нику, отправляй личные сообщения.</div>
+      root.innerHTML = `<h1>Друзья</h1><div class="sub">Добавляй друзей по нику, отправляй личные сообщения и слушай музыку вместе.</div>
+        ${roomApi ? `<label class="soc-card friend-sharing"><span><b>Показывать друзьям, что я слушаю</b><small>Песня и наличие комнаты видны только друзьям. Код комнаты отправляется после твоего согласия.</small></span><span class="switch"><input type="checkbox" data-activity-share ${sharing ? "checked" : ""}><i></i></span></label>` : ""}
         <form class="soc-card friend-add" data-friend-add><label for="friendNick">Ник пользователя</label><div><input class="field" id="friendNick" name="nickname" placeholder="Введи точный ник" minlength="3" maxlength="24" required autocomplete="off"><button class="btn" type="submit">Добавить в друзья</button></div></form>
         <div class="friends-layout"><div data-friend-list></div><section class="soc-card friends-chat" data-friend-chat-panel aria-label="Личные сообщения"></section></div>`;
       paintList(); paintChat();
@@ -137,6 +228,8 @@ Crystal.friends = (() => {
         if (!current(a) || ticket !== listTicket) return;
         list = { friends: result?.friends || [], incoming: result?.incoming || [], outgoing: result?.outgoing || [] };
         listError = "";
+        await refreshActivity(a, ticket);
+        if (!current(a) || ticket !== listTicket) return;
         if (chat && !list.friends.some(p => p.id === chat.id)) { chat = null; paintChat(); }
       } catch (e) {
         if (current(a) && ticket === listTicket) listError = explain(e);
@@ -204,6 +297,10 @@ Crystal.friends = (() => {
       if (account === next) return;
       listTicket++; historyTicket++;
       account = next; list = empty(); chat = null; listError = ""; loading = !!account;
+      activity = { activity: [], incoming: [], outgoing: [] }; activityError = "";
+      knownIncoming.clear(); knownAccepted.clear(); lastPublished = ""; lastPublishTime = 0; suppressSharing = false;
+      sharing = !!(roomApi && account && api.storage.get(storageKey(account), false));
+      if (sharing) publishActivity(true);
       paint(); if (account) refreshList();
     };
     const poll = async () => {
@@ -212,6 +309,27 @@ Crystal.friends = (() => {
       polling = true;
       try { await refreshList(); if (visible() && chat && !chat.loading && !sending) await refreshHistory(); }
       finally { polling = false; }
+    };
+    root.addEventListener("change", async e => {
+      if (!roomApi || !account || !e.target.matches("[data-activity-share]")) return;
+      sharing = e.target.checked;
+      suppressSharing = false;
+      api.storage.set(storageKey(account), sharing);
+      await publishActivity(true);
+      await refreshList();
+    });
+    const roomAction = async (name, args, success) => {
+      const a = account;
+      if (!a || mutating) return;
+      mutating = true;
+      try {
+        const result = await activityRpc(a, name, args);
+        if (!current(a)) return;
+        if (success) ui.toast(success);
+        await refreshList();
+        return result;
+      } catch (e) { if (current(a)) ui.toast(explain(e)); }
+      finally { mutating = false; }
     };
     root.addEventListener("submit", async e => {
       const add = e.target.closest("[data-friend-add]");
@@ -257,6 +375,16 @@ Crystal.friends = (() => {
         const p = [...list.friends, ...list.incoming, ...list.outgoing].find(x => x.id === d.friendPerson);
         if (p) profile.open(person(p), b);
       } else if (d.friendChat) openChat(d.friendChat);
+      else if (d.roomRequest) roomAction("room_join_request", { other_id: d.roomRequest }, "Запрос отправлен");
+      else if (d.roomAccept || d.roomReject) {
+        if (d.roomAccept && !roomApi?.code()) { ui.toast("Ты уже вышел из комнаты"); return; }
+        roomAction("room_join_respond", { request_id: d.roomAccept || d.roomReject, accept_request: !!d.roomAccept, live_room: d.roomAccept ? roomApi.code() : null }, d.roomAccept ? "Вход разрешён" : "Запрос отклонён");
+      } else if (d.roomClaim) {
+        if (roomApi?.code() && !window.confirm("Выйти из текущей комнаты и присоединиться к другу?")) return;
+        const a = account;
+        const code = await roomAction("room_join_claim", { request_id: d.roomClaim });
+        if (current(a) && /^[A-Z0-9]{8}$/.test(code || "")) roomApi.join(code);
+      }
       else if (d.friendAccept) mutate("friend_respond", { request_id: d.friendAccept, accept_request: true }, "Друг добавлен");
       else if (d.friendReject) mutate("friend_respond", { request_id: d.friendReject, accept_request: false }, "Заявка отклонена");
       else if (d.friendRemove && window.confirm("Удалить пользователя из друзей? История сообщений останется на сервере.")) mutate("friend_remove", { other_id: d.friendRemove }, "Друг удалён");
@@ -271,23 +399,30 @@ Crystal.friends = (() => {
       } else if (b.dataset.friendProfileChat) openChat(b.dataset.friendProfileChat);
       else { profile.close(); closeChat(); api.ui.navigate("page", "friends"); }
     };
-    const onShow = () => { if (!document.hidden) poll(); };
+    const onShow = () => { if (!document.hidden) { roomChanged(); poll(); } };
     document.addEventListener("click", profileClick);
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("online", poll);
     api.on("account", sync);
     api.on("render", navBadge);
-    api.ui.addPage({ id: "friends", title: "Друзья", icon: ICON, render: el => { el.append(root); if (!root.firstChild) paint(); navBadge(); poll(); } });
+    api.ui.addPage({ id: "friends", title: "Друзья", hidden: !!top, icon: ICON, render: el => { el.append(root); if (!root.firstChild) paint(); navBadge(); poll(); } });
     api.interval(() => { if (account && visible()) poll(); }, 10000);
-    api.interval(() => { if (account && !visible()) poll(); }, 30000);
+    api.interval(() => { if (account && !visible()) poll(); }, 10000);
+    if (roomApi) {
+      api.on("trackchange", roomChanged);
+      api.on("play", roomChanged);
+      api.on("pause", roomChanged);
+      api.interval(roomChanged, 25000);
+    }
     api.onDispose(() => {
-      disposed = true; account = null; list = empty(); chat = null; live = null;
+      clearActivity(); navButton?.remove(); disposed = true; account = null; list = empty(); chat = null; live = null;
       document.removeEventListener("click", profileClick);
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("online", poll); root.remove();
     });
     live = { list: () => list, closeChat };
     sync();
+    return { roomChanged, clear: clearActivity };
   };
 
   return { start, profileButtons, rpc, explain, closeChat: () => live?.closeChat() || false };

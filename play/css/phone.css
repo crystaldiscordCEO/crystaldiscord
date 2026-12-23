@@ -15,14 +15,21 @@ body.phone {
   html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
 }
 body.phone .app, body.phone.panel-shut .app { display: block; height: 100dvh; padding: 0; }
-body.phone .main { position: absolute; inset: 0; padding-top: var(--top); border-radius: 0; background: none; box-shadow: none; }
+body.phone .main { position: absolute; inset: calc(var(--top) + 52px) 0 0; padding-top: 0; border-radius: 0; background: none; box-shadow: none; }
 body.phone .main::before { display: none; }
 body.phone .main::after { border-radius: 0; height: 260px; }
 body.phone .topbar { padding: 12px 16px 8px; }
 body.phone .search-box { width: 100%; padding: 12px 16px; }
 body.phone .search-box input, body.phone .field, body.phone input[type="text"], body.phone input[type="search"], body.phone textarea { font-size: 16px; min-width: 0; }
 body.phone .stats { display: none; }
-body.phone:not(.searching) .topbar { display: none; }
+body.phone .app > .topbar { position: fixed; z-index: 31; top: var(--top); left: 0; right: 0; height: 52px; padding: 4px 12px; }
+body.phone:not(.searching) .topbar { justify-content: flex-end; }
+body.phone:not(.searching) .topbar .search-box { display: none; }
+body.phone .social-top .nav-item { min-height: 38px; min-width: 38px; justify-content: center; }
+body.phone:not(.searching) .social-top .nav-item > span { display: inline; }
+body.phone.searching .social-top .nav-item > span { display: none; }
+body.phone .social-top .me-chip { max-width: 145px; }
+body.phone .friend-chat-open .friend-sharing { display: none; }
 body.phone .sources { margin: 0 16px 8px; }
 body.phone .view { margin: 0; padding: 14px 16px calc(var(--dock) + var(--mini) + var(--low) + 34px); scrollbar-width: none; overscroll-behavior: contain; }
 body.phone.video .view { padding-bottom: calc(var(--dock) + var(--mini) + var(--low) + 276px); }
@@ -181,9 +188,7 @@ body:has(.home-screen) .modal:not(.home-screen) { display: none; }
 .home-screen .btn { width: 100%; margin-top: 18px; justify-content: center; }
 
 /* A separate conversation screen on touch devices; Back keeps the friend list. */
-body.phone .dock.with-friends { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 body.phone .dock .nav-item[hidden] { display: none; }
-body.phone .dock .friends-badge { position: absolute; top: 1px; left: calc(50% + 6px); min-width: 17px; padding: 1px 5px; background: var(--accent); color: var(--bg); pointer-events: none; }
 body.phone .friends-page .friends-layout { grid-template-columns: minmax(0, 1fr); }
 body.phone .friends-page:not(.friend-chat-open) .friends-chat,
 body.phone .friend-chat-open > h1,
@@ -195,7 +200,7 @@ body.phone .friends-page .friend-row .chip { min-height: 36px; }
 body.phone .friends-page .friend-person { min-height: 44px; }
 body.phone .friends-page .friends-list h3 { margin: 0 0 10px; }
 body.phone .friends-page .friends-chat { min-height: 0; gap: 12px; }
-body.phone .friends-page .friend-history { height: clamp(180px, calc(100dvh - var(--top) - var(--low) - var(--dock) - var(--mini) - 190px), 580px); overscroll-behavior: contain; }
+body.phone .friends-page .friend-history { height: clamp(180px, calc(100dvh - var(--top) - var(--low) - var(--dock) - var(--mini) - 242px), 580px); overscroll-behavior: contain; }
 body.phone .friends-page .friend-compose { flex-wrap: nowrap; }
 body.phone .friends-page .friend-msg-label { flex: 1; min-width: 0; }
 body.phone .friends-page .friend-compose .btn { flex: none; width: auto; font-size: 13px; padding-inline: 12px; min-height: 44px; }
