@@ -476,6 +476,13 @@ Crystal.plugin({
         invite();
       };
 
+      const expect = w => setTimeout(() => {
+        if (w !== now || !w.starting) return;
+        if (document.hidden) { expect(w); return; }
+        w.widget.pause();
+        refuse(w);
+      }, QUIET);
+
       const halt = () => {
         ask.hidden = true;
         if (!now) return;
@@ -526,11 +533,7 @@ Crystal.plugin({
           ask.hidden = true;
           w.free = w.starting = true;
           w.widget.play();
-          setTimeout(() => {
-            if (w !== now || !w.starting) return;
-            w.widget.pause();
-            refuse(w);
-          }, QUIET);
+          expect(w);
         },
         pause: halt,
         stop() { halt(); now = null; },

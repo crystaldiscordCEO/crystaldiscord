@@ -9,7 +9,6 @@
   const DRIFT = 1.5;
 
   const hush = new Audio("assets/silence.mp3");
-  hush.loop = true;
 
   let told = { at: 0, time: 0, duration: 0 };
   let resting = 0;
@@ -38,11 +37,21 @@
   };
 
   const sound = on => {
+    hush.loop = true;
+    if (hush.error) hush.load();
     if (on) hush.play().catch(() => {});
     else hush.pause();
     tell();
   };
 
+  const renew = () => {
+    if (hush.paused || !hush.duration) return;
+    hush.loop = false;
+    hush.currentTime = hush.duration - .2;
+  };
+
+  hush.addEventListener("ended", () => sound(wanted()));
+  hush.addEventListener("error", () => { if (!hush.loop) sound(wanted()); });
   hush.addEventListener("timeupdate", () => {
     if (wanted()) idle = 0;
     else if (!idle) idle = Date.now();
@@ -54,8 +63,12 @@
     [300, 600, 900].forEach(ms => setTimeout(() => sound(wanted() || !hush.paused), ms));
   }, true);
 
-  events.on("play", () => { clearTimeout(resting); sound(wanted()); });
-  events.on("pause", () => { tell(); clearTimeout(resting); resting = setTimeout(() => hush.pause(), 300); });
+  events.on("play", () => {
+    clearTimeout(resting);
+    if (hush.paused || hush.error || !wanted()) sound(wanted());
+    else { tell(); renew(); }
+  });
+  events.on("pause", () => { tell(); clearTimeout(resting); resting = setTimeout(renew, 300); });
   events.on("ended", () => clearTimeout(resting));
   events.on("time", time => {
     const passed = media.paused ? 0 : (Date.now() - told.at) / 1000;
