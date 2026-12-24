@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Crystal Launcher — единый установщик Crystalfy, Crystal и CrystalDiscord для Windows. Три приложения и 12 тем, включая «Жидкий хром».">
+<meta name="theme-color" content="#070708">
+<title>Crystal Launcher — Crystal Apps</title>
+<link rel="icon" href="launcher-assets/icon.png">
+<style>
+:root{color-scheme:dark;font-family:"Segoe UI Variable","Segoe UI",Inter,system-ui,sans-serif;--bg:#060607;--text:#f6f6f9;--muted:#a0a0aa;--line:#ffffff1a;--panel:#121216df}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--text);background:var(--bg)}a{color:inherit;text-decoration:none}a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:4px}button{font:inherit;color:inherit;cursor:pointer}
+.bg{position:fixed;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,#0002,#060607dd 65%,#060607),url("launcher-assets/chrome.jpg") center top/cover no-repeat}
+.wrap{width:min(1120px,calc(100% - 44px));margin:auto}
+nav{position:sticky;top:0;z-index:10;background:#09090bd6;border-bottom:1px solid var(--line);backdrop-filter:blur(20px)}
+.navinner{display:flex;align-items:center;justify-content:space-between;gap:15px;min-height:70px}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:-.4px;white-space:nowrap}.brand img{width:37px;height:37px;border-radius:10px}
+.navlinks{display:flex;gap:18px;align-items:center;color:#b8b8c0;font-size:13px;font-weight:600;flex-wrap:wrap;justify-content:flex-end}.navlinks a:hover{color:white}.navlinks .on{color:white}
+.lang{display:flex;border:1px solid var(--line);border-radius:9px;padding:3px;flex:none}.lang button{border:0;background:transparent;padding:5px 7px;border-radius:6px;color:#91919b;font-weight:650;font-size:11px}.lang button.active{background:#ffffff17;color:#fff}
+.hero{padding:80px 0 42px;text-align:center;position:relative}.kicker{color:#babac7;text-transform:uppercase;font-size:11px;font-weight:750;letter-spacing:2.7px}.hero h1{font-size:clamp(48px,8.5vw,110px);line-height:.98;letter-spacing:-.065em;font-weight:800;margin:20px auto 16px;background:linear-gradient(#fff 24%,#aaaab6);color:transparent;background-clip:text;-webkit-background-clip:text}.hero h2{font-size:clamp(20px,3vw,34px);font-weight:650;letter-spacing:-.04em;margin:0 0 12px}.hero p{margin:0 auto 25px;max-width:620px;color:#b8b8c4;font-size:16px;line-height:1.55}.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:14px 22px;border-radius:13px;font-weight:750;border:1px solid var(--line);background:#ffffff09;transition:transform .23s,background .23s;min-height:46px}.btn:hover{transform:translateY(-2px);background:#ffffff14}.btn.primary{background:linear-gradient(135deg,#fff,#d5d5df);color:#09090d;border-color:#fff;box-shadow:0 10px 38px #ffffff28}.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.meta{color:#a7a7b0;font-size:12px;font-variant-numeric:tabular-nums;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.preview{margin:0 auto 52px;width:min(100%,1000px);padding:10px;border:1px solid #ffffff25;background:#ffffff06;border-radius:24px;box-shadow:0 38px 80px #000b,0 1px 0 #ffffff17 inset}.preview img{width:100%;height:auto;display:block;border-radius:15px}
+.band{padding:36px 0}.bandhead{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}.bandhead h2{font-size:clamp(25px,4vw,36px);letter-spacing:-.035em;margin:0}.bandhead p{font-size:13px;color:var(--muted);margin:0}
+.products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.product{background:radial-gradient(ellipse at 9% 0%,#ffffff13,transparent 58%),var(--panel);border:1px solid var(--line);border-radius:19px;padding:22px;display:flex;flex-direction:column;gap:12px}.product img{width:46px;height:46px;border-radius:12px;display:block}.product h3{margin:0;font-size:22px;letter-spacing:-.6px}.product p{color:var(--muted);font-size:14px;line-height:1.55;margin:0}.product .ver{font-size:12px;color:#c6c6d0;margin-top:auto}.product a{color:#d7d7e1;font-size:13px;font-weight:700}.product a:hover{text-decoration:underline}
+.theme-section{display:grid;grid-template-columns:1fr 1.65fr;gap:34px;align-items:center}.theme-section h2{font-size:clamp(29px,4vw,41px);letter-spacing:-.035em;margin:9px 0 12px}.theme-section p{color:var(--muted);line-height:1.65}.theme-section img{width:100%;height:auto;border-radius:17px;border:1px solid var(--line);box-shadow:0 20px 50px #0008}
+.note{padding:19px;border:1px solid var(--line);border-radius:16px;background:#ffffff07;color:#a6a6b0;line-height:1.65;font-size:13px}.note strong{color:white}.note a{text-decoration:underline}.hash{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#aaaab1}
+footer{padding:27px 0 34px;border-top:1px solid var(--line);margin-top:42px}.footer{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#92929b;font-size:12px}.footer a:hover{color:#fff}
+@media(max-width:730px){.wrap{width:min(100% - 28px,1120px)}.navinner{min-height:65px;flex-wrap:wrap;padding:9px 0}.navlinks{gap:12px;width:100%;justify-content:flex-start;order:3;flex-wrap:wrap}.hero{padding:54px 0 28px}.hero h1{font-size:clamp(46px,12vw,76px)}.hero p{font-size:14px}.products{grid-template-columns:1fr}.preview{padding:5px;border-radius:15px;margin-bottom:20px}.preview img{border-radius:10px}.theme-section{grid-template-columns:1fr;gap:16px}.band{padding:24px 0}.bandhead{align-items:flex-start;flex-direction:column}.btn{padding:12px 17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<nav><div class="wrap navinner">
+<a class="brand" href="launcher.html"><img src="launcher-assets/icon.png" alt="">Crystal Launcher</a>
+<div class="navlinks"><a href="./">CrystalDiscord</a><a href="browser.html">Crystal</a><a href="music.html">Crystalfy</a><a class="on" href="launcher.html" aria-current="page" data-en="Launcher">Лаунчер</a></div>
+<div class="lang" role="group" aria-label="Язык"><button type="button" class="active" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button></div>
+</div></nav>
+<main class="wrap">
+<header class="hero">
+<div class="kicker" data-en="Crystal ecosystem · Version 1.1">Crystal ecosystem · Версия 1.1</div>
+<h1>Crystal Launcher</h1>
+<h2 data-en="Three apps. One launch.">Три приложения. Один запуск.</h2>
+<p data-en="Your music, browser and Discord customization in one portable Windows app. Choose what to install and make it your own with 12 themes.">Твоя музыка, браузер и персонализация Discord в одном портативном приложении для Windows. Выбирай, что установить, и настрой оформление под себя.</p>
+<div class="actions">
+<a class="btn primary" id="download" href="https://github.com/crystaldiscordCEO/crystaldiscord/releases/download/launcher-v1.1.0/CrystalLauncher-1.1.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg><span data-en="Download for Windows">Скачать для Windows</span></a>
+<a class="btn" href="https://github.com/crystaldiscordCEO/crystaldiscord/tree/crystal-launcher/launcher" data-en="Source code">Исходный код</a>
+</div>
+<div class="meta"><span>Windows 10 / 11 x64</span><span>•</span><span>88,7 MB</span><span>•</span><span data-en="All installers included">Все установщики внутри</span></div>
+</header>
+<figure class="preview"><img src="launcher-assets/home.webp" width="1080" height="790" alt="Crystal Launcher в теме Жидкий хром"></figure>
+<section class="band">
+<div class="bandhead"><h2 data-en="Your Crystal apps">Твои приложения</h2><p data-en="Included in this offline bundle">Входят в автономный комплект</p></div>
+<div class="products">
+<article class="product"><img src="music-64.png" alt=""><h3>Crystalfy</h3><p data-en="Favorite music, personal playlists and listening together.">Любимая музыка, личные подборки и совместное прослушивание.</p><span class="ver">v1.2.1</span><a href="music.html" data-en="About Crystalfy →">О Crystalfy →</a></article>
+<article class="product"><img src="browser-64.png" alt=""><h3>Crystal</h3><p data-en="A lightweight browser with Crystal Shield and a customizable interface.">Лёгкий браузер с Crystal Shield и настраиваемым интерфейсом.</p><span class="ver">v0.9.0</span><a href="browser.html" data-en="About Crystal →">О Crystal →</a></article>
+<article class="product"><img src="crystal-64.png" alt=""><h3>CrystalDiscord</h3><p data-en="An unofficial Discord mod: themes, cosmetics and plugins.">Неофициальная модификация Discord: темы, косметика и плагины.</p><span class="ver" data-en="Build c309b36">Сборка c309b36</span><a href="./" data-en="About CrystalDiscord →">О CrystalDiscord →</a></article>
+</div>
+</section>
+<section class="band theme-section">
+<div><span class="kicker" data-en="Make it yours">Твой стиль</span><h2 data-en="12 themes. A different mood in one click.">12 тем. Настроение меняется в один клик.</h2><p data-en="Liquid Chrome by default, plus Amethyst, Sakura, Obsidian, Nord and light palettes. The selected theme stays saved between launches.">«Жидкий хром» по умолчанию, а также «Аметист», «Сакура», «Обсидиан», «Север» и светлые палитры. Выбранная тема сохраняется между запусками.</p></div>
+<img src="launcher-assets/themes.webp" width="1080" height="790" loading="lazy" alt="Галерея 12 тем Crystal Launcher">
+</section>
+<section class="band">
+<div class="note"><strong data-en="Before installing">Перед установкой</strong><p data-en="The launcher is portable and includes the original installers. Requires Microsoft Edge WebView2 Runtime. The apps themselves may require internet. CrystalDiscord is unofficial and its use may violate Discord's rules. Launcher 1.1 is not Authenticode-signed. Do not disable Windows security.">Лаунчер портативный и содержит оригинальные установщики. Нужен Microsoft Edge WebView2 Runtime. Самим приложениям может понадобиться интернет. CrystalDiscord является неофициальной модификацией Discord, и её использование может нарушать правила Discord. Launcher 1.1 не имеет подписи Authenticode. Не отключай защиту Windows.</p><a href="https://github.com/crystaldiscordCEO/crystaldiscord/releases/tag/launcher-v1.1.0" data-en="Release and checksums on GitHub">Релиз и контрольные суммы на GitHub</a><p class="hash">SHA-256: 0645cb876e47515f0a705c65c49ed66da0c6b390da38e8ad98a46f17049b63be</p></div>
+</section>
+</main>
+<footer><div class="wrap footer"><span>Crystal Apps · Crystal Launcher 1.1</span><a href="./">CrystalDiscord</a><a href="browser.html">Crystal</a><a href="music.html">Crystalfy</a><a href="https://github.com/crystaldiscordCEO/crystaldiscord/tree/crystal-launcher/launcher">GitHub</a></div></footer>
+<script>
+(()=>{let chosen="ru";const elems=[...document.querySelectorAll("[data-en]")].map(el=>[el,el.textContent,el.dataset.en]);function lang(l){chosen=l==="en"?"en":"ru";document.documentElement.lang=chosen;elems.forEach(([e,ru,en])=>{e.textContent=chosen==="en"?en:ru;});document.querySelectorAll("[data-lang]").forEach(b=>{b.classList.toggle("active",b.dataset.lang===chosen);b.setAttribute("aria-pressed",String(b.dataset.lang===chosen));});try{localStorage.setItem("crystal-launcher-site-lang",chosen)}catch(e){}}document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>lang(b.dataset.lang));try{chosen=localStorage.getItem("crystal-launcher-site-lang")||"ru"}catch(e){}lang(chosen)})();
+</script>
+</body></html>
