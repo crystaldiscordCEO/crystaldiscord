@@ -132,5 +132,5 @@
       if (rule.cssRules) settle(rule.cssRules);
     }
   };
-  if (matchMedia("(hover: none)").matches) addEventListener("load", () => { for (const sheet of document.styleSheets) settle(sheet.cssRules); });
+  if (matchMedia("(hover: none)").matches) document.addEventListener("DOMContentLoaded", () => { for (const sheet of document.styleSheets) settle(sheet.cssRules); });
 })();
