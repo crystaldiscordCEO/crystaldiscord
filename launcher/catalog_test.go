@@ -8,6 +8,13 @@ import (
 )
 
 func TestEmbeddedPackages(t *testing.T) {
+	if len(catalog()) != 4 {
+		t.Fatal("expected 4 applications")
+	}
+	p, ok := lookup("tok")
+	if !ok || p.Version != "0.4.2" || p.Filename != "CrystalTok.exe" {
+		t.Fatal(p)
+	}
 	for _, p := range catalog() {
 		t.Run(p.ID, func(t *testing.T) {
 			if p.Size < 100000 {
@@ -68,5 +75,21 @@ func TestNewer(t *testing.T) {
 		if got := newer(c.a, c.b); got != c.want {
 			t.Fatal(c, got)
 		}
+	}
+}
+
+func TestTokExtraction(t *testing.T) {
+	p, _ := lookup("tok")
+	path, e := extract("tok", t.TempDir())
+	if e != nil {
+		t.Fatal(e)
+	}
+	f, e := os.Open(path)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer f.Close()
+	if e = verified(p, f); e != nil {
+		t.Fatal(e)
 	}
 }

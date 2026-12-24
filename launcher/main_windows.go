@@ -79,6 +79,10 @@ func installedVersion(name string) string {
 func localCatalog() []Product {
 	out := catalog()
 	for i := range out {
+		if out[i].ID == "tok" {
+			out[i] = tokState(out[i])
+			continue
+		}
 		out[i].Installed = installedVersion(out[i].Name)
 		if newer(out[i].Installed, out[i].Version) {
 			out[i].CanInstall = false
@@ -203,11 +207,22 @@ func main() {
 		busy = id
 		mu.Unlock()
 		release := func() { mu.Lock(); busy = ""; mu.Unlock() }
-		if newer(installedVersion(p.Name), p.Version) {
+		if p.ID == "tok" && !tokState(p).CanInstall {
+			release()
+			return InstallResult{State: "blocked", Message: "CrystalTok уже новее комплекта или версия не определена. Открой установленную программу."}, nil
+		}
+		if p.ID != "tok" && newer(installedVersion(p.Name), p.Version) {
 			release()
 			return InstallResult{State: "blocked", Message: "Уже установлена более новая версия. Старый пакет не будет запущен."}, nil
 		}
 		body := "Открыть официальный установщик " + p.Name + "?\n\nУстановщик запустится в обычном режиме. Все действия установки ты сможешь подтвердить в его окне."
+		if p.ID == "tok" {
+			if tokState(p).CanOpen {
+				body = "Открыть установленный и проверенный CrystalTok?"
+			} else {
+				body = "Установить CrystalTok " + p.Version + " для текущего пользователя?\n\nПрограмма будет сохранена в локальной папке Programs. Настройки и аккаунт останутся на месте. CrystalTok — неофициальный клиент TikTok, доступность роликов зависит от TikTok."
+			}
+		}
 		if p.ID == "discord" {
 			body += "\n\nCrystalDiscord — неофициальная модификация Discord. Перед установкой полностью закрой Discord; модификации могут нарушать правила сервиса."
 		}
@@ -224,6 +239,15 @@ func main() {
 				w.Dispatch(func() {
 					w.Eval("window.installFinished && window.installFinished(" + jsLiteral(id) + "," + jsLiteral(detail) + ")")
 				})
+			}
+			if id == "tok" {
+				detail, e := installTok(root, p)
+				if e != nil {
+					finish("CrystalTok: " + e.Error())
+					return
+				}
+				finish(detail)
+				return
 			}
 			exe, err := extract(id, filepath.Join(root, "Packages"))
 			if err != nil {

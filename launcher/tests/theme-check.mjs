@@ -15,7 +15,7 @@ const page=await browser.newPage({viewport:{width:1080,height:790},deviceScaleFa
 let errors=[];page.on("pageerror",e=>errors.push(String(e)));
 await page.addInitScript(()=>{
  window.calls=[];
- window.nativeCatalog=async(t)=>[{id:'crystalfy',version:'1.2.1',size:5457920,installed:'1.1.7',canInstall:true},{id:'crystal',version:'0.9.0',size:10844160,installed:'0.9.0',canInstall:true},{id:'discord',version:'c309b36',size:73393768,installed:'',canInstall:true}];
+ window.nativeCatalog=async(t)=>[{id:'crystalfy',version:'1.2.1',size:5457920,installed:'1.1.7',canInstall:true},{id:'crystal',version:'0.9.0',size:10844160,installed:'0.9.0',canInstall:true},{id:'discord',version:'c309b36',size:73393768,installed:'',canInstall:true},{id:'tok',version:'0.4.2',size:7426560,installed:'0.4.2',canInstall:true,canOpen:true}];
  window.nativeInstall=async(t,id)=>{window.calls.push(id);return {state:'started',message:'Проверяем SHA-256'}};
  window.nativeGetTheme=async()=>localStorage.getItem('mock-theme')||'liquid-chrome';
  window.nativeSetTheme=async(t,id)=>{localStorage.setItem('mock-theme',id);return null;};
@@ -23,12 +23,12 @@ await page.addInitScript(()=>{
 await page.goto(pathToFileURL(htmlPath).href);
 await page.waitForFunction(()=>document.querySelector('[data-id=crystalfy] .install span').textContent==='Обновить');
 assert.equal(await page.locator('body').getAttribute('data-theme'),'liquid-chrome');
-await page.screenshot({path:join(dir,'chrome.png')});
+assert.equal(await page.locator('.card').count(),4);assert.equal(await page.locator('[data-id=tok] .install span').innerText(),'Открыть');await page.screenshot({path:join(dir,'chrome.png')});
 await page.locator('#themes').click();
 assert.equal(await page.locator('#themeView').isVisible(),true);assert.equal(await page.locator('.theme-tile').count(),12);
 await page.screenshot({path:join(dir,'themes.png')});
 for(const el of await page.locator('.theme-tile').all()){const id=await el.getAttribute('data-choice');await el.click();assert.equal(await page.locator('body').getAttribute('data-theme'),id);assert.equal(await page.locator('.theme-tile[aria-pressed=true]').count(),1);}
 await page.locator('[data-choice=amethyst]').click();await page.reload();await page.waitForFunction(()=>document.body.dataset.theme==='amethyst');await page.locator('#themes').click();await page.locator('[data-choice=paper]').click();await page.locator('#home').click();await page.screenshot({path:join(dir,'paper.png')});await page.locator('#themes').click();await page.locator('[data-choice=liquid-chrome]').click();await page.locator('#home').click();
-await page.locator('[data-id=crystalfy] .install').click();await page.waitForFunction(()=>window.calls.length===1);assert.equal(await page.locator('.install:disabled').count(),3);await page.evaluate(()=>window.installFinished('crystalfy','Готово'));await page.waitForFunction(()=>document.querySelector('[data-id=crystalfy] .install span').textContent==='Обновить');
-await page.setViewportSize({width:900,height:690});await page.locator('#themes').click();assert.equal(await page.evaluate(()=>document.querySelector('.main').scrollWidth<=document.querySelector('.main').clientWidth),true);
-assert.deepEqual(errors,[]);await browser.close();console.log('PASS: 12 themes, preview, switch, restore after reload, install bridge and compact layout.');
+await page.locator('[data-id=crystalfy] .install').click();await page.waitForFunction(()=>window.calls.length===1);assert.equal(await page.locator('.install:disabled').count(),4);await page.evaluate(()=>window.installFinished('crystalfy','Готово'));await page.waitForFunction(()=>document.querySelector('[data-id=crystalfy] .install span').textContent==='Обновить');
+await page.locator('[data-id=tok] .install').click();await page.waitForFunction(()=>window.calls.includes('tok'));await page.evaluate(()=>window.installFinished('tok','Открыт'));await page.waitForFunction(()=>!document.querySelector('[data-id=tok] .install').disabled);await page.setViewportSize({width:900,height:690});await page.locator('#themes').click();assert.equal(await page.evaluate(()=>document.querySelector('.main').scrollWidth<=document.querySelector('.main').clientWidth),true);
+assert.deepEqual(errors,[]);console.log('SCREENSHOTS '+dir);await browser.close();console.log('PASS: 12 themes, preview, switch, restore after reload, install bridge and compact layout.');
