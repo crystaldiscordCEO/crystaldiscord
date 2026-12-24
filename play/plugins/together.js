@@ -109,6 +109,7 @@ Crystal.plugin({
       leave();
       await friends?.clear();
       if (inbox) { client.removeChannel(inbox); inbox = null; }
+      await Crystal.community?.leave();
       await client.auth.signOut();
       me = null;
       people.leave();
@@ -662,6 +663,7 @@ Crystal.plugin({
       window.removeEventListener("online", comeBack);
       document.removeEventListener("visibilitychange", onShow);
       Crystal.account = null;
+      Crystal.events.emit("account", null);
       document.removeEventListener("click", popClick);
       profile.close();
       leave();
