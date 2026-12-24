@@ -126,7 +126,6 @@ Crystal.plugin({
             <div><h3>Топ треков</h3>${tracks.map((t, i) => `<div class="stat" style="margin-bottom:8px;padding:12px 14px"><small>${i + 1}. ${esc(t.artist)} · ${Math.round(t.sec / 60)} мин</small><b style="font-size:15px;margin-top:2px">${esc(t.title)}</b>${bar(t.sec, maxT)}</div>`).join("") || '<div class="empty">Послушай что-нибудь</div>'}</div>
             <div><h3>Топ артистов</h3>${artists.map(([a, s], i) => `<div class="stat" style="margin-bottom:8px;padding:12px 14px"><small>${i + 1}. ${Math.round(s / 60)} мин</small><b style="font-size:15px;margin-top:2px">${esc(a)}</b>${bar(s, maxA)}</div>`).join("") || '<div class="empty">Пока пусто</div>'}</div>
           </div>`;
-        Crystal.community?.mount(view);
         view.querySelector("[data-recap]").onclick = () => api.ui.navigate("page", "recap");
       }
     });

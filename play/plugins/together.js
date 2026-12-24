@@ -415,6 +415,7 @@ Crystal.plugin({
         accountRoot.append(Crystal.profileEditor.el);
       }
       Crystal.profileEditor.paint();
+      Crystal.community?.mountPreference(accountRoot);
     };
 
     const paintPeople = () => {

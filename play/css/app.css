@@ -1543,10 +1543,9 @@ body.video .gift-stage { padding-right: 364px; }
 .plus-case { position: absolute; top: 50%; left: 50%; display: grid; grid-template-columns: repeat(3, 50px); gap: 8px; translate: -50% -50%; rotate: -6deg; }
 .plus-case img { position: static; width: 50px; height: 50px; border-radius: 12px; box-shadow: 0 10px 22px -8px #000; }
 
-/* Live aggregate community card: uses existing theme surface and accent. */
-.community-panel{margin:0 0 22px;padding:17px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 8%,var(--surface)),var(--surface));box-shadow:0 12px 30px #0002}
-.community-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.community-head h3{margin:4px 0 0;font-size:20px}.community-head small{letter-spacing:.14em;color:var(--muted);font:700 10px/1.5 system-ui,sans-serif}.community-state{font-size:11px;color:var(--muted);text-align:right}
-.community-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.community-stat{min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:flex;flex-direction:column;justify-content:space-between;gap:7px}.community-stat small{font-size:11px;line-height:1.35;color:var(--muted);display:flex;align-items:center;gap:5px}.community-stat b{font-size:clamp(20px,3vw,30px);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.community-stat i{width:7px;height:7px;border-radius:50%;background:#888;flex:none}.community-listen i{background:var(--accent);box-shadow:0 0 12px var(--accent)}.community-online i{background:#65dba0;box-shadow:0 0 9px #65dba055}
-.community-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}.community-bottom b{color:inherit;margin-left:4px;font-weight:650}.community-bottom label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:11px}.community-bottom input{accent-color:var(--accent)}.community-bottom label[hidden]{display:none}
-.community-hint{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.45}
-@media(max-width:1000px){.community-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.community-panel{padding:12px;border-radius:16px}.community-head h3{font-size:17px}.community-stat{padding:10px}}
+/* Small privacy setting; aggregate counts appear only on the website. */
+.community-preference{margin-top:16px}
+.community-preference h3{margin:0 0 12px}
+.community-preference label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.community-preference input{accent-color:var(--accent)}
+.community-preference .hint{margin:10px 0 0}

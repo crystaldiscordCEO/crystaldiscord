@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="site.css?v=5">
 <link rel="stylesheet" href="home.css?v=3">
 <link rel="stylesheet" href="music.css?v=5">
+<link rel="stylesheet" href="community-live.css?v=1">
 <link rel="stylesheet" href="faces.css?v=1">
 
 <link rel="stylesheet" href="crystal-suite.css?v=1">
@@ -71,6 +72,25 @@
 </header>
 
 <figure class="wrap suite-preview suite-music"><img src="product-art/music.webp" alt="Crystalfy" width="1200" height="720" loading="lazy"><figcaption class="suite-caption" data-suite-en="Crystalfy · design preview based on an existing interface screenshot">Crystalfy · дизайн-превью на основе существующего снимка интерфейса</figcaption></figure>
+
+<section class="band cf-live" id="community" aria-labelledby="cf-live-title">
+  <div class="wrap">
+    <div class="cf-live-panel">
+      <div class="cf-live-head">
+        <div><p class="cf-live-kicker"><span class="cf-live-dot"></span> CRYSTALFY / LIVE</p><h2 id="cf-live-title" data-en="Community right now">Сообщество сейчас</h2></div>
+        <span class="cf-live-state" data-cf-live-state role="status">Загрузка…</span>
+      </div>
+      <dl class="cf-live-grid">
+        <div><dt data-en="Listening now">Слушают сейчас</dt><dd data-cf-live="listening">—</dd></div>
+        <div><dt data-en="Online">В сети</dt><dd data-cf-live="online">—</dd></div>
+        <div><dt data-en="Offline / no signal">Офлайн / нет сигнала</dt><dd data-cf-live="offline">—</dd></div>
+        <div><dt data-en="Total accounts">Всего аккаунтов</dt><dd data-cf-live="total">—</dd></div>
+      </dl>
+      <div class="cf-live-footer"><span data-en="Last registration">Последняя регистрация</span><strong data-cf-live="last_registration">—</strong></div>
+      <p class="cf-live-hint" data-en="Only aggregate account counts are shown, without names or email addresses. After three minutes without a signal an account is counted as offline. Guests, older app versions and devices with activity sharing disabled do not report online status.">Только общие данные зарегистрированных аккаунтов, без имени и почты. Без сигнала 3 минуты — офлайн. Гости, старые версии плеера и устройства с отключённой активностью не передают статус.</p>
+    </div>
+  </div>
+</section>
 
 <section class="band" id="inside">
   <div class="wrap gal" id="gal">
@@ -325,5 +345,6 @@
 <script src="decor.js?v=1"></script>
 <script src="faces.js?v=1"></script>
 <script src="crystal-suite.js?v=1"></script>
+<script src="community-live.js?v=1"></script>
 </body>
 </html>
