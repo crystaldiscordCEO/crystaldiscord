@@ -29,12 +29,13 @@ footer{padding:27px 0 34px;border-top:1px solid var(--line);margin-top:42px}.foo
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 .products{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:1050px){.products{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){.products{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="crystal-suite.css?v=1">
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
 <nav><div class="wrap navinner">
 <a class="brand" href="launcher.html"><img src="launcher-assets/icon.png" alt="">Crystal Launcher</a>
-<div class="navlinks"><a href="./">CrystalDiscord</a><a href="browser.html">Crystal</a><a href="music.html">Crystalfy</a><a href="crystaltok.html">CrystalTok</a><a class="on" href="launcher.html" aria-current="page" data-en="Launcher">Лаунчер</a></div>
+<div class="crystal-suite-tabs" aria-label="Crystal Apps"><a href="./"><img src="crystal-64.png" width="18" height="18" alt=""><span>CrystalDiscord</span></a><a href="browser.html"><img src="browser-64.png" width="18" height="18" alt=""><span>Crystal</span></a><a href="music.html"><img src="music-64.png" width="18" height="18" alt=""><span>Crystalfy</span></a><a href="crystaltok.html"><img src="crystaltok-assets/icon.png" width="18" height="18" alt=""><span>CrystalTok</span></a><a href="launcher.html" aria-current="page"><img src="launcher-assets/icon.png" width="18" height="18" alt=""><span>Crystal Launcher</span></a></div>
 <div class="lang" role="group" aria-label="Язык"><button type="button" class="active" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button></div>
 </div></nav>
 <main class="wrap">
@@ -49,14 +50,14 @@ footer{padding:27px 0 34px;border-top:1px solid var(--line);margin-top:42px}.foo
 </div>
 <div class="meta"><span>Windows 10 / 11 x64</span><span>•</span><span>95,8 MB</span><span>•</span><span data-en="All four packages included">Все четыре пакета внутри</span></div>
 </header>
-<figure class="preview"><img src="launcher-assets/home.webp" width="1080" height="790" alt="Crystal Launcher в теме Жидкий хром"></figure>
+<figure class="wrap suite-preview suite-launcher"><img src="product-art/launcher.webp" alt="Crystal Launcher" width="1200" height="720" loading="lazy"><figcaption class="suite-caption" data-suite-en="Crystal Launcher · design preview based on an existing interface screenshot">Crystal Launcher · дизайн-превью на основе существующего снимка интерфейса</figcaption></figure>
 <section class="band">
 <div class="bandhead"><h2 data-en="Your Crystal apps">Твои приложения</h2><p data-en="Included in this offline bundle">Входят в автономный комплект</p></div>
 <div class="products">
-<article class="product"><img src="music-64.png" alt=""><h3>Crystalfy</h3><p data-en="Favorite music, personal playlists and listening together.">Любимая музыка, личные подборки и совместное прослушивание.</p><span class="ver">v1.2.1</span><a href="music.html" data-en="About Crystalfy →">О Crystalfy →</a></article>
-<article class="product"><img src="browser-64.png" alt=""><h3>Crystal</h3><p data-en="A lightweight browser with Crystal Shield and a customizable interface.">Лёгкий браузер с Crystal Shield и настраиваемым интерфейсом.</p><span class="ver">v0.9.0</span><a href="browser.html" data-en="About Crystal →">О Crystal →</a></article>
-<article class="product"><img src="crystal-64.png" alt=""><h3>CrystalDiscord</h3><p data-en="An unofficial Discord mod: themes, cosmetics and plugins.">Неофициальная модификация Discord: темы, косметика и плагины.</p><span class="ver" data-en="Build c309b36">Сборка c309b36</span><a href="./" data-en="About CrystalDiscord →">О CrystalDiscord →</a></article>
-<article class="product"><img src="crystaltok-assets/icon.png" alt=""><h3>CrystalTok</h3><p data-en="TikTok on Windows: themes, watch rooms and signed app updates.">TikTok на Windows: темы, комнаты совместного просмотра и подписанные обновления.</p><span class="ver">v0.4.2</span><a href="crystaltok.html" data-en="About CrystalTok →">О CrystalTok →</a></article>
+<article class="product suite-launch-product"><img class="suite-product-art" src="product-art/music.webp" width="1200" height="720" alt="" loading="lazy"><img src="music-64.png" alt=""><h3>Crystalfy</h3><p data-en="Favorite music, personal playlists and listening together.">Любимая музыка, личные подборки и совместное прослушивание.</p><span class="ver">v1.2.1</span><a href="music.html" data-en="About Crystalfy →">О Crystalfy →</a></article>
+<article class="product suite-launch-product"><img class="suite-product-art" src="product-art/browser.webp" width="1200" height="720" alt="" loading="lazy"><img src="browser-64.png" alt=""><h3>Crystal</h3><p data-en="A lightweight browser with Crystal Shield and a customizable interface.">Лёгкий браузер с Crystal Shield и настраиваемым интерфейсом.</p><span class="ver">v0.9.0</span><a href="browser.html" data-en="About Crystal →">О Crystal →</a></article>
+<article class="product suite-launch-product"><img class="suite-product-art" src="product-art/discord.webp" width="1200" height="720" alt="" loading="lazy"><img src="crystal-64.png" alt=""><h3>CrystalDiscord</h3><p data-en="An unofficial Discord mod: themes, cosmetics and plugins.">Неофициальная модификация Discord: темы, косметика и плагины.</p><span class="ver" data-en="Build c309b36">Сборка c309b36</span><a href="./" data-en="About CrystalDiscord →">О CrystalDiscord →</a></article>
+<article class="product suite-launch-product"><img class="suite-product-art" src="product-art/tok.webp" width="1200" height="720" alt="" loading="lazy"><img src="crystaltok-assets/icon.png" alt=""><h3>CrystalTok</h3><p data-en="TikTok on Windows: themes, watch rooms and signed app updates.">TikTok на Windows: темы, комнаты совместного просмотра и подписанные обновления.</p><span class="ver">v0.4.2</span><a href="crystaltok.html" data-en="About CrystalTok →">О CrystalTok →</a></article>
 </div>
 </section>
 <section class="band theme-section">
@@ -71,4 +72,5 @@ footer{padding:27px 0 34px;border-top:1px solid var(--line);margin-top:42px}.foo
 <script>
 (()=>{let chosen="ru";const elems=[...document.querySelectorAll("[data-en]")].map(el=>[el,el.textContent,el.dataset.en]);function lang(l){chosen=l==="en"?"en":"ru";document.documentElement.lang=chosen;elems.forEach(([e,ru,en])=>{e.textContent=chosen==="en"?en:ru;});document.querySelectorAll("[data-lang]").forEach(b=>{b.classList.toggle("active",b.dataset.lang===chosen);b.setAttribute("aria-pressed",String(b.dataset.lang===chosen));});try{localStorage.setItem("crystal-launcher-site-lang",chosen)}catch(e){}}document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>lang(b.dataset.lang));try{chosen=localStorage.getItem("crystal-launcher-site-lang")||"ru"}catch(e){}lang(chosen)})();
 </script>
+<script src="crystal-suite.js?v=1"></script>
 </body></html>

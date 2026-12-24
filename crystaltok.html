@@ -21,12 +21,13 @@ footer{padding:27px 0 34px;border-top:1px solid var(--line);margin-top:42px}.foo
 @media(max-width:730px){.wrap{width:min(100% - 28px,1120px)}.navinner{min-height:65px;flex-wrap:wrap;padding:9px 0}.navlinks{gap:12px;width:100%;justify-content:flex-start;order:3;flex-wrap:wrap}.hero{padding:54px 0 28px}.hero h1{font-size:clamp(48px,12vw,76px)}.hero p{font-size:14px}.features{grid-template-columns:1fr}.preview{padding:5px;border-radius:15px;margin-bottom:20px}.preview img{border-radius:10px}.split,.split.reverse{grid-template-columns:1fr;gap:16px}.split.reverse figure{order:2}.band{padding:24px 0}.bandhead{align-items:flex-start;flex-direction:column}.btn{padding:12px 17px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="crystal-suite.css?v=1">
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
 <nav><div class="wrap navinner">
 <a class="brand" href="crystaltok.html"><img src="crystaltok-assets/icon.png" alt="">CrystalTok</a>
-<div class="navlinks"><a href="./">CrystalDiscord</a><a href="browser.html">Crystal</a><a href="music.html">Crystalfy</a><a href="launcher.html" data-en="Launcher">Лаунчер</a><a class="on" href="crystaltok.html" aria-current="page">CrystalTok</a></div>
+<div class="crystal-suite-tabs" aria-label="Crystal Apps"><a href="./"><img src="crystal-64.png" width="18" height="18" alt=""><span>CrystalDiscord</span></a><a href="browser.html"><img src="browser-64.png" width="18" height="18" alt=""><span>Crystal</span></a><a href="music.html"><img src="music-64.png" width="18" height="18" alt=""><span>Crystalfy</span></a><a href="crystaltok.html" aria-current="page"><img src="crystaltok-assets/icon.png" width="18" height="18" alt=""><span>CrystalTok</span></a><a href="launcher.html"><img src="launcher-assets/icon.png" width="18" height="18" alt=""><span>Crystal Launcher</span></a></div>
 <div class="lang" role="group" aria-label="Язык"><button type="button" class="active" data-lang="ru" aria-pressed="true">RU</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
 </div></nav>
 <main class="wrap">
@@ -42,7 +43,7 @@ footer{padding:27px 0 34px;border-top:1px solid var(--line);margin-top:42px}.foo
 </div>
 <div class="meta"><span>Windows 10 / 11 x64</span><span data-en="7.1 MiB">7,1 МиБ</span><span data-en="Signed update channel">Подписанный канал обновлений</span></div>
 </header>
-<figure class="preview"><img src="crystaltok-assets/home.webp" width="1250" height="850" alt="Главное окно CrystalTok 0.4.2 в теме Жидкий хром" data-en-alt="CrystalTok 0.4.2 home screen in Liquid Chrome"><figcaption data-en="CrystalTok 0.4.2 · Local interface preview">CrystalTok 0.4.2 · Локальный предпросмотр интерфейса</figcaption></figure>
+<figure class="wrap suite-preview suite-tok"><img src="product-art/tok.webp" alt="CrystalTok" width="1200" height="720" loading="lazy"><figcaption class="suite-caption" data-suite-en="CrystalTok · design preview based on an existing interface screenshot">CrystalTok · дизайн-превью на основе существующего снимка интерфейса</figcaption></figure>
 <section class="band">
 <div class="bandhead"><h2 data-en="Designed to feel like Crystal">Всё в стиле Crystal</h2><p data-en="The official website inside a personalized desktop shell">Официальный сайт внутри персональной оболочки</p></div>
 <div class="features">
@@ -70,4 +71,5 @@ footer{padding:27px 0 34px;border-top:1px solid var(--line);margin-top:42px}.foo
 <script>
 (()=>{let chosen="ru";const elems=[...document.querySelectorAll("[data-en]")].map(el=>[el,el.textContent,el.dataset.en]);const imgs=[...document.querySelectorAll("[data-en-alt]")].map(el=>[el,el.alt,el.dataset.enAlt]);function lang(l){chosen=l==="en"?"en":"ru";document.documentElement.lang=chosen;elems.forEach(([e,ru,en])=>{e.textContent=chosen==="en"?en:ru;});imgs.forEach(([e,ru,en])=>{e.alt=chosen==="en"?en:ru;});document.querySelector(".lang").setAttribute("aria-label",chosen==="en"?"Language":"Язык");document.querySelectorAll("[data-lang]").forEach(b=>{b.classList.toggle("active",b.dataset.lang===chosen);b.setAttribute("aria-pressed",String(b.dataset.lang===chosen));});try{localStorage.setItem("cd-lang",chosen);localStorage.setItem("crystal-launcher-site-lang",chosen)}catch(e){}}document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>lang(b.dataset.lang));try{chosen=localStorage.getItem("cd-lang")||localStorage.getItem("crystal-launcher-site-lang")||"ru"}catch(e){}lang(chosen)})();
 </script>
+<script src="crystal-suite.js?v=1"></script>
 </body></html>
