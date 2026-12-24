@@ -1,7 +1,7 @@
-# Crystal Launcher 1.2
+# Crystal Launcher 1.3
 
 Единый портативный Windows-лаунчер для приложений Crystal: встроены оригинальные
-установщики Crystalfy 1.2.1, Crystal 0.9.0, CrystalDiscord (коммит c309b36) и оригинальный пакет CrystalTok 0.4.2.
+установщики Crystalfy 1.2.3, Crystal 0.9.0, CrystalDiscord (коммит c309b36) и оригинальный пакет CrystalTok 0.4.3.
 Для запуска нужен Windows 10/11 x64 и системный Microsoft Edge WebView2 Runtime.
 
 ## Использование
@@ -49,7 +49,7 @@ updater/update.pub. Crystal сверяй с опубликованным SHA-256
 ## Источники и лицензии
 
 Оригинальные пакеты приложений:
-- https://github.com/crystaldiscordCEO/crystalfy (Windows release 1.2.1).
+- https://github.com/crystaldiscordCEO/crystalfy (Windows release 1.2.3).
 - https://github.com/crystaldiscordCEO/crystaldiscord/tree/crystal-browser (Crystal 0.9.0).
 - https://github.com/crystaldiscordCEO/crystaldiscord/tree/c309b36fb0e2f4575ae94d77aaed88914be78bdb (CrystalDiscord; GPL-3.0).
 
@@ -58,4 +58,4 @@ Go-WebView2, Go-WinLoader, x/sys и Microsoft WebView2 SDK находятся
 в third-party/. Лицензии самих приложений и актуальные исходники
 доступны в репозиториях выше.
 
-- CrystalTok: https://github.com/crystaldiscordCEO/crystaldiscord/releases/tag/crystaltok-v0.4.2 — исходный подписанный канал обновлений находится в ветке crystaltok-updates, исходный код в crystal-tok. Неофициальный клиент TikTok.
+- CrystalTok: https://github.com/crystaldiscordCEO/crystaldiscord/releases/tag/crystaltok-v0.4.3 — исходный подписанный канал обновлений находится в ветке crystaltok-updates, исходный код в crystal-tok. Неофициальный клиент TikTok.

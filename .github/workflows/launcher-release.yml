@@ -33,14 +33,14 @@ jobs:
       - name: Verify the reviewed launcher bytes
         working-directory: launcher
         run: |
-          echo 'a3656a34c53b7b092e4ef0c3b5b0529d979bfde7094121d5a65c3aafea0db2a4  CrystalLauncher.exe' | sha256sum -c
-          mv CrystalLauncher.exe CrystalLauncher-1.2.exe
-          sha256sum CrystalLauncher-1.2.exe > SHA256SUMS.txt
+          echo '7a7ff4a5a4d5081e1b1276d4e7c2725472d8669ce1399bb82453cf258aee02e2  CrystalLauncher.exe' | sha256sum -c
+          mv CrystalLauncher.exe CrystalLauncher-1.3.exe
+          sha256sum CrystalLauncher-1.3.exe > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: crystal-launcher-1.2
+          name: crystal-launcher-1.3
           path: |
-            launcher/CrystalLauncher-1.2.exe
+            launcher/CrystalLauncher-1.3.exe
             launcher/SHA256SUMS.txt
           if-no-files-found: error
   release:
@@ -52,7 +52,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: crystal-launcher-1.2
+          name: crystal-launcher-1.3
           path: dist
       - name: Publish launcher-only release
         env:
@@ -62,10 +62,10 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum -c SHA256SUMS.txt
-          if gh release view launcher-v1.2.0 >/dev/null 2>&1; then
+          if gh release view launcher-v1.3.0 >/dev/null 2>&1; then
             echo "Release already exists; no assets or tags were changed."
             exit 0
           fi
-          gh release create launcher-v1.2.0 CrystalLauncher-1.2.exe SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --latest=false --title "Crystal Launcher 1.2" \
-            --notes "Windows 10/11 x64. Автономный комплект Crystalfy 1.2.1, Crystal 0.9.0, CrystalDiscord и CrystalTok 0.4.2. 12 тем, включая «Жидкий хром». Проверка SHA-256 перед запуском каждого установщика. Сам лаунчер не подписан Authenticode."
+          gh release create launcher-v1.3.0 CrystalLauncher-1.3.exe SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --latest=false --title "Crystal Launcher 1.3" \
+            --notes "Windows 10/11 x64. Автономный комплект Crystalfy 1.2.3, Crystal 0.9.0, CrystalDiscord и CrystalTok 0.4.3. 12 тем, включая «Жидкий хром». Проверка SHA-256 перед запуском каждого установщика. Сам лаунчер не подписан Authenticode."

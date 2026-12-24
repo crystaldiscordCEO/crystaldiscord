@@ -11,8 +11,12 @@ func TestEmbeddedPackages(t *testing.T) {
 	if len(catalog()) != 4 {
 		t.Fatal("expected 4 applications")
 	}
+	cf, ok := lookup("crystalfy")
+	if !ok || cf.Version != "1.2.3" || cf.Filename != "Crystalfy-Setup.exe" {
+		t.Fatal(cf)
+	}
 	p, ok := lookup("tok")
-	if !ok || p.Version != "0.4.2" || p.Filename != "CrystalTok.exe" {
+	if !ok || p.Version != "0.4.3" || p.Filename != "CrystalTok.exe" {
 		t.Fatal(p)
 	}
 	for _, p := range catalog() {
@@ -71,7 +75,7 @@ func TestNewer(t *testing.T) {
 	for _, c := range []struct {
 		a, b string
 		want bool
-	}{{"1.2.1", "1.1.7", true}, {"1.10.0", "1.9.0", true}, {"0.9.0", "0.9.0", false}, {"0.8.9", "0.9.0", false}, {"установлено", "c309b36", false}, {"1.2.1", "c309b36", false}} {
+	}{{"1.2.3", "1.1.7", true}, {"1.10.0", "1.9.0", true}, {"0.9.0", "0.9.0", false}, {"0.8.9", "0.9.0", false}, {"установлено", "c309b36", false}, {"1.2.3", "c309b36", false}} {
 		if got := newer(c.a, c.b); got != c.want {
 			t.Fatal(c, got)
 		}

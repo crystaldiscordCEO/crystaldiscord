@@ -29,10 +29,10 @@ type Product struct {
 }
 
 var products = []Product{
-	{ID: "crystalfy", Name: "Crystalfy", Version: "1.2.1", Filename: "Crystalfy-Setup.exe", Hash: "75f42ce522a709797f2a62126c95d4f6798b5fb6c7e4e91296712573703247c3", CanInstall: true},
+	{ID: "crystalfy", Name: "Crystalfy", Version: "1.2.3", Filename: "Crystalfy-Setup.exe", Hash: "44d0576f29720eda78470ef7d0e746fa884a36497a557f92c7794df5752f420b", CanInstall: true},
 	{ID: "crystal", Name: "Crystal", Version: "0.9.0", Filename: "Crystal-Setup.exe", Hash: "87f96178c15fb0b67ef459024edbdc3036c0ee78d2c08a711475cc3500769015", CanInstall: true},
 	{ID: "discord", Name: "CrystalDiscord", Version: "c309b36", Filename: "CrystalDiscord-Setup.exe", Hash: "ecfdd5965aec2cfd2dd74621bfc29e896f8ce0362e85911a2db665a757070911", CanInstall: true},
-	{ID: "tok", Name: "CrystalTok", Version: "0.4.2", Filename: "CrystalTok.exe", Hash: "901c5826d759e352bde4f15b8b994209185dafce901d13ea3c17843fee2c694f", CanInstall: true},
+	{ID: "tok", Name: "CrystalTok", Version: "0.4.3", Filename: "CrystalTok.exe", Hash: "12f7a5dda9c8d4a865bd66a1e780a30fb813ea018b8061e974bc58d412b3ef29", CanInstall: true},
 }
 
 func lookup(id string) (Product, bool) {

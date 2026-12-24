@@ -15,7 +15,7 @@ const page=await browser.newPage({viewport:{width:1080,height:790},deviceScaleFa
 let errors=[];page.on("pageerror",e=>errors.push(String(e)));
 await page.addInitScript(()=>{
  window.calls=[];
- window.nativeCatalog=async(t)=>[{id:'crystalfy',version:'1.2.1',size:5457920,installed:'1.1.7',canInstall:true},{id:'crystal',version:'0.9.0',size:10844160,installed:'0.9.0',canInstall:true},{id:'discord',version:'c309b36',size:73393768,installed:'',canInstall:true},{id:'tok',version:'0.4.2',size:7426560,installed:'0.4.2',canInstall:true,canOpen:true}];
+ window.nativeCatalog=async(t)=>[{id:'crystalfy',version:'1.2.3',size:5493248,installed:'1.1.7',canInstall:true},{id:'crystal',version:'0.9.0',size:10844160,installed:'0.9.0',canInstall:true},{id:'discord',version:'c309b36',size:73393768,installed:'',canInstall:true},{id:'tok',version:'0.4.3',size:7451136,installed:'0.4.3',canInstall:true,canOpen:true}];
  window.nativeInstall=async(t,id)=>{window.calls.push(id);return {state:'started',message:'Проверяем SHA-256'}};
  window.nativeGetTheme=async()=>localStorage.getItem('mock-theme')||'liquid-chrome';
  window.nativeSetTheme=async(t,id)=>{localStorage.setItem('mock-theme',id);return null;};
@@ -23,7 +23,7 @@ await page.addInitScript(()=>{
 await page.goto(pathToFileURL(htmlPath).href);
 await page.waitForFunction(()=>document.querySelector('[data-id=crystalfy] .install span').textContent==='Обновить');
 assert.equal(await page.locator('body').getAttribute('data-theme'),'liquid-chrome');
-assert.equal(await page.locator('.card').count(),4);assert.equal(await page.locator('[data-id=tok] .install span').innerText(),'Открыть');await page.screenshot({path:join(dir,'chrome.png')});
+assert.equal(await page.locator('.card').count(),4);assert.equal(await page.locator('[data-id=crystalfy] .version').innerText(),'v1.2.3');assert.equal(await page.locator('[data-id=tok] .version').innerText(),'v0.4.3');assert.equal(await page.locator('[data-id=tok] .install span').innerText(),'Открыть');await page.screenshot({path:join(dir,'chrome.png')});
 await page.locator('#themes').click();
 assert.equal(await page.locator('#themeView').isVisible(),true);assert.equal(await page.locator('.theme-tile').count(),12);
 await page.screenshot({path:join(dir,'themes.png')});
