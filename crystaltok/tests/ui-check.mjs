@@ -1,0 +1,45 @@
+import { chromium as pw } from 'playwright-core';import chromium from '@sparticuz/chromium';import {readFile,writeFile,mkdtemp} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {pathToFileURL} from 'node:url';import assert from 'node:assert/strict';
+const root=new URL('../',import.meta.url);const tmp=await mkdtemp(join(tmpdir(),'crystaltok-ui-'));const test=join(tmp,'test.html');
+const raw=await readFile(new URL('ui/index.html',root),'utf8'),art=await readFile(new URL('ui/chrome.jpg',root));
+const html=raw.replaceAll('__CHROME__','data:image/jpeg;base64,'+art.toString('base64')).replaceAll('__TOKEN__','test-token').replaceAll('__PREFS__','{"theme":"liquid-chrome","accent":"","glow":65}').replaceAll('__OFFLINE__','true').replaceAll('__APP_VERSION__','0.4.2');
+await writeFile(test,html);
+const browser=await pw.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:true});
+const page=await browser.newPage({viewport:{width:1250,height:850},deviceScaleFactor:1,reducedMotion:'reduce'});let errors=[],requests=[];page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
+await page.goto(pathToFileURL(test).href);
+assert.equal(await page.locator('body').getAttribute('data-theme'),'liquid-chrome');
+await page.screenshot({path:join(tmp,'preview.png')});
+await page.locator('#openThemes').click();assert.equal(await page.locator('.theme-tile').count(),12);
+await page.screenshot({path:join(tmp,'themes.png')});
+for(const el of await page.locator('.theme-tile').all()){const id=await el.getAttribute('data-choice');await el.click();assert.equal(await page.locator('body').getAttribute('data-theme'),id);assert.equal(await page.locator('.theme-tile[aria-pressed=true]').count(),1)}
+await page.locator('[data-choice=amethyst]').click();await page.locator('#accent').evaluate(e=>{e.value='#d8aaff';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});
+await page.locator('#glow').evaluate(e=>{e.value='33';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});
+await page.reload();assert.equal(await page.locator('body').getAttribute('data-theme'),'amethyst');await page.locator('#openThemes').click();assert.equal(await page.locator('#accent').inputValue(),'#d8aaff');assert.equal(await page.locator('#glow').inputValue(),'33');
+await page.locator('#resetAll').click();assert.equal(await page.locator('body').getAttribute('data-theme'),'liquid-chrome');
+await page.locator('#homeNav').click();await page.locator('#openFeed').click();assert.equal(await page.locator('#portal').isVisible(),true);
+assert.equal(await page.locator('body').evaluate(e=>e.classList.contains('compact-mode')),true);
+const compactWidth=await page.locator('#portal').evaluate(e=>e.clientWidth);
+await page.locator('#layoutQuick').click();
+assert.equal(await page.locator('body').evaluate(e=>e.classList.contains('compact-mode')),false);
+assert.ok(await page.locator('#portal').evaluate(e=>e.clientWidth)<compactWidth);
+await page.locator('#layoutQuick').click();
+await page.locator('#focus').click();assert.equal(await page.locator('body').evaluate(e=>e.classList.contains('focus-mode')),true);await page.keyboard.press('Escape');assert.equal(await page.locator('body').evaluate(e=>e.classList.contains('focus-mode')),false);
+await page.locator('#themeQuick').click();assert.equal(await page.locator('#themeView').isVisible(),true);
+await page.locator('[data-mode=focus]').click();
+await page.locator('#resumeQuick').click();assert.equal(await page.locator('body').evaluate(e=>e.classList.contains('focus-mode')),true);
+await page.keyboard.press('Escape');assert.equal(await page.locator('body').evaluate(e=>e.classList.contains('focus-mode')),false);
+await page.locator('#themeQuick').click();await page.locator('[data-mode=compact]').click();
+await page.reload();await page.locator('#openFeed').click();assert.equal(await page.locator('body').evaluate(e=>e.classList.contains('compact-mode')),true);
+await page.locator('#homeQuick').click();assert.equal(await page.locator('#homeView').isVisible(),true);
+await page.locator('#resumeQuick').click();assert.equal(await page.locator('#portal').isVisible(),true);
+await page.locator('#themeQuick').click();
+
+await page.setViewportSize({width:900,height:650});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+// mock local/native IPC; no real website navigation, and no content loaded
+const host=await browser.newPage({viewport:{width:1250,height:850}});await host.addInitScript(()=>{window.calls=[];window.tokCommand=async(...a)=>{window.calls.push(['command',...a]);};window.tokLayout=async(...a)=>{window.calls.push(['layout',...a]);};window.tokSave=async(...a)=>{window.calls.push(['save',...a]);};window.tokUpdate=async(...a)=>{window.calls.push(['update',...a]);window.ctUpdateState(a[1]==='check'?'available':'installing','0.4.3','TEST');}});
+await host.goto(pathToFileURL(test).href);await host.locator("#updateQuick").click();await host.waitForFunction(()=>calls.some(x=>x[0]==="update"&&x[2]==="check"));assert.match(await host.locator("#updateQuick").innerText(),/0.4.3/);await host.locator("#updateQuick").click();await host.waitForFunction(()=>calls.some(x=>x[0]==="update"&&x[2]==="install"));assert.equal(await host.locator("#updateQuick").isDisabled(),true);await host.locator('#winMin').click();await host.waitForFunction(()=>calls.some(x=>x[2]==='minimize'));await host.locator('#winMax').click();await host.waitForFunction(()=>calls.some(x=>x[2]==='maximize'));await host.locator('#openFeed').click();await host.waitForFunction(()=>window.calls.some(x=>x[0]==='command'&&x[2]==='open'));
+assert.ok((await host.evaluate(()=>window.calls.find(x=>x[0]==='layout')))[2].w>0);
+await host.evaluate(()=>window.setWebOrigin('https://www.tiktok.com',true));assert.equal(await host.locator('#statusLight').getAttribute('data-state'),'ready');
+await host.evaluate(()=>window.setWebOrigin('https://www.tiktok.com',false));assert.equal(await host.locator('#statusLight').getAttribute('data-state'),'error');
+await host.locator('#reload').click();assert.equal(await host.locator('#statusLight').getAttribute('data-state'),'loading');
+await host.locator('#themeQuick').click();await host.waitForFunction(()=>window.calls.some(x=>x[0]==='command'&&x[2]==='hide'));await host.locator('[data-choice=nord]').click();await host.waitForFunction(()=>window.calls.some(x=>x[0]==='save'&&x[2].theme==='nord'));await host.locator('#roomQuick').click();await host.waitForFunction(()=>calls.some(x=>x[2]==='open'&&x[3]==='room'));assert.ok(await host.locator('#reload').isDisabled());assert.equal(await host.locator('[data-route=login]').count(),0);await browser.close();console.log('PASS: 12 themes, custom accent/glow, persistence, reset, controls, focus, isolated mock IPC, compact layout, zero external media requests.');

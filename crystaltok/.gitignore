@@ -1,0 +1,5 @@
+/CrystalTok.exe
+/node_modules/
+
+*.pem
+*.key

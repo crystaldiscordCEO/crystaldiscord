@@ -1,0 +1,68 @@
+name: CrystalTok release
+on:
+  push:
+    branches: [crystal-tok]
+    paths:
+      - 'crystaltok/**'
+      - '.github/workflows/crystaltok-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: crystaltok-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/crystal-tok'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: crystaltok
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: crystaltok/go.mod
+          cache-dependency-path: crystaltok/go.sum
+      - name: Test and build Windows app
+        working-directory: crystaltok
+        run: ./scripts/build-windows.sh
+      - name: Verify the reviewed Windows image
+        working-directory: crystaltok
+        run: |
+          echo '901c5826d759e352bde4f15b8b994209185dafce901d13ea3c17843fee2c694f  CrystalTok.exe' | sha256sum -c
+          mv CrystalTok.exe CrystalTok-0.4.2.exe
+          sha256sum CrystalTok-0.4.2.exe > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crystaltok-0.4.2
+          path: |
+            crystaltok/CrystalTok-0.4.2.exe
+            crystaltok/SHA256SUMS.txt
+          if-no-files-found: error
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/crystal-tok'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: crystaltok-0.4.2
+          path: dist
+      - name: Publish CrystalTok-only release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          if gh release view crystaltok-v0.4.2 >/dev/null 2>&1; then
+            echo "Release already exists; no assets or tags were changed."
+            exit 0
+          fi
+          gh release create crystaltok-v0.4.2 CrystalTok-0.4.2.exe SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --latest=false --title "CrystalTok 0.4.2" \
+            --notes "Windows 10/11 x64. Комнаты, 12 тем, автоматическая синхронизация текущих доступных роликов и подписанный канал обновлений. Неофициальный клиент; файл не подписан Authenticode."

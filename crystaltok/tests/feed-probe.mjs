@@ -1,0 +1,21 @@
+import { chromium as pw } from 'playwright-core';
+import chromium from '@sparticuz/chromium';
+import {readFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+const probe=await readFile(new URL('../ui/feed-probe.js',import.meta.url),'utf8');
+const browser=await pw.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:true});
+const context=await browser.newContext({viewport:{width:900,height:700}});
+const id1='1234567890123456789',id2='2234567890123456789';
+await context.route('https://**/*',async r=>{
+ if(r.request().url()==='https://www.tiktok.com/')return r.fulfill({status:200,contentType:'text/html',body:`<style>body{margin:0}article{height:700px;display:grid;place-items:center;position:relative}video{width:350px;height:560px;background:#111}a{position:absolute;right:10px;bottom:10px}</style><article><video></video><a href="/@mock/video/${id1}">Public post</a></article><article><video></video><a href="/@mock/video/${id2}">Public post</a></article><script>for(const v of document.querySelectorAll('video')){Object.defineProperties(v,{readyState:{value:4},currentTime:{value:2.5},paused:{value:false}})}</script>`});
+ return r.abort();
+});
+const page=await context.newPage();await page.goto('https://www.tiktok.com/');
+assert.deepEqual(await page.evaluate(probe),{id:id1,ms:2500,paused:false});
+await page.evaluate(()=>scrollTo(0,700));
+assert.deepEqual(await page.evaluate(probe),{id:id2,ms:2500,paused:false});
+await page.evaluate(()=>history.pushState({},'','/messages'));
+assert.equal(await page.evaluate(probe),null);
+await page.evaluate(()=>history.pushState({},'','/'));
+await page.evaluate(()=>document.querySelectorAll('article')[1].querySelector('a').remove());
+assert.equal(await page.evaluate(probe),null);
+await browser.close();console.log('PASS current visible video only, scroll changes ID, sensitive route blocked, unavailable permalink ignored. No live TikTok requests.');
