@@ -72,7 +72,10 @@ const media = {
   get el() { return this.engine || audio; },
   get currentTime() { return this.el.currentTime || 0; },
   set currentTime(v) { this.el.currentTime = v; },
-  get duration() { return this.el.duration; },
+  get duration() {
+    const heard = this.el.duration;
+    return heard === Infinity ? current()?.duration || heard : heard;
+  },
   get paused() { return this.el.paused; },
   get src() { return this.engine ? "engine" : audio.getAttribute("src"); },
   get volume() { return audio.volume; },
@@ -635,6 +638,8 @@ async function load(autoplay, at = 0) {
   state.lyricIndex = -1;
   applySavedLyrics(t);
   updateNowPlaying();
+  showTime(at);
+  showLength(t.duration);
   if (t.preview || t.needsMatch) {
     media.pause();
     if (worthMatching(t, true)) {
@@ -681,6 +686,7 @@ async function load(autoplay, at = 0) {
     else audio.removeAttribute("crossorigin");
     audio.src = t.src;
   }
+  showTime(at);
   drawWave();
   events.emit("trackchange", t);
   if (autoplay) await play();
@@ -1187,7 +1193,7 @@ function coreTabs() {
         <button class="chip" data-lyr="paste" title="Вставить свой текст">✎</button></div>`;
       let body;
       if (t.lyricsStatus === "loading" && !t.lyrics.length) body = '<div class="empty">Ищу текст песни...</div>';
-      else if (!t.lyrics.length) body = '<div class="empty"><b>Текст не нашелся</b><br>Нажми ✎ и вставь свой, или перетащи в окно .lrc файл</div>';
+      else if (!t.lyrics.length) body = '<div class="empty"><b>Текст не нашелся</b><br>Нажми ✎ и вставь свой' + (Crystal.phone.any() ? "" : ", или перетащи в окно .lrc файл") + "</div>";
       else body = `<div class="lyrics ${t.lyricsPlain ? "plain" : ""}">${lyricsLines(t)}</div>${t.lyricsSource ? `<div class="lyr-src">Текст: ${esc(t.lyricsSource)}${t.lyricsPlain ? " · без синхронизации" : ""}</div>` : ""}`;
       el.innerHTML = bar + body;
     }
@@ -1342,7 +1348,7 @@ const coreViews = {
         <div class="cover" style="background:${pick.cover.tile}"></div>
         <div><small>${current() ? "Сейчас играет" : "Трек дня"}</small><h2>${esc(pick.title)}</h2><p>${esc([pick.artist, pick.album].filter(Boolean).join(" · "))}</p>
         <button class="btn" data-play-id="${pick.id}">${PLAY_SVG}Слушать</button> <button class="btn ghost" data-view-go="plugins">Плагины</button></div></div>` : "";
-    view.innerHTML = `<h1>${hi}</h1><div class="sub">${currentList.length ? "Подборка на сегодня собрана из твоей медиатеки" : "Найди трек в поиске сверху или включи волну. Лайкнутое появится здесь"}</div>
+    view.innerHTML = `<h1>${hi}</h1><div class="sub">${currentList.length ? "Подборка на сегодня собрана из твоей медиатеки" : "Найди трек в поиске или включи волну. Лайкнутое появится здесь"}</div>
       ${hero}
       <div id="homeExtra"></div>
       <h3>Твои плейлисты</h3>
@@ -1401,7 +1407,9 @@ const coreViews = {
         ${settingRow("dynAccent", "Акцент из обложки", "Цвет интерфейса подстраивается под трек. В черно-белых темах и темах из Spicetify не действует")}
         ${settingRow("viz", "Визуализатор", "Маленький спектр рядом с громкостью")}
         ${settingRow("smooth", "60 кадров для круга и волн", "Двигаются плавнее, но видеокарта занята почти вдвое сильнее. В фоне все равно замирают")}
-        ${settingRow("eco", "Эко-режим", "Выключает анимации, размытие и визуализатор. Для слабых ПК")}
+        ${settingRow("eco", "Эко-режим", "Выключает анимации, размытие и визуализатор. Для слабых устройств")}
+        <button class="row-set" data-page="sounds"><span><b>Звуки уведомлений</b><small>Громкость и мелодия сообщений, приглашений и заявок</small></span><em>Открыть</em></button>
+        <button class="row-set" data-page="icon"><span><b>Значок плеера</b><small>Кристалл в меню, на панели задач и возле часов</small></span><em>Открыть</em></button>
       </div>`;
     events.emit("themes-view", $("#customThemes"));
   }
@@ -1781,6 +1789,9 @@ function render() {
   growRows();
 }
 
+const WEBKIT_GTK = location.protocol === "tauri:" && navigator.userAgent.includes("Linux");
+if (WEBKIT_GTK) document.startViewTransition = undefined;
+
 function navigate(viewName, param = null) {
   const same = state.view === viewName && state.param === param;
   state.view = viewName;
@@ -1789,7 +1800,12 @@ function navigate(viewName, param = null) {
     if (!same) $("#view").scrollTop = 0;
     render();
   };
-  if (same || state.eco || !document.startViewTransition) { turn(); return Promise.resolve(); }
+  if (same || state.eco) { turn(); return Promise.resolve(); }
+  if (!document.startViewTransition) {
+    turn();
+    $("#view").animate({ opacity: [0, 1], transform: ["translateY(8px)", "none"] }, { duration: 280, easing: "cubic-bezier(.2, .8, .2, 1)" });
+    return Promise.resolve();
+  }
   const move = document.startViewTransition(turn);
   move.ready.catch(() => {});
   return move.updateCallbackDone;
@@ -1813,7 +1829,7 @@ function popover(anchor, items, title) {
   const r = anchor.getBoundingClientRect();
   const pr = el.getBoundingClientRect();
   el.style.left = Math.min(window.innerWidth - pr.width - 12, Math.max(12, r.left + r.width / 2 - pr.width / 2)) + "px";
-  el.style.top = (r.top - pr.height - 10 < 12 ? Math.min(r.bottom + 10, window.innerHeight - pr.height - 12) : r.top - pr.height - 10) + "px";
+  el.style.top = (r.top < window.innerHeight / 2 || r.top - pr.height - 10 < 12 ? Math.min(r.bottom + 10, window.innerHeight - pr.height - 12) : r.top - pr.height - 10) + "px";
   el.addEventListener("click", e => {
     const b = e.target.closest("button[data-i]");
     if (!b) return;
@@ -1939,15 +1955,19 @@ function refreshRows() {
   syncLyrics(true);
 }
 
+function showTime(seconds) { $("#curTime").textContent = fmt(seconds); }
+function showLength(seconds = media.duration || current()?.duration) { $("#durTime").textContent = fmt(seconds); }
+
 function onSeeked() { drawWave(); syncLyrics(true); }
 
 const mediaHandlers = {
-  timeupdate() { reachGoal(); $("#curTime").textContent = fmt(media.currentTime); if (!liveRaf) { drawWave(false); syncLyrics(); } events.emit("time", media.currentTime); },
+  timeupdate() { reachGoal(); showTime(media.currentTime); if (!liveRaf) { drawWave(false); syncLyrics(); } events.emit("time", media.currentTime); },
   seeked: onSeeked,
+  durationchange() { showLength(); },
   loadedmetadata() {
-    $("#durTime").textContent = fmt(media.duration);
+    showLength();
     const t = current();
-    if (t && (!t.duration || t.preview)) { t.duration = media.duration; render(); }
+    if (t && isFinite(media.duration) && (!t.duration || t.preview)) { t.duration = media.duration; render(); }
   },
   play() { setPlayIcon(); replay($("#playBtn"), "beat"); startLive(); refreshRows(); events.emit("play"); },
   pause() { setPlayIcon(); settle(); refreshRows(); events.emit("pause"); },
@@ -2044,6 +2064,7 @@ function bindCore() {
       const same = current()?.id === tr.id;
       if (t.closest(".row-play")) { same ? toggle() : playList(list, +row.dataset.i, from); return; }
       if (!same) playList(list, +row.dataset.i, from);
+      else if (media.paused && Crystal.phone?.small()) play();
       Crystal.card.open($(".t-main .cover", row));
       return;
     }
@@ -2197,7 +2218,7 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.1.7",
+  version: "1.2.1",
   state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {

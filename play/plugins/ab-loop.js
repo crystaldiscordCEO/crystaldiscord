@@ -6,6 +6,7 @@ Crystal.plugin({
   inspired: "Loopy Loop для Spicetify",
   tags: ["Удобство"],
   defaultEnabled: true,
+  desktop: true,
   start(api) {
     let a = null;
     let b = null;

@@ -1,29 +1,39 @@
 "use strict";
 
-// The account/rooms plugin supplies the same authenticated Supabase client.
-// This module keeps private conversation data only in the current session.
 Crystal.friends = (() => {
-  const { ui, profile, people } = Crystal;
-  const { esc } = ui;
-  const ICON = '<svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7-1a3.5 3.5 0 0 0 0-7h-1a6 6 0 0 1 0 7zm-7 3c-4.4 0-7 2-7 5v3h14v-3c0-3-2.6-5-7-5zm8 0c-.5 0-1 .1-1.5.2A6.4 6.4 0 0 1 18 18v3h4v-3c0-3-2-5-5-5z"/></svg>';
+  const { ui, profile, people, knock, chime, pace, sparks, friendsView: view } = Crystal;
+  const { esc, toast } = ui;
+  const { cards, ICON } = view;
   const PAGE = 50;
+  const FRESH = 10 * 60000;
+  const AGAIN = 60000;
+  const BEAT = 25000;
+  const GATHER = 1500;
+  const BRIEF = 12;
+  const CLOSING = 220;
   const empty = () => ({ friends: [], incoming: [], outgoing: [] });
-  const person = p => ({ ...p, avatar: p.avatar_url });
-  const messageOrder = (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
+  const unread = p => Number(p.unread) || 0;
+  const circle = list => list.friends.map(p => p.id).join();
+  const inOrder = (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
   const errors = {
-    signin: "Войди в аккаунт снова", friend_not_found: "Пользователь не найден", friend_self: "Нельзя добавить самого себя",
-    friend_already: "Вы уже друзья", friend_pending: "Заявка между вами уже есть", friend_request_missing: "Заявка уже обработана",
-    friend_required: "Сообщения можно отправлять только друзьям", message_invalid: "Сообщение должно содержать от 1 до 2000 символов",
-    friend_migration: "Система друзей пока не настроена на сервере", PGRST202: "Система друзей пока не настроена на сервере",
-    friend_network: "Сервер не отвечает. Проверь интернет", friend_bad_server: "Не удалось подключиться к серверу",
-    room_unavailable: "Друг уже вышел из комнаты или отключил статус", room_request_pending: "Запрос уже отправлен. Подожди ответа",
-    room_request_missing: "Запрос уже обработан или истёк", room_invalid: "Неверный код комнаты"
+    signin: "Войди в аккаунт снова",
+    friend_not_found: "Такого пользователя нет",
+    friend_self: "Это твой ник",
+    friend_already: "Вы уже друзья",
+    friend_pending: "Заявка между вами уже есть",
+    friend_request_missing: "На эту заявку уже ответили",
+    friend_required: "Писать и звать можно только друзей",
+    message_invalid: "В сообщении может быть до 2000 символов",
+    friend_migration: "Друзья пока не настроены на сервере",
+    PGRST202: "Друзья пока не настроены на сервере",
+    friend_network: "Сервер не отвечает, проверь интернет",
+    friend_bad_server: "Не получилось подключиться к серверу",
+    room_unavailable: "Комната уже закрыта",
+    room_request_missing: "Запрос уже закончился"
   };
-  const explain = err => errors[err?.code] || errors[err?.message || err] || "Не получилось выполнить действие. Попробуй ещё раз";
+  const explain = e => errors[e?.code] || errors[e?.message || e] || "Не получилось, попробуй еще раз";
   let live = null;
 
-  // Native Tauri uses the fixed RPC commands; browser/mobile uses the same
-  // Supabase RPCs directly. A failed write is never silently repeated.
   const rpc = async (account, config, name, args = {}) => {
     const { url, key } = config();
     const invoke = window.__TAURI__?.core?.invoke;
@@ -32,192 +42,369 @@ Crystal.friends = (() => {
       if (error || !data.session || data.session.user.id !== account.id || Crystal.account !== account) throw new Error("signin");
       return invoke(name, { session: { url, key, accessToken: data.session.access_token }, args });
     }
+    return direct(account, name, args);
+  };
+  const direct = async (account, name, args = {}) => {
     if (Crystal.account !== account) throw new Error("signin");
     const { data, error } = await account.client.rpc(name, args);
     if (error) throw error;
     return data;
   };
 
-  const profileButtons = p => {
-    if (!live || !Crystal.account || Crystal.account.id === p.id || !p.id) return "";
-    const list = live.list();
-    if (list.friends.some(x => x.id === p.id)) return `<button class="btn" data-friend-profile-chat="${esc(p.id)}">Написать сообщение</button>`;
-    if (list.incoming.some(x => x.id === p.id)) return '<button class="btn ghost" data-friend-profile-open>Входящая заявка</button>';
-    if (list.outgoing.some(x => x.id === p.id)) return '<button class="btn ghost" disabled>Заявка отправлена</button>';
-    return `<button class="btn" data-friend-profile-add="${esc(p.id)}">Добавить в друзья</button>`;
+  const profileButtons = (p, whole = false) => {
+    if (!live || !Crystal.account || !p.id || Crystal.account.id === p.id) return "";
+    const { kind, request } = live.relation(p.id);
+    const id = esc(p.id);
+    if (kind === "friend") return live.actions(p.id, whole);
+    const look = whole ? "" : view.look;
+    if (kind === "incoming") return `${look}<button class="btn" data-friend-profile-accept="${esc(request)}">${ICON.sent}<span>Принять заявку</span></button>`;
+    if (kind === "outgoing") return `${look}<button class="btn ghost" disabled>${ICON.clock}<span>Заявка отправлена</span></button>`;
+    return `${look}<button class="btn" data-friend-profile-add="${id}">${ICON.add}<span>Добавить в друзья</span></button>`;
   };
+  const profileNow = p => (live && live.relation(p.id).kind === "friend" ? view.now(live.activity(p.id)) : "");
+  const profileCorner = p => (live && live.relation(p.id).kind === "friend" ? view.gift(p.id) : "");
 
-  const start = (api, config, roomApi = null) => {
+  const start = (api, config, rooms = null) => {
     const root = document.createElement("div");
     root.className = "soc friends-page";
-    let account = null, list = empty(), chat = null, listTicket = 0, historyTicket = 0;
-    let listError = "", loading = false, disposed = false, polling = false, mutating = false, sending = false;
-    let listSignature = "";
-    let activity = { activity: [], incoming: [], outgoing: [] }, activityError = "";
-    let sharing = false, publishing = null, publishAgain = false, lastPublished = "", lastPublishTime = 0, suppressSharing = false;
-    const knownIncoming = new Set(), knownAccepted = new Set();
-    const top = document.querySelector("#socialTop");
-    let navButton = null;
-    if (top) {
-      navButton = document.createElement("button");
-      navButton.className = "nav-item friend-top";
-      navButton.dataset.page = "friends";
-      navButton.title = "Друзья";
-      navButton.innerHTML = ICON + "<span>Друзья</span>";
-      top.prepend(navButton);
+    const desk = document.createElement("section");
+    desk.className = "dm glass";
+    desk.setAttribute("aria-label", "Личные сообщения");
+    desk.dataset.stage = "";
+    let account = null;
+    let list = empty();
+    let activity = new Map();
+    let tab = "all";
+    let chat = null;
+    let query = "";
+    let matches = [];
+    let listError = "";
+    let loading = false;
+    let disposed = false;
+    let mutating = false;
+    let sending = false;
+    let polling = null;
+    let again = false;
+    let listTicket = 0;
+    let historyTicket = 0;
+    let searchTicket = 0;
+    let searchTimer = 0;
+    let signal = 0;
+    let signalled = 0;
+    let sharing = false;
+    let suppressed = false;
+    let offered = false;
+    let publishing = null;
+    let publishAgain = false;
+    let published = "";
+    let publishedAt = 0;
+    let counts = null;
+    let leaving = 0;
+    let doors = new Set();
+    const heard = new Set();
+    const sent = new Map();
+    const calling = new Set();
+    const drafts = new Map();
+    const written = new WeakMap();
+
+    const slot = document.querySelector("#socialTop");
+    let button = null;
+    if (slot) {
+      button = document.createElement("button");
+      button.className = "nav-item friend-top";
+      button.dataset.page = "friends";
+      button.innerHTML = ICON.people + "<span>Друзья</span>";
+      slot.prepend(button);
     }
-    const activityRpc = async (a, name, args = {}) => {
-      if (!current(a)) throw new Error("signin");
-      const { data, error } = await a.client.rpc(name, args);
-      if (error) throw error;
-      return data;
+
+    const find = sel => root.querySelector(sel) || desk.querySelector(sel);
+    const put = (sel, html) => {
+      const el = find(sel);
+      if (!el || written.get(el) === html) return false;
+      written.set(el, html);
+      el.innerHTML = html;
+      return true;
     };
-    const activityOf = id => activity.activity.find(p => p.id === id);
-    const outgoingOf = id => activity.outgoing.find(r => r.receiver_id === id);
-    const trackLabel = p => [p.title, p.artist].filter(Boolean).join(" — ");
-    const storageKey = a => "shareListening." + a.id;
-    const activityPayload = () => {
-      const t = api.player.current();
-      const playing = t && !api.audio.paused;
-      return { share_activity: sharing && !suppressSharing, title: playing ? String(t.title || "").slice(0,200) : null,
-        artist: playing ? String(t.artist || "").slice(0,200) : null, live_room: roomApi.code() };
-    };
-    const publishActivity = async (force = false) => {
-      if (!roomApi || !account || disposed || (!sharing && !force)) return;
-      if (publishing) { publishAgain = true; return publishing; }
-      const a = account, payload = activityPayload();
-      if (!payload.share_activity) { payload.title = null; payload.artist = null; payload.live_room = null; }
-      const signature = JSON.stringify(payload);
-      if (!force && signature === lastPublished && Date.now() - lastPublishTime < 25000) return;
-      publishing = (async () => {
-        try {
-          await activityRpc(a, "friend_activity_update", payload);
-          if (current(a)) { lastPublished = signature; lastPublishTime = Date.now(); }
-        } catch { /* Refresh will show an unavailable feature; retry the heartbeat. */ }
-      })();
-      try { await publishing; } finally {
-        publishing = null;
-        if (publishAgain) { publishAgain = false; await publishActivity(true); }
-      }
-    };
-    const clearActivity = async () => {
-      if (!roomApi || !account || (!sharing && !lastPublished)) return;
-      suppressSharing = true;
-      if (publishing) await publishing;
-      await publishActivity(true);
-    };
-    const roomChanged = () => { if (sharing && !suppressSharing) publishActivity(); };
-    const refreshActivity = async (a, ticket) => {
-      if (!roomApi || !a) return;
-      try {
-        const data = await activityRpc(a, "friend_activity_list");
-        if (!current(a) || ticket !== listTicket) return;
-        activity = { activity: data?.activity || [], incoming: data?.incoming || [], outgoing: data?.outgoing || [] };
-        activityError = "";
-        for (const r of activity.incoming) if (!knownIncoming.has(r.id)) {
-          knownIncoming.add(r.id);
-          const p = list.friends.find(p => p.id === r.sender_id);
-          ui.toast((p?.nickname || "Друг") + " просит присоединиться к комнате. Открой «Друзья»");
-        }
-        for (const r of activity.outgoing) if (r.status === "accepted" && !knownAccepted.has(r.id)) {
-          knownAccepted.add(r.id); ui.toast("Друг принял запрос. Войди в комнату через «Друзья»");
-        }
-      } catch (e) {
-        if (current(a) && ticket === listTicket) { activity = { activity: [], incoming: [], outgoing: [] }; activityError = e?.code === "PGRST202" ? "Статус музыки пока не настроен на сервере" : "Не удалось обновить статус музыки"; }
-      }
-    };
-    const roomButtons = p => {
-      if (!roomApi) return "";
-      const req = outgoingOf(p.id);
-      if (req?.status === "pending") return '<small>Запрос отправлен</small>';
-      if (req?.status === "accepted") return `<button class="chip" data-room-claim="${esc(req.id)}">Войти в комнату</button>`;
-      if (req?.status === "rejected") return '<small>Запрос отклонён</small>';
-      if (activityOf(p.id)?.in_room) return `<button class="chip" data-room-request="${esc(p.id)}">Запросить вход</button>`;
-      return "";
-    };
-    const find = sel => root.querySelector(sel);
     const visible = () => api.state.view === "page" && api.state.param === "friends" && !document.hidden;
     const current = a => !disposed && account === a && Crystal.account === a;
     const run = (a, name, args) => rpc(a, config, name, args);
-    const count = n => n > 99 ? "99+" : String(n);
-    const unread = p => Number(p.unread) || 0;
+    const friendOf = id => list.friends.find(p => p.id === id);
+    const activityOf = id => activity.get(id);
+    const inside = id => !!rooms?.code() && rooms.has(id);
+    const talking = id => chat?.id === id && !pace.away();
+    const watching = () => visible() || !!chat && !document.hidden;
+    const lookOf = id => people.of({ id }).look;
+    const voiceOf = id => lookOf(id)?.voice || "";
+    const enliven = (id, body) => { if (lookOf(id)) sparks.burst(desk, sparks.of(body)); };
+    const storageKey = a => "shareListening." + a.id;
+    const relation = id => {
+      if (friendOf(id)) return { kind: "friend" };
+      const wants = list.incoming.find(p => p.id === id);
+      if (wants) return { kind: "incoming", request: wants.request_id };
+      return { kind: list.outgoing.some(p => p.id === id) ? "outgoing" : "" };
+    };
+
     const navBadge = () => {
       const nav = document.querySelector('.nav-item[data-page="friends"]');
       if (!nav) return;
-      const n = list.incoming.length + activity.incoming.length + activity.outgoing.filter(r => r.status === "accepted").length + list.friends.reduce((sum, p) => sum + unread(p), 0);
+      const n = list.incoming.length + list.friends.reduce((sum, p) => sum + unread(p), 0);
       let badge = nav.querySelector(".friends-badge");
-      if (!badge) { badge = document.createElement("em"); badge.className = "friends-badge"; nav.append(badge); }
+      if (!badge) {
+        badge = document.createElement("em");
+        badge.className = "friends-badge";
+        nav.append(badge);
+      }
       badge.hidden = !n;
-      badge.textContent = n ? count(n) : "";
-      if (n) nav.setAttribute("aria-label", `Друзья: ${n} новых заявок и сообщений`);
-      else nav.setAttribute("aria-label", "Друзья");
+      badge.textContent = n ? view.count(n) : "";
+      nav.setAttribute("aria-label", n ? `Друзья, нового: ${n}` : "Друзья");
     };
-    const row = (p, buttons, showActivity = false) => {
-      const a = showActivity ? activityOf(p.id) : null;
-      const label = a?.title ? trackLabel(a) : a ? "Сейчас не слушает" : "Статус скрыт или не в сети";
-      return `<div class="person friend-row ${chat?.id === p.id ? "chosen" : ""}">
-      <button class="friend-person" data-friend-person="${esc(p.id)}" title="Открыть профиль">${profile.avatar(person(p), 38)}<span class="friend-meta"><b>${profile.nameOf(person(p))}</b>${showActivity && roomApi ? `<small class="friend-activity ${a?.title ? "playing" : ""}">${esc(label)}</small>${a?.in_room ? '<small class="friend-activity-room">В комнате</small>' : ""}` : ""}</span></button><div class="friend-room-actions">${buttons}</div></div>`;
+
+    const paintHead = () => {
+      root.querySelectorAll?.(".seg [data-friend-tab]").forEach(b => {
+        b.classList.toggle("active", b.dataset.friendTab === tab);
+        b.setAttribute("aria-selected", b.dataset.friendTab === tab);
+      });
+      put("[data-friend-count]", list.friends.length ? String(list.friends.length) : "");
+      put("[data-friend-new]", view.badge(list.incoming.length));
+      const share = find("[data-activity-share]");
+      if (share) share.checked = sharing;
+      put("[data-friend-sound]", chime.settings().on ? ICON.bell : ICON.mute);
     };
-    const section = (title, items, render, note) => `<section class="soc-card friends-list"><h3>${title} <small>${items.length}</small></h3>${items.length ? items.map(render).join("") : `<div class="hint">${note}</div>`}</section>`;
     const paintList = () => {
       navBadge();
-      const el = find("[data-friend-list]");
-      if (!el) return;
-      const signature = JSON.stringify([list, listError, loading, chat?.id, activity, activityError]);
-      if (signature === listSignature) return;
-      listSignature = signature;
-      const status = listError ? `<div class="friend-status" role="status">${esc(listError)} <button class="chip" data-friend-refresh>Повторить</button></div>` : loading ? '<div class="hint" role="status">Загружаю список…</div>' : "";
-      const incomingRooms = activity.incoming.map(r => ({ ...list.friends.find(p => p.id === r.sender_id), request_id: r.id })).filter(p => p.id);
-      el.innerHTML = status + (activityError ? `<div class="hint" role="status">${esc(activityError)}</div>` : "") +
-        (incomingRooms.length ? section("Запросы на вход в комнату", incomingRooms, p => row(p, `<small>Хочет слушать вместе</small><button class="chip" data-room-accept="${esc(p.request_id)}">Принять</button><button class="chip" data-room-reject="${esc(p.request_id)}">Отклонить</button>`), "") : "") +
-        section("Друзья", list.friends, p => row(p, `<button class="chip" data-friend-chat="${esc(p.id)}">Написать${unread(p) ? ` <span class="friends-badge">${count(unread(p))}</span>` : ""}</button><button class="chip friend-remove" aria-label="Удалить из друзей" title="Удалить из друзей" data-friend-remove="${esc(p.id)}">×</button>${roomButtons(p)}`, true), "Пока нет друзей. Добавь кого-нибудь по нику.")
-        + section("Входящие заявки", list.incoming, p => row(p, `<button class="chip" data-friend-accept="${esc(p.request_id)}">Принять</button><button class="chip" data-friend-reject="${esc(p.request_id)}">Отклонить</button>`), "Нет новых заявок")
-        + section("Отправленные", list.outgoing, p => row(p, '<small>Ожидает ответа</small>'), "Нет отправленных заявок");
+      paintHead();
+      put("[data-friend-room-line]", rooms?.code() ? view.line(rooms.size()) : "");
+      const trouble = listError ? `<div class="fr-none">${esc(listError)}<button class="chip" data-friend-refresh>Повторить</button></div>` : "";
+      put("[data-friend-list]", trouble + (list.friends.length ? view.friends(list.friends, { activityOf, inside }) : trouble ? "" : loading ? '<div class="fr-none">Загружаю</div>' : view.nobody));
+      put("[data-friend-requests]", view.requests(list));
+      paintFound();
+      paintTop();
     };
-    const clockOf = value => new Date(value).toLocaleString("ru", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const paintFound = () => put("[data-friend-found]", view.found(matches, { query, relation }));
+    const paintTop = () => {
+      const p = chat && friendOf(chat.id);
+      if (p) put("[data-friend-top]", view.top(p, { activityOf, inside }));
+    };
     const paintHistory = (scroll = false, older = false) => {
       const el = find("[data-friend-history]");
       if (!el || !chat) return;
-      const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 70;
-      const before = el.scrollHeight, top = el.scrollTop;
-      const signature = JSON.stringify([chat.id, chat.rows, chat.more, chat.loading, chat.error]);
-      if (el.dataset.signature === signature) return;
-      el.dataset.signature = signature;
-      el.innerHTML = `${chat.more ? '<button class="chip friend-older" data-friend-older>Загрузить предыдущие</button>' : ""}${chat.error ? `<div class="hint" role="status">${esc(chat.error)}</div>` : ""}${chat.loading && !chat.rows.length ? '<div class="hint">Загружаю переписку…</div>' : !chat.rows.length ? '<div class="empty">Сообщений пока нет. Напиши первым!</div>' : ""}` + chat.rows.map(m => {
-        const mine = m.sender_id === account.id;
-        return `<div class="dm-line ${mine ? "mine" : ""}"><div class="dm-bubble"><div class="dm-text">${esc(m.body)}</div><small>${esc(clockOf(m.created_at))}${mine ? (m.read_at ? " · Прочитано" : " · Отправлено") : ""}</small></div></div>`;
-      }).join("");
-      if (older) el.scrollTop = top + el.scrollHeight - before;
-      else if (scroll || nearEnd) el.scrollTop = el.scrollHeight;
+      const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 70;
+      const height = el.scrollHeight;
+      const from = el.scrollTop;
+      if (!put("[data-friend-history]", view.history(chat, { me: account.id, room: rooms?.code() || "", lookOf })) && !scroll) return;
+      if (older) el.scrollTop = from + el.scrollHeight - height;
+      else if (scroll || atEnd) el.scrollTop = el.scrollHeight;
     };
     const paintChat = () => {
-      const el = find("[data-friend-chat-panel]");
-      if (!el) return;
       root.classList.toggle("friend-chat-open", !!chat);
-      if (!chat) { el.innerHTML = '<div class="empty">Выбери друга, чтобы открыть личную переписку.</div>'; return; }
-      const p = list.friends.find(p => p.id === chat.id);
-      if (!p) { chat = null; root.classList.remove("friend-chat-open"); el.innerHTML = '<div class="empty">Переписка доступна с друзьями.</div>'; return; }
-      if (el.dataset.chat !== chat.id || !el.querySelector("[data-friend-compose]")) {
-        el.dataset.chat = chat.id;
-        el.innerHTML = `<header class="friend-chat-head"><button class="friend-person" data-friend-person="${esc(p.id)}">${profile.avatar(person(p), 42)}<b>${profile.nameOf(person(p))}</b></button><button class="icon" data-friend-close aria-label="Закрыть переписку" title="Закрыть переписку">×</button></header>
-          <div class="friend-history" data-friend-history role="log" aria-label="История сообщений"></div>
-          <form class="friend-compose" data-friend-compose><label class="friend-msg-label"><span class="sr-only">Сообщение</span><textarea class="field" name="message" placeholder="Написать сообщение…" maxlength="2000" rows="2" required></textarea></label><button class="btn" type="submit">Отправить</button></form><div class="hint friend-keyboard-hint">Enter — отправить, Shift + Enter — новая строка</div>`;
+      if (!chat) {
+        desk.classList.add("out");
+        leaving = setTimeout(() => desk.remove(), CLOSING);
+        return;
       }
+      clearTimeout(leaving);
+      desk.classList.remove("out");
+      if (desk.dataset.chat !== chat.id || !desk.innerHTML) {
+        desk.dataset.chat = chat.id;
+        desk.innerHTML = view.chat;
+        const input = find("[name=message]");
+        if (input) input.value = drafts.get(chat.id) || "";
+      }
+      if (!desk.isConnected) document.body.append(desk);
+      paintTop();
       paintHistory(true);
     };
     const paint = () => {
-      listSignature = "";
-      if (!account) {
-        root.classList.remove("friend-chat-open");
-        root.innerHTML = '<h1>Друзья</h1><p class="sub">Добавляй друзей по нику и переписывайся лично.</p><div class="soc-card"><div>Войди в аккаунт, чтобы добавить друзей.</div><button class="btn" data-friend-login>Войти</button></div>';
-        navBadge();
-        return;
+      root.innerHTML = account ? view.frame({ tab, rooms: !!rooms, nick: people.me?.nickname || "" }) : view.door;
+      paintList();
+    };
+    const turn = next => {
+      if (tab === next) return;
+      tab = next;
+      query = "";
+      matches = [];
+      paint();
+      if (tab !== "add") return;
+      list.incoming.forEach(p => knock.close("friend:" + p.id));
+      find("[data-friend-find]")?.focus();
+    };
+
+    const payload = () => {
+      const t = api.player.current();
+      const playing = t && !api.audio.paused;
+      const open = sharing && !suppressed;
+      return {
+        share_activity: open,
+        title: open && playing ? String(t.title || "").slice(0, 200) : null,
+        artist: open && playing ? String(t.artist || "").slice(0, 200) : null,
+        live_room: open ? rooms.code() : null
+      };
+    };
+    const publish = async (force = false) => {
+      if (!rooms || !account || disposed || (!sharing && !force)) return;
+      if (publishing) { publishAgain = true; return publishing; }
+      const a = account;
+      const what = payload();
+      const signature = JSON.stringify(what);
+      if (!force && signature === published && Date.now() - publishedAt < BEAT) return;
+      publishing = direct(a, "friend_activity_update", what).then(() => {
+        if (!current(a)) return;
+        published = signature;
+        publishedAt = Date.now();
+      }, () => {});
+      await publishing;
+      publishing = null;
+      if (publishAgain) { publishAgain = false; await publish(true); }
+    };
+    const share = async on => {
+      if (!account) return;
+      sharing = on;
+      suppressed = false;
+      api.storage.set(storageKey(account), on);
+      paintHead();
+      await publish(true);
+    };
+    const clear = async () => {
+      if (!rooms || !account || (!sharing && !published)) return;
+      suppressed = true;
+      if (publishing) await publishing;
+      await publish(true);
+    };
+    const offerSharing = () => {
+      if (!rooms || !account || offered || !list.friends.length || api.audio.paused || !api.player.current()) return;
+      if (api.storage.get(storageKey(account), null) !== null) return;
+      offered = true;
+      knock.show({ key: "share", icon: ICON.people, title: "Показать друзьям, что играет?", text: "Песню и комнату увидят только они", yes: "Показывать", no: "Не надо", run: () => share(true), skip: () => share(false) });
+    };
+    const roomChanged = () => {
+      if (sharing && !suppressed) publish();
+      paintList();
+      if (chat) paintHistory();
+    };
+
+    const markRead = async (a, id, ids) => {
+      try {
+        await run(a, "message_read", { other_id: id, message_ids: ids });
+        if (current(a)) await refreshList();
+      } catch { return; }
+    };
+    const write = async (a, id, body) => {
+      await run(a, "message_send", { other_id: id, message_body: body });
+      rooms?.nudge(id);
+      if (current(a) && chat?.id === id) await refreshHistory(false, true);
+    };
+    const pressed = (kind, id) => Date.now() - (sent.get(kind + id) || 0) < AGAIN;
+    const reach = async (id, work) => {
+      const a = account;
+      if (!rooms || !a || calling.has(id)) return;
+      calling.add(id);
+      try {
+        await work(a);
+      } catch (e) {
+        if (current(a)) toast(explain(e));
+      } finally {
+        calling.delete(id);
       }
-      root.innerHTML = `<h1>Друзья</h1><div class="sub">Добавляй друзей по нику, отправляй личные сообщения и слушай музыку вместе.</div>
-        ${roomApi ? `<label class="soc-card friend-sharing"><span><b>Показывать друзьям, что я слушаю</b><small>Песня и наличие комнаты видны только друзьям. Код комнаты отправляется после твоего согласия.</small></span><span class="switch"><input type="checkbox" data-activity-share ${sharing ? "checked" : ""}><i></i></span></label>` : ""}
-        <form class="soc-card friend-add" data-friend-add><label for="friendNick">Ник пользователя</label><div><input class="field" id="friendNick" name="nickname" placeholder="Введи точный ник" minlength="3" maxlength="24" required autocomplete="off"><button class="btn" type="submit">Добавить в друзья</button></div></form>
-        <div class="friends-layout"><div data-friend-list></div><section class="soc-card friends-chat" data-friend-chat-panel aria-label="Личные сообщения"></section></div>`;
-      paintList(); paintChat();
+    };
+    const call = (id, answer = false) => reach(id, async a => {
+      if (!answer && pressed("invite", id)) { toast("Приглашение уже у друга, подожди ответа"); return; }
+      const code = await rooms.open();
+      if (!current(a)) return;
+      if (!code) { toast("Не получилось открыть комнату, попробуй еще раз"); return; }
+      await write(a, id, cards.invite(code));
+      sent.set("invite" + id, Date.now());
+      toast(answer ? "Комната открыта для друга" : "Приглашение отправлено");
+    });
+    const ask = id => reach(id, async a => {
+      if (pressed("ask", id)) { toast("Запрос уже у друга, подожди ответа"); return; }
+      await write(a, id, cards.ask);
+      sent.set("ask" + id, Date.now());
+      toast("Запрос отправлен. Когда друг пустит, музыка включится сама");
+    });
+    const enter = (id, code) => {
+      knock.close("room:" + id);
+      sent.delete("ask" + id);
+      rooms.join(code);
+    };
+
+    const answerDoor = async (request, yes) => {
+      const a = account;
+      if (yes && !rooms.code()) { toast("Ты уже вышел из комнаты"); return; }
+      try {
+        await direct(a, "room_join_respond", { request_id: request, accept_request: yes, live_room: yes ? rooms.code() : null });
+      } catch (e) {
+        if (current(a)) toast(explain(e));
+      }
+    };
+    const hearDoors = incoming => {
+      const now = new Set(incoming.map(r => r.id));
+      doors.forEach(id => { if (!now.has(id)) knock.close("door:" + id); });
+      incoming.forEach(r => {
+        const who = friendOf(r.sender_id);
+        if (doors.has(r.id) || !who) return;
+        chime.ring("call", { voice: voiceOf(who.id) });
+        knock.show({ key: "door:" + r.id, who: view.person(who), text: "просится в комнату", yes: "Пустить", no: "Не сейчас", run: () => answerDoor(r.id, true), skip: () => answerDoor(r.id, false) });
+      });
+      doors = now;
+    };
+    const hearCard = (a, p, m) => {
+      const card = cards.read(m.body);
+      const at = rooms.code();
+      const seen = () => markRead(a, p.id, [m.id]);
+      if (card.kind === "invite") {
+        if (at === card.code) { seen(); return; }
+        if (!at && Date.now() - (sent.get("ask" + p.id) || 0) < FRESH) {
+          enter(p.id, card.code);
+          toast(`${p.nickname} пускает тебя в комнату`);
+          seen();
+          return;
+        }
+      }
+      chime.ring("call", { voice: voiceOf(p.id), soft: talking(p.id) });
+      if (talking(p.id)) return;
+      const words = card.kind === "invite"
+        ? { text: at ? "зовет к себе, из этой комнаты ты выйдешь" : "зовет слушать вместе", yes: "Зайти", run: () => { enter(p.id, card.code); rooms.show(); seen(); } }
+        : { text: at ? "просится в комнату" : "хочет слушать вместе", yes: at ? "Пустить" : "Позвать", no: "Не сейчас", run: () => { call(p.id, true); seen(); } };
+      knock.show({ key: "room:" + p.id, who: view.person(p), skip: seen, ...words });
+    };
+    const hearMessages = async (a, p, first) => {
+      const rows = await run(a, "message_history", { other_id: p.id, before_id: null, page_size: Math.min(PAGE, unread(p) + 5) });
+      if (!current(a)) return;
+      const fresh = rows.filter(m => m.receiver_id === a.id && !m.read_at && !heard.has(m.id));
+      fresh.forEach(m => heard.add(m.id));
+      const card = rooms && fresh.findLast(m => cards.read(m.body) && (!first || Date.now() - new Date(m.created_at) < FRESH));
+      if (card) hearCard(a, p, card);
+      const last = fresh.at(-1);
+      if (!first && last && !cards.read(last.body)) hearWords(p, last);
+    };
+    const hearWords = (p, m) => {
+      chime.ring("message", { voice: voiceOf(p.id), soft: talking(p.id) });
+      if (chat?.id === p.id) { knock.flash(); enliven(p.id, m.body); return; }
+      knock.show({ key: "msg:" + p.id, who: view.person(p), text: people.clip(m.body, 90), yes: "Ответить", run: () => openChat(p.id), life: BRIEF });
+    };
+    const hearRequests = (a, before) => {
+      const known = new Set(before.incoming.map(p => p.request_id));
+      const fresh = visible() && tab === "add" ? [] : list.incoming.filter(p => !known.has(p.request_id));
+      const befriended = before.outgoing.filter(p => friendOf(p.id));
+      if (fresh.length || befriended.length) chime.ring("friend", { voice: voiceOf((fresh[0] || befriended[0]).id) });
+      fresh.forEach(p => knock.show({ key: "friend:" + p.id, who: view.person(p), text: "хочет добавить тебя в друзья", yes: "Принять", run: () => respond(p.request_id, true) }));
+      befriended.forEach(p => toast(`Теперь вы друзья: ${p.nickname}`));
+    };
+    const hearNews = async (a, before) => {
+      const first = !counts;
+      const known = counts || new Map();
+      counts = new Map(list.friends.map(p => [p.id, unread(p)]));
+      if (!first) hearRequests(a, before);
+      await Promise.all(list.friends.filter(p => unread(p) && unread(p) !== known.get(p.id)).map(p => hearMessages(a, p, first).catch(() => counts?.delete(p.id))));
+    };
+
+    const refreshActivity = async (a, ticket) => {
+      if (!rooms) return;
+      let data = null;
+      try { data = await direct(a, "friend_activity_list"); } catch { data = null; }
+      if (!current(a) || ticket !== listTicket) return;
+      activity = new Map((data?.activity || []).map(x => [x.id, x]));
+      if (data) hearDoors(data.incoming || []);
     };
     const refreshList = async () => {
       const a = account;
@@ -226,204 +413,314 @@ Crystal.friends = (() => {
       try {
         const result = await run(a, "friends_list");
         if (!current(a) || ticket !== listTicket) return;
+        const before = list;
         list = { friends: result?.friends || [], incoming: result?.incoming || [], outgoing: result?.outgoing || [] };
         listError = "";
+        loading = false;
+        if (circle(before) !== circle(list)) rooms?.listed();
         await refreshActivity(a, ticket);
         if (!current(a) || ticket !== listTicket) return;
-        if (chat && !list.friends.some(p => p.id === chat.id)) { chat = null; paintChat(); }
+        if (chat && !friendOf(chat.id)) { chat = null; paintChat(); }
+        await hearNews(a, before);
+        offerSharing();
+        people.load([...list.friends, ...list.incoming, ...list.outgoing].map(view.person)).then(got => { if (got && current(a)) { written.delete(find("[data-friend-list]")); paintList(); paintHistory(); } });
       } catch (e) {
         if (current(a) && ticket === listTicket) listError = explain(e);
       } finally {
         if (current(a) && ticket === listTicket) { loading = false; paintList(); }
       }
     };
-    const mark = async (a, c) => {
-      if (!current(a) || chat !== c || !visible()) return;
+    const markShown = async (a, c) => {
+      if (!current(a) || chat !== c || !talking(c.id)) return;
       const ids = c.rows.filter(m => m.receiver_id === a.id && !m.read_at).slice(-100).map(m => m.id);
       if (!ids.length) return;
-      try {
-        await run(a, "message_read", { other_id: c.id, message_ids: ids });
-        if (!current(a) || chat !== c) return;
-        const read = new Set(ids);
-        c.rows = c.rows.map(m => read.has(m.id) ? { ...m, read_at: new Date().toISOString() } : m);
-        paintHistory(); await refreshList();
-      } catch { /* Retry at the next refresh. Do not mark anything locally on failure. */ }
+      ids.forEach(id => heard.add(id));
+      await markRead(a, c.id, ids);
+      if (!current(a) || chat !== c) return;
+      const read = new Set(ids);
+      c.rows = c.rows.map(m => (read.has(m.id) ? { ...m, read_at: m.read_at || new Date().toISOString() } : m));
+      paintHistory();
     };
     const refreshHistory = async (older = false, scroll = false) => {
-      const a = account, c = chat;
+      const a = account;
+      const c = chat;
       if (!a || !c || (older && (!c.more || !c.rows.length))) return;
       const ticket = ++historyTicket;
+      const first = !c.loaded;
+      const mine = () => current(a) && chat === c && ticket === historyTicket;
       c.loading = true;
       if (!c.rows.length) paintHistory();
       try {
         const rows = await run(a, "message_history", { other_id: c.id, before_id: older ? c.rows[0].id : null, page_size: PAGE });
-        if (!current(a) || chat !== c || ticket !== historyTicket) return;
-        const latest = new Map(c.rows.map(m => [m.id, m]));
-        const gap = !older && rows.length === PAGE && latest.size && !rows.some(m => latest.has(m.id));
-        if (gap) latest.clear();
-        for (const m of rows) latest.set(m.id, m);
+        if (!mine()) return;
+        const fresh = c.loaded && !older && rows.filter(m => m.receiver_id === a.id && !m.read_at && !heard.has(m.id));
+        if (fresh?.length) {
+          fresh.forEach(m => heard.add(m.id));
+          const last = fresh.at(-1);
+          const p = friendOf(c.id);
+          if (p && !cards.read(last.body)) hearWords(p, last);
+        }
+        const all = new Map(c.rows.map(m => [m.id, m]));
+        const gap = !older && rows.length === PAGE && all.size && !rows.some(m => all.has(m.id));
+        if (gap) all.clear();
+        rows.forEach(m => all.set(m.id, m));
         if (older || !c.loaded || gap) c.more = rows.length === PAGE;
         c.loaded = true;
-        c.rows = [...latest.values()].sort(messageOrder);
+        c.rows = [...all.values()].sort(inOrder);
         c.error = "";
-      } catch (e) { if (current(a) && chat === c && ticket === historyTicket) c.error = explain(e); }
-      finally {
-        if (current(a) && chat === c && ticket === historyTicket) {
-          c.loading = false; paintHistory(scroll, older); await mark(a, c);
-        }
+      } catch (e) {
+        if (mine()) c.error = explain(e);
       }
+      if (!mine()) return;
+      c.loading = false;
+      paintHistory(scroll, older);
+      const waiting = first && c.rows.findLast(m => m.receiver_id === a.id && !m.read_at);
+      if (waiting) enliven(c.id, waiting.body);
+      await markShown(a, c);
     };
     const openChat = async id => {
-      if (!account || !list.friends.some(p => p.id === id)) { ui.toast("Сначала добавь пользователя в друзья"); return; }
-      if (chat?.id !== id) { chat = { id, rows: [], more: false, loaded: false, loading: false, error: "" }; historyTicket++; }
+      if (!friendOf(id)) { toast("Сначала добавь этого человека в друзья"); return; }
+      if (chat?.id !== id) {
+        chat = { id, rows: [], more: false, loaded: false, loading: false, error: "" };
+        historyTicket++;
+      }
       profile.close();
-      await api.ui.navigate("page", "friends");
-      paintChat(); paintList(); await refreshHistory(false, true);
+      ["room:", "msg:"].forEach(kind => knock.close(kind + id));
+      paintChat();
+      find("[name=message]")?.focus();
+      await refreshHistory(false, true);
     };
-    const mutate = async (name, args, success) => {
+    const closeChat = () => {
+      if (!chat) return false;
+      chat = null;
+      historyTicket++;
+      paintChat();
+      return true;
+    };
+
+    const mutate = async (name, args, done, other = "") => {
       const a = account;
       if (!a || mutating) return false;
       mutating = true;
       try {
         await run(a, name, args);
         if (!current(a)) return false;
-        ui.toast(success); await refreshList();
+        if (other) rooms?.nudge(other);
+        toast(done);
+        await refreshList();
         return true;
-      } catch (e) { if (current(a)) ui.toast(explain(e)); return false; }
-      finally { mutating = false; }
+      } catch (e) {
+        if (current(a)) toast(explain(e));
+        return false;
+      } finally {
+        mutating = false;
+      }
+    };
+    const add = id => mutate("friend_request", { wanted_nickname: null, target_id: id }, "Заявка отправлена", id);
+    const respond = (request, yes) => {
+      const who = list.incoming.find(p => p.request_id === request)?.id || "";
+      knock.close("friend:" + who);
+      return mutate("friend_respond", { request_id: request, accept_request: yes }, yes ? "Теперь вы друзья" : "Заявка отклонена", yes ? who : "");
+    };
+    const search = async () => {
+      const ticket = ++searchTicket;
+      const text = query;
+      try {
+        const got = await people.find(text);
+        if (ticket !== searchTicket) return;
+        matches = got;
+        paintFound();
+        if (await people.load(got) && ticket === searchTicket) { written.delete(find("[data-friend-found]")); paintFound(); }
+      } catch (e) {
+        if (ticket === searchTicket) toast(people.explain(e));
+      }
+    };
+
+    const poll = async (force = false) => {
+      sync();
+      if (!account || (document.hidden && !force)) return;
+      if (polling) { again ||= force; return polling; }
+      polling = (async () => {
+        await refreshList();
+        if (watching() && chat && !chat.loading && !sending) await refreshHistory();
+      })();
+      try { await polling; } finally { polling = null; }
+      if (again) { again = false; await poll(true); }
+    };
+    const ping = () => {
+      if (signal || !account) return;
+      signal = api.timeout(() => {
+        signal = 0;
+        signalled = Date.now();
+        poll(true);
+      }, Math.max(150, signalled + GATHER - Date.now()));
     };
     const sync = () => {
       const next = Crystal.account;
       if (account === next) return;
-      listTicket++; historyTicket++;
-      account = next; list = empty(); chat = null; listError = ""; loading = !!account;
-      activity = { activity: [], incoming: [], outgoing: [] }; activityError = "";
-      knownIncoming.clear(); knownAccepted.clear(); lastPublished = ""; lastPublishTime = 0; suppressSharing = false;
-      sharing = !!(roomApi && account && api.storage.get(storageKey(account), false));
-      if (sharing) publishActivity(true);
-      paint(); if (account) refreshList();
+      listTicket++;
+      historyTicket++;
+      searchTicket++;
+      knock.clear();
+      account = next;
+      list = empty();
+      activity = new Map();
+      chat = null;
+      tab = "all";
+      query = "";
+      matches = [];
+      listError = "";
+      loading = !!account;
+      counts = null;
+      doors = new Set();
+      offered = false;
+      suppressed = false;
+      published = "";
+      publishedAt = 0;
+      [heard, sent, drafts].forEach(x => x.clear());
+      sharing = !!(rooms && account && api.storage.get(storageKey(account), false));
+      if (sharing) publish(true);
+      desk.remove();
+      root.classList.remove("friend-chat-open");
+      paint();
+      if (account) refreshList();
     };
-    const poll = async () => {
-      sync();
-      if (!account || polling || document.hidden) return;
-      polling = true;
-      try { await refreshList(); if (visible() && chat && !chat.loading && !sending) await refreshHistory(); }
-      finally { polling = false; }
+
+    const part = (anchor, id) => {
+      const p = friendOf(id);
+      if (!p) return;
+      ui.popover(anchor, [
+        { label: "Удалить", hint: "переписка останется", run: () => { profile.close(); mutate("friend_remove", { other_id: id }, "Больше не в друзьях", id); } },
+        { label: "Оставить", run() {} }
+      ], `Удалить из друзей: ${p.nickname}`);
     };
-    root.addEventListener("change", async e => {
-      if (!roomApi || !account || !e.target.matches("[data-activity-share]")) return;
-      sharing = e.target.checked;
-      suppressSharing = false;
-      api.storage.set(storageKey(account), sharing);
-      await publishActivity(true);
-      await refreshList();
+    const anyone = id => [...list.friends, ...list.incoming, ...list.outgoing, ...matches].find(x => x.id === id);
+
+    root.addEventListener("change", e => {
+      if (rooms && e.target.matches("[data-activity-share]")) return share(e.target.checked);
     });
-    const roomAction = async (name, args, success) => {
-      const a = account;
-      if (!a || mutating) return;
-      mutating = true;
-      try {
-        const result = await activityRpc(a, name, args);
-        if (!current(a)) return;
-        if (success) ui.toast(success);
-        await refreshList();
-        return result;
-      } catch (e) { if (current(a)) ui.toast(explain(e)); }
-      finally { mutating = false; }
-    };
-    root.addEventListener("submit", async e => {
-      const add = e.target.closest("[data-friend-add]");
-      const compose = e.target.closest("[data-friend-compose]");
-      if (!add && !compose) return;
+    root.addEventListener("input", e => {
+      if (!e.target.matches("[data-friend-find]")) return;
+      query = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(search, 300);
+    });
+    desk.addEventListener("input", e => { if (chat && e.target.name === "message") drafts.set(chat.id, e.target.value); });
+    desk.addEventListener("submit", async e => {
       e.preventDefault();
-      if (add) {
-        const input = add.elements.nickname;
-        const nickname = input.value.trim();
-        if (nickname.length < 3 || nickname.length > 24) { ui.toast("Ник от 3 до 24 символов"); return; }
-        if (await mutate("friend_request", { wanted_nickname: nickname, target_id: null }, "Заявка отправлена")) input.value = "";
-        return;
-      }
-      const a = account, c = chat, input = compose.elements.message;
+      if (!e.target.matches("[data-friend-compose]")) return;
+      const a = account;
+      const c = chat;
+      const input = e.target.elements.message;
       const body = input.value.trim();
       if (!a || !c || sending || !body || body.length > 2000) return;
       sending = true;
-      const button = compose.querySelector("button"); button.disabled = true;
       try {
         await run(a, "message_send", { other_id: c.id, message_body: body });
-        if (!current(a) || chat !== c) return;
+        rooms?.nudge(c.id);
+        if (!current(a)) return;
+        if ((drafts.get(c.id) || "").trim() === body) drafts.delete(c.id);
+        if (chat !== c) return;
         if (input.value.trim() === body) input.value = "";
         await refreshHistory(false, true);
-      } catch (err) { if (current(a) && chat === c) ui.toast(explain(err)); }
-      finally { sending = false; button.disabled = false; }
+        enliven(a.id, body);
+      } catch (err) {
+        if (current(a) && chat === c) toast(explain(err));
+      } finally {
+        sending = false;
+      }
+    });
+    desk.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        closeChat();
+        return;
+      }
+      if (e.key !== "Enter" || e.isComposing || e.shiftKey || !e.target.matches("textarea") || Crystal.phone?.small()) return;
+      e.preventDefault();
+      e.target.form.requestSubmit();
     });
     root.addEventListener("keydown", e => {
-      if (!Crystal.phone?.small() && e.key === "Enter" && !e.shiftKey && !e.isComposing && e.target.matches("[data-friend-compose] textarea")) {
-        e.preventDefault(); e.target.form.requestSubmit();
-      }
+      if (e.key !== "Enter" || !e.target.matches("[data-friend-find]")) return;
+      const exact = matches.find(p => p.nickname.toLowerCase() === query.trim().toLowerCase());
+      if (exact && !relation(exact.id).kind) add(exact.id);
     });
-    const closeChat = () => {
-      if (!chat) return false;
-      chat = null; historyTicket++; paintChat(); paintList();
-      return true;
+    const actions = {
+      friendLogin: () => api.ui.navigate("page", "account"),
+      friendRefresh: () => poll(true),
+      friendTab: d => turn(d.friendTab),
+      friendChat: d => openChat(d.friendChat),
+      friendClose: closeChat,
+      friendOlder: () => { if (!chat?.loading) refreshHistory(true); },
+      friendAdd: d => add(d.friendAdd),
+      friendAccept: d => respond(d.friendAccept, true),
+      friendReject: d => respond(d.friendReject, false),
+      friendSound: () => api.ui.navigate("page", "sounds"),
+      friendToRoom: () => rooms.show(),
+      friendPerson: (d, b) => {
+        const p = anyone(d.friendPerson);
+        if (p) profile.open(view.person(p), b);
+      },
+      roomLet: d => call(d.roomLet, true),
+      roomJoin: d => { enter(chat.id, d.roomJoin); rooms.show(); }
     };
-    root.addEventListener("click", async e => {
-      const b = e.target.closest("button"); if (!b) return;
-      const d = b.dataset;
-      if ("friendLogin" in d) api.ui.navigate("page", "account");
-      else if ("friendRefresh" in d) poll();
-      else if (d.friendPerson) {
-        const p = [...list.friends, ...list.incoming, ...list.outgoing].find(x => x.id === d.friendPerson);
-        if (p) profile.open(person(p), b);
-      } else if (d.friendChat) openChat(d.friendChat);
-      else if (d.roomRequest) roomAction("room_join_request", { other_id: d.roomRequest }, "Запрос отправлен");
-      else if (d.roomAccept || d.roomReject) {
-        if (d.roomAccept && !roomApi?.code()) { ui.toast("Ты уже вышел из комнаты"); return; }
-        roomAction("room_join_respond", { request_id: d.roomAccept || d.roomReject, accept_request: !!d.roomAccept, live_room: d.roomAccept ? roomApi.code() : null }, d.roomAccept ? "Вход разрешён" : "Запрос отклонён");
-      } else if (d.roomClaim) {
-        if (roomApi?.code() && !window.confirm("Выйти из текущей комнаты и присоединиться к другу?")) return;
-        const a = account;
-        const code = await roomAction("room_join_claim", { request_id: d.roomClaim });
-        if (current(a) && /^[A-Z0-9]{8}$/.test(code || "")) roomApi.join(code);
-      }
-      else if (d.friendAccept) mutate("friend_respond", { request_id: d.friendAccept, accept_request: true }, "Друг добавлен");
-      else if (d.friendReject) mutate("friend_respond", { request_id: d.friendReject, accept_request: false }, "Заявка отклонена");
-      else if (d.friendRemove && window.confirm("Удалить пользователя из друзей? История сообщений останется на сервере.")) mutate("friend_remove", { other_id: d.friendRemove }, "Друг удалён");
-      else if ("friendOlder" in d && !chat?.loading) refreshHistory(true);
-      else if ("friendClose" in d) closeChat();
-    });
-    const profileClick = async e => {
-      const b = e.target.closest("[data-friend-profile-add], [data-friend-profile-chat], [data-friend-profile-open]");
-      if (!b || !account) return;
-      if (b.dataset.friendProfileAdd) {
-        if (await mutate("friend_request", { wanted_nickname: null, target_id: b.dataset.friendProfileAdd }, "Заявка отправлена")) profile.close();
-      } else if (b.dataset.friendProfileChat) openChat(b.dataset.friendProfileChat);
-      else { profile.close(); closeChat(); api.ui.navigate("page", "friends"); }
+    const onClick = e => {
+      const b = e.target.closest("button");
+      const name = b && Object.keys(actions).find(k => k in b.dataset);
+      if (name) actions[name](b.dataset, b);
+    };
+    [root, desk].forEach(el => el.addEventListener("click", onClick));
+    const fromProfile = {
+      friendProfileChat: d => openChat(d.friendProfileChat),
+      friendProfileCall: d => { profile.close(); call(d.friendProfileCall); },
+      friendProfileAsk: d => { profile.close(); ask(d.friendProfileAsk); },
+      friendProfilePart: (d, b) => part(b, d.friendProfilePart),
+      friendProfileGift: d => Crystal.gift.open(view.person(friendOf(d.friendProfileGift))),
+      friendToRoom: () => { profile.close(); rooms.show(); },
+      friendSong: d => { profile.close(); Crystal.explore.type(d.friendSong); },
+      friendProfileAccept: d => { profile.close(); respond(d.friendProfileAccept, true); },
+      friendProfileAdd: async d => { if (await add(d.friendProfileAdd)) profile.close(); }
+    };
+    const onProfile = e => {
+      const b = account && e.target.closest(".pro-pop button, .pro-whole button");
+      const name = b && Object.keys(fromProfile).find(k => k in b.dataset);
+      if (name) fromProfile[name](b.dataset, b);
     };
     const onShow = () => { if (!document.hidden) { roomChanged(); poll(); } };
-    document.addEventListener("click", profileClick);
+    const online = () => poll();
+    document.addEventListener("click", onProfile);
     document.addEventListener("visibilitychange", onShow);
-    window.addEventListener("online", poll);
+    window.addEventListener("online", online);
+
     api.on("account", sync);
     api.on("render", navBadge);
-    api.ui.addPage({ id: "friends", title: "Друзья", hidden: !!top, icon: ICON, render: el => { el.append(root); if (!root.firstChild) paint(); navBadge(); poll(); } });
-    api.interval(() => { if (account && visible()) poll(); }, 10000);
-    api.interval(() => { if (account && !visible()) poll(); }, 10000);
-    if (roomApi) {
-      api.on("trackchange", roomChanged);
-      api.on("play", roomChanged);
-      api.on("pause", roomChanged);
-      api.interval(roomChanged, 25000);
-    }
+    api.on("chime", paintHead);
+    api.on("seen", seen => { if (seen && chat) refreshHistory(); });
+    api.ui.addPage({ id: "friends", title: "Друзья", hidden: !!slot, icon: ICON.people, render: el => { el.append(root); if (!root.firstChild) paint(); poll(); } });
+    api.interval(() => { if (watching()) poll(); }, 10000);
+    api.interval(() => { if (!watching()) poll(); }, 30000);
+    ["trackchange", "play", "pause"].forEach(name => api.on(name, () => { if (sharing && !suppressed) publish(); offerSharing(); }));
+    api.interval(() => { if (sharing && !suppressed) publish(); }, BEAT);
     api.onDispose(() => {
-      clearActivity(); navButton?.remove(); disposed = true; account = null; list = empty(); chat = null; live = null;
-      document.removeEventListener("click", profileClick);
+      clear();
+      button?.remove();
+      disposed = true;
+      account = null;
+      list = empty();
+      chat = null;
+      live = null;
+      clearTimeout(searchTimer);
+      document.removeEventListener("click", onProfile);
       document.removeEventListener("visibilitychange", onShow);
-      window.removeEventListener("online", poll); root.remove();
+      window.removeEventListener("online", online);
+      clearTimeout(leaving);
+      desk.remove();
+      root.remove();
     });
-    live = { list: () => list, closeChat };
+    live = { relation, openChat, closeChat, list: () => list.friends.map(view.person), activity: activityOf, actions: (id, whole) => view.actions(friendOf(id), { rooms: !!rooms, here: inside(id), activity: activityOf(id), whole }) };
     sync();
-    return { roomChanged, clear: clearActivity };
+    return { roomChanged, clear, ping, call, ask, list: () => list.friends, has: id => !!friendOf(id) };
   };
 
-  return { start, profileButtons, rpc, explain, closeChat: () => live?.closeChat() || false };
+  return { start, profileButtons, profileNow, profileCorner, rpc, explain, list: () => live?.list() || [], chat: id => live?.openChat(id), closeChat: () => live?.closeChat() || false };
 })();

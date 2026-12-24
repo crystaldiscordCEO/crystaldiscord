@@ -17,13 +17,14 @@ Crystal.plus = (() => {
     spent: "Этот код уже использован или закончился",
     again: "Ты уже активировал этот код",
     closed: "Оплата скоро откроется",
+    friend: "Подарить можно только другу из твоего списка",
     busy: "Слишком часто, подожди минуту"
   };
 
   const features = new Map();
   let mine = store.get("plus", null);
   let offer = { open: false, month: 100, year: 750, bot: null };
-  let asked = false;
+  let asking = null;
   let plan = "year";
   let busy = false;
   let wish = "";
@@ -66,10 +67,9 @@ Crystal.plus = (() => {
     throw new Error(why?.error || "down");
   };
 
-  const loadOffer = async () => {
+  const loadOffer = () => asking ||= (async () => {
     const { supabaseUrl: url, supabaseKey: key } = window.CRYSTALFY_CONFIG || {};
-    if (asked || !url) return;
-    asked = true;
+    if (!url) return;
     try {
       const r = await fetch(`${url}/functions/v1/plus`, { method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: '{"act":"offer"}', signal: AbortSignal.timeout(12000) });
       if (!r.ok) throw new Error(r.status);
@@ -77,9 +77,9 @@ Crystal.plus = (() => {
       if (onPage()) paintPay();
     } catch (e) {
       console.warn("plus offer", e.message);
-      asked = false;
+      asking = null;
     }
-  };
+  })();
 
   const signInFor = what => {
     wish = what;
@@ -208,6 +208,7 @@ Crystal.plus = (() => {
         <div class="plus-status">${status()}</div><div class="plus-buttons">${heroButtons()}</div></div></section>
       <div class="plus-features">${[...features.values()].map(f => `<button class="plus-card" data-feature="${f.id}"><i class="plus-pic">${f.picture?.() || ""}</i><b>${esc(f.title)}</b><span>${esc(f.text)}</span></button>`).join("")}</div>
       <section class="plus-pay" data-pay></section>
+      ${Crystal.gift?.strip() || ""}
       <section class="plus-free"><h3>Остается бесплатным</h3><p>За музыку и поиск мы денег не берем: они одинаковые у всех.</p><ul>${FREE.map(x => `<li>${CHECK}${x}</li>`).join("")}</ul></section>
     </div>`;
     paintPay();
@@ -259,5 +260,5 @@ Crystal.plus = (() => {
   registry.pages.set("plus", { title: "Crystalfy Plus", hidden: true, render: view });
   ui.addCommand({ title: "Crystalfy Plus", hint: "Подписка", run: () => ui.navigate("page", "plus") });
 
-  return { active, state, refresh, need, redeem, tag: '<span class="plus-tag">Plus</span>', addFeature: f => features.set(f.id, f) };
+  return { active, state, refresh, need, redeem, ask, explain, terms: TERMS, dollars: DOLLARS, offer: async () => { await loadOffer(); return offer; }, tag: '<span class="plus-tag">Plus</span>', addFeature: f => features.set(f.id, f) };
 })();

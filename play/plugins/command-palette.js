@@ -6,6 +6,7 @@ Crystal.plugin({
   inspired: "VS Code и Raycast",
   tags: ["Удобство", "Интерфейс"],
   defaultEnabled: true,
+  desktop: true,
   start(api) {
     const { $, esc } = api.ui;
     api.ui.css(`

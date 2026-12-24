@@ -194,5 +194,5 @@ Crystal.explore = (() => {
     if (state.view === "search" && e.target.closest("#onlineResults tr.row")) remember(state.query);
   });
 
-  return { look, remember, everything, total, history, view, plural, reset: () => { kind = "all"; } };
+  return { look, type, remember, everything, total, history, view, plural, reset: () => { kind = "all"; } };
 })();

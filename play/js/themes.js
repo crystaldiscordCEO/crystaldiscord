@@ -82,17 +82,10 @@
     img.src = url;
   });
 
-  const download = (name, data) => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
-
   const exportTheme = t => {
     const { id, ...rest } = t;
-    download(`${t.name.replace(/[^\p{L}\p{N}]+/gu, "-")}.crystaltheme.json`, { crystalfyTheme: 1, ...rest });
+    const file = new Blob([JSON.stringify({ crystalfyTheme: 1, ...rest }, null, 2)], { type: "application/json" });
+    Crystal.files.save(`${t.name.replace(/[^\p{L}\p{N}]+/gu, "-")}.crystaltheme.json`, file).catch(e => { console.warn("theme", e); toast("Файл не сохранился"); });
   };
 
   const importTheme = async file => {

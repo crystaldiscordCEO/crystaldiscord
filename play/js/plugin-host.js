@@ -211,7 +211,7 @@
       if (filter.tag !== "Все" && filter.tag !== "Свои" && !p.tags.includes(filter.tag)) return false;
       return !q || (p.name + " " + p.description + " " + p.tags.join(" ")).toLowerCase().includes(q);
     });
-    view.innerHTML = `<h1>Плагины</h1><div class="sub">Включаются мгновенно, без перезапуска. Свой плагин можно просто перетащить в окно</div>
+    view.innerHTML = `<h1>Плагины</h1><div class="sub">Включаются мгновенно, без перезапуска.${Crystal.phone.any() ? "" : " Свой плагин можно просто перетащить в окно"}</div>
       <div class="stat-cards">
         <div class="stat on"><small><svg viewBox="0 0 24 24"><path d="M11 2h2v10h-2zm-4.2 3.3 1.4 1.4A7 7 0 1 0 15.8 6.7l1.4-1.4A9 9 0 1 1 6.8 5.3z"/></svg>Включено</small><b>${on}</b><div class="bar"><i style="width:${all.length ? (on / all.length) * 100 : 0}%"></i></div></div>
         <div class="stat"><small><svg viewBox="0 0 24 24"><path d="M4 4h6v2H7.4L10 9v1H4V8h2.6L4 5zm10 6h6v2h-3.6L20 16v2h-6v-2h3.6L14 12z"/></svg>Выключено</small><b>${all.length - on}</b></div>

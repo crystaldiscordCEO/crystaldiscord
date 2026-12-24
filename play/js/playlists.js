@@ -146,7 +146,7 @@
           toast(inside ? `Убрано из «${p.name}»` : `Добавлено в «${p.name}»`);
         }
       };
-    })];
+    }), ...(Crystal.showcase?.offer(track) || [])];
     ui.popover(anchor, items, "В плейлист");
   };
 

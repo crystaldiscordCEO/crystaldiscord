@@ -112,7 +112,7 @@ Crystal.plugin({
         const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { label: d.toLocaleDateString("ru", { weekday: "short" }), v: data.days[day(d)] || 0 }; });
         const maxW = Math.max(60, ...week.map(w => w.v));
         const bar = (v, max) => `<div class="bar"><i style="width:${(v / max) * 100}%"></i></div>`;
-        view.innerHTML = `<div class="stat-head"><div><h1>Статистика</h1><div class="sub">Считается на этом компьютере</div></div><button class="btn" data-recap>Итоги месяца</button></div>
+        view.innerHTML = `<div class="stat-head"><div><h1>Статистика</h1><div class="sub">Считается на этом устройстве</div></div><button class="btn" data-recap>Итоги месяца</button></div>
           <div class="stat-cards">
             <div class="stat on"><small>Минут прослушано</small><b>${total < 600 ? (total / 60).toFixed(1) : Math.round(total / 60)}</b></div>
             <div class="stat"><small>Разных треков</small><b>${Object.keys(data.tracks).length}</b></div>

@@ -40,6 +40,55 @@ Crystal.motion = (() => {
       ...frames.map((f, i) => chunk("ANMF", number(f.x / 2, 3), number(f.y / 2, 3), number(f.w - 1, 3), number(f.h - 1, 3), number(f.long, 3), [2], ...pictures[i])));
   };
 
+  const exact = (pixels, width, height) => {
+    const out = [];
+    let held = 0;
+    let room = 8;
+    const put = (value, size) => {
+      for (let i = 0; i < size; i++) {
+        held |= (value >>> i & 1) << 8 - room;
+        if (--room) continue;
+        out.push(held);
+        held = 0;
+        room = 8;
+      }
+    };
+    const table = alphabet => {
+      put(0, 1);
+      put(8, 4);
+      for (let i = 0; i < 12; i++) put(i === 2 || i === 11 ? 1 : 0, 3);
+      put(0, 1);
+      for (let i = 0; i < alphabet; i++) put(i < 256 ? 1 : 0, 1);
+    };
+    const byte = value => { for (let i = 7; i >= 0; i--) put(value >>> i, 1); };
+    put(47, 8);
+    put(width - 1, 14);
+    put(height - 1, 14);
+    put(1, 1);
+    put(0, 6);
+    [280, 256, 256, 256].forEach(table);
+    put(1, 4);
+    for (let i = 0; i < pixels.length; i += 4) [1, 0, 2, 3].forEach(part => byte(pixels[i + part]));
+    put(0, 7);
+    return chunk("RIFF", [87, 69, 66, 80], chunk("VP8L", out));
+  };
+
+  const lively = (bytes, type) => {
+    const sign = { "image/gif": [33, 249, 4], "image/webp": [65, 78, 77, 70] }[type];
+    let met = 0;
+    for (let at = 0; sign && met < 2 && at + sign.length <= bytes.length; at++) if (sign.every((b, i) => bytes[at + i] === b)) met++;
+    return met > 1;
+  };
+
+  let able = null;
+  const saves = () => {
+    if (able) return able;
+    const dot = new OffscreenCanvas(1, 1);
+    dot.getContext("2d");
+    able = dot.convertToBlob({ type: "image/webp" }).then(made => made.type === "image/webp", () => false);
+    return able;
+  };
+
   const pace = (times, step, most) => {
     const plan = [];
     let all = 0;
@@ -97,12 +146,12 @@ Crystal.motion = (() => {
   const open = async file => {
     const type = typeOf(new Uint8Array(await file.slice(0, 32).arrayBuffer()));
     if (!type) throw new Error("picture");
-    if (type.startsWith("video/")) return film(file);
+    if (type.startsWith("video/")) return { ...await film(file), stuck: !await saves() };
     const data = await file.arrayBuffer();
     const moving = await animated(data, type).catch(e => { console.warn("frames", e.message); return null; });
-    if (moving) return moving;
+    if (moving) return { ...moving, stuck: !await saves() };
     const bitmap = await createImageBitmap(file);
-    return { width: bitmap.width, height: bitmap.height, times: [0], moving: false, frame: () => createImageBitmap(bitmap), close: () => bitmap.close() };
+    return { width: bitmap.width, height: bitmap.height, times: [0], moving: false, stuck: lively(new Uint8Array(data), type), frame: () => createImageBitmap(bitmap), close: () => bitmap.close() };
   };
 
   const changed = (was, now, width, height) => {
@@ -174,8 +223,9 @@ Crystal.motion = (() => {
     const image = await source.frame(0);
     place(g, image, width, height);
     image.close();
-    return sheet.convertToBlob({ type, quality });
+    const made = await sheet.convertToBlob({ type, quality });
+    return made.type === type ? made : new Blob([exact(g.getImageData(0, 0, width, height).data, width, height)], { type });
   };
 
-  return { typeOf, mux, pace, open, shrink, still };
+  return { typeOf, mux, exact, lively, pace, open, shrink, still };
 })();

@@ -15,6 +15,7 @@
   const FIND = '<svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm6.3 10.9 4.4 4.4-1.4 1.4-4.4-4.4z"/></svg>';
   const BOOKS = '<svg viewBox="0 0 24 24"><path d="M4 3h2v18H4zm5 0h2v18H9zm5.2.6 1.9-.6 5 17.4-1.9.6z"/></svg>';
   const MORE = '<svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>';
+  const ARROW = '<svg viewBox="0 0 24 24"><path d="M14.6 4.2 16 5.6 9.6 12l6.4 6.4-1.4 1.4L6.8 12z"/></svg>';
   const QUEUE = '<svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h10v2H4zm0 5h10v2H4zm12-4 6 3.5-6 3.5z"/></svg>';
 
   const make = html => {
@@ -35,6 +36,12 @@
   $(".player").append(line);
   $(".fs-actions").append(queueChip);
   $(".fs-left").append(extras);
+
+  const view = $("#view");
+  const bar = $(".app > .topbar");
+  const barBack = make(`<button class="icon bar-back phone-only" aria-label="Назад">${ARROW}</button>`);
+  const barTitle = make('<b class="bar-title phone-only" aria-hidden="true"></b>');
+  bar.prepend(barBack, barTitle);
 
   const moreBtn = $("[data-more]", dock);
   const sheet = open => {
@@ -72,6 +79,20 @@
     Crystal.panel.leave();
   });
   $("#socialTop").addEventListener("click", e => { if (e.target.closest("button")) { sheet(false); Crystal.panel.leave(); } });
+  let fromMenu = false;
+  const hidden = (menu, page = menu) => {
+    fromMenu = menu;
+    document.documentElement.toggleAttribute("data-menu", menu);
+    document.documentElement.toggleAttribute("data-over", page);
+  };
+  document.addEventListener("click", () => {
+    const menu = sheetOpen();
+    hidden(menu, menu || small.matches && (Crystal.card.isOpen() || Crystal.panel.isOpen() || !!document.querySelector(".modal")));
+  }, true);
+  document.addEventListener("keydown", e => {
+    const field = e.target;
+    if (e.key === "Enter" && !e.isComposing && !e.defaultPrevented && small.matches && field.matches?.("input") && field.value) field.blur();
+  });
   $(".sidebar").addEventListener("click", e => { if (e.target.closest("button")) sheet(false); });
   queueChip.addEventListener("click", () => {
     Crystal.card.close();
@@ -81,38 +102,52 @@
     if (small.matches && !e.target.closest("button, a") && player.current()) Crystal.card.open();
   });
 
-  const swipe = (el, away) => {
-    let from = null;
-    el.addEventListener("touchstart", e => {
-      const scroller = e.target.closest(".fs-lyrics, .fs-versions, .fs-seek, .panel-body, .fs-extras");
-      from = small.matches && e.touches.length === 1 && !scroller && !$(".fs-inner").scrollTop ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
-    }, { passive: true });
-    el.addEventListener("touchend", e => {
-      if (!from) return;
-      const dx = e.changedTouches[0].clientX - from.x;
-      const dy = e.changedTouches[0].clientY - from.y;
-      from = null;
-      away(dx, dy);
-    }, { passive: true });
+  const trail = CrystalTrail(["home", "search", "library"]);
+  const paintBar = () => {
+    const head = view.querySelector("h1, h2");
+    const gone = !!head && head.getBoundingClientRect().bottom < bar.getBoundingClientRect().bottom - 6;
+    body.classList.toggle("scrolled", view.scrollTop > 6);
+    body.classList.toggle("titled", gone);
+    if (gone) barTitle.textContent = (state.view === "page" && Crystal.registry.pages.get(state.param)?.title) || head.textContent;
   };
-  swipe($("#fullscreen"), (dx, dy) => {
-    if (dy > 90 && dy > Math.abs(dx) * 1.5) Crystal.card.close();
-    else if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 1.5) dx < 0 ? player.next() : player.prev();
+  view.addEventListener("scroll", () => {
+    trail.scrolled(view.scrollTop);
+    if (small.matches) paintBar();
+  }, { passive: true });
+  events.on("render", () => {
+    const way = trail.visit(state.view, state.param, fromMenu);
+    if (way === "stay") return;
+    document.documentElement.dataset.way = way;
+    body.dataset.place = trail.deep() ? "deep" : state.view;
+    dock.dataset.tab = trail.tab();
+    if (way === "pop") {
+      view.scrollTop = trail.here().top;
+      if (trail.here().menu) sheet(true);
+    }
+    if (small.matches) paintBar();
   });
-  swipe($("#panel"), (dx, dy) => { if (dy > 70 && dy > Math.abs(dx)) Crystal.panel.leave(); });
+  const paintQuiet = () => body.classList.toggle("quiet", !player.current());
+  ["nowplaying", "trackchange"].forEach(name => events.on(name, paintQuiet));
+  paintQuiet();
 
   const back = () => {
     const modal = [...document.querySelectorAll(".modal")].at(-1);
     if (document.querySelector(".popover")) ui.closePopover();
+    else if (document.querySelector(".pro-pop, .pro-whole")) Crystal.profile.close();
     else if (modal) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    else if (Crystal.friends?.closeChat()) return true;
     else if (Crystal.card.isOpen()) Crystal.card.close();
     else if (sheetOpen()) sheet(false);
     else if (small.matches && Crystal.panel.isOpen()) Crystal.panel.leave();
-    else if (state.view === "page" && state.param === "friends" && Crystal.friends?.closeChat()) {}
-    else if (state.view !== "home") ui.navigate("home");
+    else if (trail.deep()) {
+      const to = trail.back();
+      hidden(to.menu);
+      ui.navigate(to.view, to.param);
+    } else if (state.view !== "home") ui.navigate("home");
     else return false;
     return true;
   };
+  barBack.addEventListener("click", back);
   Crystal.phone.back = back;
 
   const paintLine = () => {
@@ -124,13 +159,20 @@
 
   if (!shell && !safari) return;
   body.classList.add("shell", Crystal.phone.platform);
+  if (shell || navigator.standalone) $('meta[name="viewport"]').content += ", maximum-scale=1, user-scalable=no";
   audio.level = CRYSTALFY_LOUDNESS.MOST;
   document.addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea, [contenteditable]")) e.preventDefault(); });
-  if (!shell) {
+  if (Crystal.phone.platform === "ios") {
     const sound = Crystal.audioElement;
-    document.addEventListener("click", () => { if (!sound.getAttribute("src")) sound.load(); }, { capture: true, once: true });
-    return;
+    document.addEventListener("click", () => {
+      if (!sound.getAttribute("src")) sound.load();
+      Crystal.chime.play("crystal", "message", 0);
+    }, { capture: true, once: true });
   }
+  if (!shell) return;
+
+  const PRESSED = ".dock button, .play, .row-like, .like, .fs-chip, .bar-back, .popover button, input[type=checkbox]";
+  if (shell.platform === "ios") document.addEventListener("click", e => { if (e.target.closest(PRESSED)) shell.call("tap").catch(() => {}); }, true);
 
   const openUrl = url => { if (/^https?:\/\//.test(url)) shell.call("open", { url }).catch(() => {}); };
   window.open = url => { openUrl(String(url)); return null; };
@@ -143,7 +185,7 @@
 
   const report = () => {
     const t = player.current();
-    if (!t) return;
+    if (!t || shell.platform === "ios") return;
     shell.call("playing", {
       title: t.title,
       artist: t.artist,

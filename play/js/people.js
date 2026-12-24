@@ -125,6 +125,18 @@ Crystal.people = (() => {
     events.emit("profile", me);
   };
 
+  const find = async text => {
+    const q = text.trim();
+    if (!client || !me || q.length < 2) return [];
+    const safe = q.replace(/[%_\\]/g, "\\$&");
+    const ask = (pattern, n) => client.from("profiles").select("id, nickname, avatar_url").ilike("nickname", pattern).neq("id", me.id).limit(n);
+    const answers = await Promise.all([ask(safe, 1), ask(`${safe}%`, 8), ask(`%${safe}%`, 8)]);
+    const broken = answers.find(a => a.error);
+    if (broken) throw broken.error;
+    const rows = answers.flatMap(a => a.data).map(p => [p.id, { id: p.id, nickname: p.nickname, avatar: p.avatar_url, looked: known.get(p.id)?.at }]);
+    return [...new Map(rows).values()].slice(0, 8);
+  };
+
   const loadLook = async who => {
     const { data, error } = await client.from("looks").select("look").eq("id", who).limit(1);
     if (error) throw error;
@@ -229,5 +241,5 @@ Crystal.people = (() => {
     else reload().catch(e => console.warn("profile", e.message));
   });
 
-  return { clip, safeUrl, explain, pack, unpack, songOf, load, of, own, preview, enter, settle, leave, reload, renew, save, choose, put, drop, photo, movingOf, get me() { return me; }, get full() { return full; }, looked: id => known.get(id)?.at };
+  return { clip, safeUrl, explain, pack, unpack, songOf, load, find, of, own, preview, enter, settle, leave, reload, renew, save, choose, put, drop, photo, movingOf, get me() { return me; }, get full() { return full; }, looked: id => known.get(id)?.at };
 })();

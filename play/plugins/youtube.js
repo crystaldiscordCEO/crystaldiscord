@@ -16,6 +16,7 @@ Crystal.plugin({
     let volume = api.audio.volume;
     let timer = 0;
     let pending = null;
+    let wanted = false;
 
     const FOLD = '<svg viewBox="0 0 24 24"><path d="M10.4 12.2H4v-2h3L2.7 5.9l1.4-1.4 4.3 4.3v-3h2zm3.2-.4H20v2h-3l4.3 4.3-1.4 1.4-4.3-4.3v3h-2z"/></svg>';
     const GROW = '<svg viewBox="0 0 24 24"><path d="M20 4h-6.4v2h3l-4.3 4.3 1.4 1.4L18 7.4v3h2zM4 20h6.4v-2h-3l4.3-4.3-1.4-1.4L6 16.6v-3H4z"/></svg>';
@@ -157,10 +158,12 @@ Crystal.plugin({
     };
 
     const ORIGIN = location.protocol.startsWith("http") ? { origin: location.origin } : {};
+    const framed = location.protocol === "tauri:";
+    const makePlayer = (place, options) => (framed ? new Crystal.YouTubeFrame(place, options) : new YT.Player(place, options));
     const hasKey = () => !!api.storage.get("key", "");
     let loading = null;
     const script = () => loading ||= new Promise((resolve, reject) => {
-      if (window.YT?.Player) { resolve(); return; }
+      if (framed || window.YT?.Player) { resolve(); return; }
       const fail = () => { loading = null; reject(new Error("YouTube недоступен")); };
       const timer = setTimeout(fail, 12000);
       const prev = window.onYouTubeIframeAPIReady;
@@ -199,7 +202,7 @@ Crystal.plugin({
           resolve(ids);
         };
         const limit = setTimeout(() => done([]), 9000);
-        reader = new YT.Player(box.firstChild, {
+        reader = makePlayer(box.firstChild, {
           width: "200",
           height: "200",
           playerVars: { listType: "playlist", list, ...ORIGIN },
@@ -483,7 +486,7 @@ Crystal.plugin({
       if (ready) return ready;
       ready = script().then(() => new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error("YouTube не отвечает")), 12000);
-        player = new YT.Player("ytMount", {
+        player = makePlayer("ytMount", {
           width: "316",
           height: "200",
           videoId: active,
@@ -502,8 +505,11 @@ Crystal.plugin({
     const whole = v => (v ? Math.max(1, Math.round(v * 100)) : 0);
     const tick = () => emit("timeupdate");
     const onState = e => {
-      if (e.data === 1) {
-        paused = false;
+      if (e.data === 5 && wanted) {
+        wanted = false;
+        player.playVideo();
+      } else if (e.data === 1) {
+        wanted = paused = false;
         clearInterval(timer);
         timer = setInterval(tick, 250);
         emit("loadedmetadata");
@@ -544,18 +550,24 @@ Crystal.plugin({
         videoBtn.hidden = false;
         show();
         active = t.ref;
+        wanted = false;
         await loadApi();
         paused = true;
         if (active) player.cueVideoById(active);
       },
       play() {
         if (!player) return Promise.resolve();
+        wanted = true;
         player.playVideo();
         return new Promise(r => { pending = r; setTimeout(r, 3000); });
       },
-      pause() { player?.pauseVideo?.(); },
+      pause() {
+        wanted = false;
+        player?.pauseVideo?.();
+      },
       stop() {
         clearInterval(timer);
+        wanted = false;
         paused = true;
         active = null;
         player?.stopVideo?.();
@@ -582,7 +594,7 @@ Crystal.plugin({
     this.settings = el => {
       const key = api.storage.get("key", "");
       el.innerHTML = `<div class="key-field"><input class="field" type="password" placeholder="YouTube Data API ключ" value="${esc(key)}"><button class="btn ghost">Сохранить</button></div>
-        <div class="hint">Как получить ключ за 2 минуты: зайди в <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a>, включи YouTube Data API v3, затем Credentials, Create credentials, API key. Бесплатно хватает примерно на 100 поисков в день. Ключ хранится только у тебя на компьютере.</div>`;
+        <div class="hint">Как получить ключ за 2 минуты: зайди в <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a>, включи YouTube Data API v3, затем Credentials, Create credentials, API key. Бесплатно хватает примерно на 100 поисков в день. Ключ хранится только на твоем устройстве.</div>`;
       el.querySelector("button").onclick = () => {
         api.storage.set("key", el.querySelector("input").value.trim());
         api.ui.toast("Ключ сохранен");

@@ -7,6 +7,7 @@
   const label = btn.querySelector("span");
   const PERIOD = 15 * 60 * 1000;
   const FOCUS_GAP = 60 * 1000;
+  const LAST = /Linux/.test(navigator.userAgent) ? "Устанавливаю" : "Перезапускаю";
   let version = "";
   let offer = null;
   let last = 0;
@@ -58,7 +59,7 @@
   const install = async () => {
     paint("Скачиваю 0%");
     const off = await tauri.event.listen("update-progress", e => {
-      paint(e.payload < 1 ? `Скачиваю ${Math.floor(e.payload * 100)}%` : "Перезапускаю", e.payload);
+      paint(e.payload < 1 ? `Скачиваю ${Math.floor(e.payload * 100)}%` : LAST, e.payload);
     });
     try { await call("update_install"); } finally { off(); }
   };

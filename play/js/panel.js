@@ -16,7 +16,7 @@
   const isOpen = () => (narrow.matches ? over : wide);
 
   const move = change => {
-    if (state.eco || quiet.matches || !document.startViewTransition) { change(); return; }
+    if (state.eco || quiet.matches || Crystal.phone?.small() || !document.startViewTransition) { change(); return; }
     root.classList.add("folding");
     const job = document.startViewTransition(change);
     sliding = job;

@@ -5,6 +5,7 @@ Crystal.badges = (() => {
   const { esc } = ui;
   const DAY = 86400000;
   const NONE = "none";
+  const SUBSCRIPTION = "Подписка";
   const most = person => (person?.look ? 6 : 3);
 
   const ICONS = {
@@ -32,18 +33,18 @@ Crystal.badges = (() => {
   };
 
   const HONORS = {
-    owner: { title: "Создатель Crystalfy", icon: "crown", metal: "gold", how: "Дается автору плеера" },
-    team: { title: "Команда Crystalfy", icon: "shield", metal: "crystal", how: "Дается команде" },
-    tester: { title: "Тестировщик", icon: "flask", metal: "sky", how: "Дается за проверку новых версий" },
-    bugs: { title: "Охотник за багами", icon: "bug", metal: "mint", how: "Дается за найденную ошибку" },
-    friend: { title: "Друг проекта", icon: "heart", metal: "rose", how: "Дается тем, кто помогает" },
-    artist: { title: "Музыкант", icon: "mic", metal: "night", how: "Дается тем, кто пишет музыку" },
-    first: { title: "Один из первых", icon: "one", metal: "silver", how: "Первая тысяча аккаунтов" },
-    plus: { title: "Crystalfy Plus", icon: "gem", metal: "steel", how: "Растет, пока у тебя Plus" },
-    "plus-1": { title: "Plus, 1 месяц", icon: "gem", metal: "silver", how: "Месяц с Plus" },
-    "plus-3": { title: "Plus, 3 месяца", icon: "gem", metal: "gold", how: "Три месяца с Plus" },
-    "plus-6": { title: "Plus, полгода", icon: "gem", metal: "crystal", how: "Полгода с Plus" },
-    "plus-12": { title: "Plus, год", icon: "gem", metal: "prism", how: "Год с Plus, при оплате за год сразу" }
+    owner: { title: "Создатель Crystalfy", icon: "crown", metal: "gold", how: "Автор этого плеера" },
+    team: { title: "Команда Crystalfy", icon: "shield", metal: "crystal", how: "Делает плеер лучше каждый день" },
+    tester: { title: "Тестировщик", icon: "flask", metal: "sky", how: "Пробует новые версии раньше всех" },
+    bugs: { title: "Охотник за багами", icon: "bug", metal: "mint", how: "Помогает находить и чинить ошибки" },
+    friend: { title: "Друг проекта", icon: "heart", metal: "rose", how: "Помогает Crystalfy расти" },
+    artist: { title: "Музыкант", icon: "mic", metal: "night", how: "Пишет свою музыку" },
+    first: { title: "Один из первых", icon: "one", metal: "silver", how: "Место в первой тысяче аккаунтов" },
+    plus: { title: "Crystalfy Plus", icon: "gem", metal: "steel", kind: SUBSCRIPTION, how: "Поддерживает проект, а значок растет со временем" },
+    "plus-1": { title: "Plus, 1 месяц", icon: "gem", metal: "silver", kind: SUBSCRIPTION, how: "Первый месяц вместе с Plus" },
+    "plus-3": { title: "Plus, 3 месяца", icon: "gem", metal: "gold", kind: SUBSCRIPTION, how: "Три месяца вместе с Plus" },
+    "plus-6": { title: "Plus, полгода", icon: "gem", metal: "crystal", kind: SUBSCRIPTION, how: "Полгода вместе с Plus" },
+    "plus-12": { title: "Plus, год", icon: "gem", metal: "prism", kind: SUBSCRIPTION, how: "Целый год вместе с Plus" }
   };
 
   const stats = () => store.get("plugin.stats.data", null) || {};
@@ -63,27 +64,27 @@ Crystal.badges = (() => {
   };
 
   const LADDERS = [
-    { id: "tracks", icon: "note", names: ["Слушатель", "Меломан", "Аудиофил"], goals: [100, 1000, 5000], how: ["Включить 100 песен", "Включить 1000 песен", "Включить 5000 песен"], count: d => Object.values(d.tracks || {}).reduce((a, r) => a + (r.plays || 0), 0) },
+    { id: "tracks", icon: "note", names: ["Слушатель", "Меломан", "Аудиофил"], goals: [100, 1000, 5000], how: ["100 включенных песен", "1000 включенных песен", "5000 включенных песен"], count: d => Object.values(d.tracks || {}).reduce((a, r) => a + (r.plays || 0), 0) },
     { id: "hours", icon: "clock", names: ["Сутки в музыке", "Неделя в музыке", "Месяц в музыке"], goals: [24, 168, 720], how: ["24 часа музыки", "168 часов музыки", "720 часов музыки"], count: d => Math.floor(sum(d.days) / 3600) },
-    { id: "streak", icon: "flame", names: ["Разогрев", "Неделя подряд", "Месяц подряд"], goals: [3, 7, 30], how: ["Слушать 3 дня подряд", "Слушать 7 дней подряд", "Слушать 30 дней подряд"], count: d => run(d.days) },
+    { id: "streak", icon: "flame", names: ["Разогрев", "Неделя подряд", "Месяц подряд"], goals: [3, 7, 30], how: ["3 дня подряд с музыкой", "7 дней подряд с музыкой", "30 дней подряд с музыкой"], count: d => run(d.days) },
     { id: "likes", icon: "heart", names: ["Есть вкус", "Коллекционер", "Хранитель"], goals: [25, 100, 500], how: ["25 любимых песен", "100 любимых песен", "500 любимых песен"], count: () => state.liked.size },
     { id: "artists", icon: "compass", names: ["Любопытный", "Исследователь", "Картограф"], goals: [25, 100, 500], how: ["25 разных артистов", "100 разных артистов", "500 разных артистов"], count: d => Object.keys(d.artists || {}).length }
   ];
   const METALS = ["steel", "silver", "gold"];
   const SINGLE = [
-    { id: "repeat", title: "На репите", icon: "loop", metal: "rose", goal: 25, how: "Включить одну песню 25 раз", count: d => Object.values(d.tracks || {}).reduce((a, r) => Math.max(a, r.plays || 0), 0) },
-    { id: "fan", title: "Фанат", icon: "star", metal: "gold", goal: 10, how: "10 часов одного артиста", count: d => Math.floor(best(d.artists) / 3600) },
-    { id: "owl", title: "Сова", icon: "moon", metal: "night", goal: 5, how: "5 часов музыки после полуночи", count: d => Math.floor(hoursOf(d, 0, 5)) },
-    { id: "lark", title: "Жаворонок", icon: "sun", metal: "dawn", goal: 5, how: "5 часов музыки с 5 до 9 утра", count: d => Math.floor(hoursOf(d, 5, 9)) },
-    { id: "curator", title: "Куратор", icon: "list", metal: "sky", goal: 5, how: "Собрать 5 плейлистов", count: () => store.get("playlists", []).length },
-    { id: "designer", title: "Дизайнер", icon: "brush", metal: "mint", goal: 1, how: "Сделать свою тему", count: () => Crystal.customThemes?.list?.().length || 0 },
-    { id: "friends", title: "В компании", icon: "people", metal: "sky", goal: 1, how: "Послушать музыку вместе", count: () => marks().friends || 0 },
-    { id: "dj", title: "Диджей", icon: "disc", metal: "night", goal: 3, how: "3 гостя в твоей комнате", count: () => marks().dj || 0 },
-    { id: "winter-26", title: "Зима 2026", icon: "snow", metal: "crystal", goal: 1, how: "Песня с 20 декабря по 14 января", until: Date.UTC(2027, 0, 15), count: d => Object.keys(d.days || {}).filter(x => x >= "2026-12-20" && x <= "2027-01-14").length ? 1 : 0 }
+    { id: "repeat", title: "На репите", icon: "loop", metal: "rose", kind: "За музыку", goal: 25, how: "Одна песня 25 раз", count: d => Object.values(d.tracks || {}).reduce((a, r) => Math.max(a, r.plays || 0), 0) },
+    { id: "fan", title: "Фанат", icon: "star", metal: "gold", kind: "За музыку", goal: 10, how: "10 часов одного артиста", count: d => Math.floor(best(d.artists) / 3600) },
+    { id: "owl", title: "Сова", icon: "moon", metal: "night", kind: "За музыку", goal: 5, how: "5 часов музыки после полуночи", count: d => Math.floor(hoursOf(d, 0, 5)) },
+    { id: "lark", title: "Жаворонок", icon: "sun", metal: "dawn", kind: "За музыку", goal: 5, how: "5 часов музыки с 5 до 9 утра", count: d => Math.floor(hoursOf(d, 5, 9)) },
+    { id: "curator", title: "Куратор", icon: "list", metal: "sky", kind: "За творчество", goal: 5, how: "5 своих плейлистов", count: () => store.get("playlists", []).length },
+    { id: "designer", title: "Дизайнер", icon: "brush", metal: "mint", kind: "За творчество", goal: 1, how: "Своя тема оформления", count: () => Crystal.customThemes?.list?.().length || 0 },
+    { id: "friends", title: "В компании", icon: "people", metal: "sky", kind: "За компанию", goal: 1, how: "Музыка вместе с другом", count: () => marks().friends || 0 },
+    { id: "dj", title: "Диджей", icon: "disc", metal: "night", kind: "За компанию", goal: 3, how: "3 гостя в своей комнате", count: () => marks().dj || 0 },
+    { id: "winter-26", title: "Зима 2026", icon: "snow", metal: "crystal", kind: "Сезонный значок", goal: 1, how: "Песня с 20 декабря по 14 января", until: Date.UTC(2027, 0, 15), count: d => Object.keys(d.days || {}).filter(x => x >= "2026-12-20" && x <= "2027-01-14").length ? 1 : 0 }
   ];
 
   const EARNED = Object.fromEntries([
-    ...LADDERS.flatMap(l => l.names.map((title, i) => [`${l.id}-${i + 1}`, { title, icon: l.icon, metal: METALS[i], how: l.how[i], goal: l.goals[i], count: l.count, ladder: l.id, level: i }])),
+    ...LADDERS.flatMap(l => l.names.map((title, i) => [`${l.id}-${i + 1}`, { title, icon: l.icon, metal: METALS[i], kind: `Уровень ${i + 1} из ${l.names.length}`, how: l.how[i], goal: l.goals[i], count: l.count, ladder: l.id, level: i }])),
     ...SINGLE.map(b => [b.id, b])
   ]);
   const ALL = { ...HONORS, ...EARNED };
@@ -111,7 +112,13 @@ Crystal.badges = (() => {
   const art = (id, size = 24) => {
     const b = Object.hasOwn(ALL, id) ? ALL[id] : null;
     if (!b) return "";
-    return `<i class="badge m-${b.metal}" style="--b:${size}px" title="${esc(b.title)}" data-badge="${id}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${ICONS[b.icon]}"/></svg></i>`;
+    return `<i class="badge m-${b.metal}" style="--b:${size}px" role="img" aria-label="${esc(b.title)}" data-badge="${id}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${ICONS[b.icon]}"/></svg></i>`;
+  };
+
+  const about = id => {
+    if (!Object.hasOwn(ALL, id)) return null;
+    const { title, how, metal, kind = "Особый значок" } = ALL[id];
+    return { title, text: how, kind, metal };
   };
 
   const celebrate = id => {
@@ -169,5 +176,5 @@ Crystal.badges = (() => {
   setInterval(check, 60000);
   setTimeout(() => check(!store.get("badges", null)), 2500);
 
-  return { all: ALL, most, art, list, shown, toggled, raised, mark, check, earned, celebrate };
+  return { all: ALL, most, art, about, list, shown, toggled, raised, mark, check, earned, celebrate };
 })();

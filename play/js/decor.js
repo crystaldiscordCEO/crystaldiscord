@@ -626,6 +626,34 @@ Crystal.decor = (() => {
       g.globalAlpha = 1;
       g.globalCompositeOperation = "source-over";
     } },
+    confetti: { name: "Конфетти", draw(g, w, h, t) {
+      const colors = ["#ffd24a", "#ff5f7e", "#5ad1ff", "#7dffb0", "#c79bff", "#ffffff"];
+      for (let i = 0; i < 64; i++) {
+        const life = (t * (.12 + rnd(i) * .12) + rnd(i + 31)) % 1;
+        const x = spread(i) * w + Math.sin(t * (1 + rnd(i + 4)) + i) * 22;
+        placed(g, x, life * (h + 40) - 20, t * (1 + rnd(i + 6) * 2) + i, 3 + rnd(i + 9) * 3.4, () => {
+          g.scale(1, Math.cos(t * (2.4 + rnd(i + 2) * 3) + i));
+          g.globalAlpha = Math.min(1, (1 - life) * 4);
+          g.fillStyle = colors[i % colors.length];
+          g.fillRect(-1, -.55, 2, 1.1);
+        });
+      }
+      g.globalAlpha = 1;
+    } },
+    dust: { name: "Золотая пыль", draw(g, w, h, t, b) {
+      g.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 54; i++) {
+        const life = (t * (.04 + rnd(i) * .06) + rnd(i + 41)) % 1;
+        const x = spread(i) * w + Math.sin(t * .7 + i * 1.3) * 20;
+        const y = h + 10 - life * (h + 20);
+        const on = Math.min(1, life * 5, (1 - life) * 3) * (.25 + .75 * wave(t * (.4 + rnd(i + 5) * .8) + rnd(i)));
+        const size = (1.2 + rnd(i + 7) * 2.6) * (1 + b.bass * .5);
+        glow(g, x, y, size * 3.2, "#ffb52e", on * .4);
+        glow(g, x, y, size, "#fff3c9", on);
+        if (i % 9 === 0) sparkle(g, x, y, size * 3.4, "#fff3c9", on);
+      }
+      g.globalCompositeOperation = "source-over";
+    } },
     fireflies: { name: "Светлячки", draw(g, w, h, t, b) {
       g.globalCompositeOperation = "lighter";
       for (let i = 0; i < 22; i++) {
@@ -719,10 +747,11 @@ Crystal.decor = (() => {
     fit() {}
     paint(t, sound) {
       const effect = EFFECTS[this.getAttribute("kind")];
-      const w = this.clientWidth;
-      const h = this.clientHeight;
+      const zoom = +this.getAttribute("zoom") || 1;
+      const w = this.clientWidth / zoom;
+      const h = this.clientHeight / zoom;
       if (!effect || !w || !h) return;
-      const dpr = Math.min(devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(devicePixelRatio || 1, 1.5) * zoom;
       const pw = Math.round(w * dpr);
       const ph = Math.round(h * dpr);
       if (this.canvas.width !== pw || this.canvas.height !== ph) { this.canvas.width = pw; this.canvas.height = ph; }

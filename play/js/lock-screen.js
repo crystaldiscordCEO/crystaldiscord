@@ -3,19 +3,24 @@
 (() => {
   const { audio: media, events, phone, player } = Crystal;
   const card = navigator.mediaSession;
-  if (!phone.safari || !card) return;
+  if (phone.platform !== "ios" || !card) return;
 
   const LINGER = 20000;
+  const AWAKE = 10 * 60000;
   const DRIFT = 1.5;
+  const TURN = 800;
+  const REMIND = 5000;
 
-  const hush = new Audio("assets/silence.mp3");
+  const [awake, hush] = [0, 1].map(() => new Audio("assets/silence.m4a"));
+  const silences = [awake, hush];
 
   let told = { at: 0, time: 0, duration: 0 };
   let resting = 0;
-  let idle = 0;
+  let turning = 0;
 
   const wanted = () => !media.paused && player.playing()?.engine !== "youtube";
   const length = () => media.duration || player.playing()?.duration || 0;
+  const broken = x => x.error || x.duration < 1;
 
   const buttons = {
     play: player.play,
@@ -37,29 +42,57 @@
   };
 
   const sound = on => {
-    hush.loop = true;
-    if (hush.error) hush.load();
-    if (on) hush.play().catch(() => {});
-    else hush.pause();
+    if (turning) return tell();
+    silences.forEach(x => {
+      const lost = !x.paused && broken(x);
+      x.loop = true;
+      if (broken(x)) x.load();
+      if (on || lost) x.play().catch(() => {});
+    });
+    if (!on) hush.pause();
+    if (player.playing()?.engine === "youtube") awake.pause();
     tell();
   };
 
   const renew = () => {
     if (hush.paused || !hush.duration) return;
+    if (silences.some(broken)) return sound(wanted());
     hush.loop = false;
     hush.currentTime = hush.duration - .2;
   };
 
-  hush.addEventListener("ended", () => sound(wanted()));
+  const turned = () => {
+    if (!turning) return;
+    turning = clearTimeout(turning);
+    sound(wanted());
+  };
+
+  silences.forEach(x => x.addEventListener("seeked", tell));
+  hush.addEventListener("seeked", () => { if (!hush.seeking) turned(); });
+  hush.addEventListener("ended", () => {
+    turning = setTimeout(turned, TURN);
+    hush.currentTime = 0;
+  });
   hush.addEventListener("error", () => { if (!hush.loop) sound(wanted()); });
-  hush.addEventListener("timeupdate", () => {
-    if (wanted()) idle = 0;
-    else if (!idle) idle = Date.now();
-    else if (Date.now() - idle > LINGER) hush.pause();
+
+  [[hush, LINGER], [awake, AWAKE]].forEach(([x, limit]) => {
+    let idle = 0;
+    x.addEventListener("timeupdate", () => {
+      if (wanted()) idle = 0;
+      else if (!idle) idle = Date.now();
+      else if (Date.now() - idle > limit) x.pause();
+    });
   });
 
+  if (window.CrystalShell) {
+    const hold = () => window.CrystalShell.call("playing", { playing: !awake.paused }).catch(() => {});
+    ["play", "pause"].forEach(name => awake.addEventListener(name, hold));
+    setInterval(() => { if (!awake.paused) hold(); }, REMIND);
+    hold();
+  }
+
   document.addEventListener("click", () => {
-    if (!hush.readyState) hush.load();
+    silences.forEach(x => { if (!x.readyState) x.load(); });
     [300, 600, 900].forEach(ms => setTimeout(() => sound(wanted() || !hush.paused), ms));
   }, true);
 

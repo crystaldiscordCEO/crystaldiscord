@@ -8,15 +8,19 @@ Crystal.plugin({
   defaultEnabled: true,
   start(api) {
     const { esc } = api.ui;
-    const { people, profile, badges } = Crystal;
+    const { people, profile, badges, knock, chime, pace, looks, sparks, entrance, plus } = Crystal;
     const { clip, safeUrl, explain } = people;
     const { avatar, nameOf } = profile;
     const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     const REACTIONS = ["🔥", "❤️", "😂", "💀", "🎧", "👏"];
     const DRIFT = 2.5;
+    const OPENING = 8000;
+    const TITLE = 32;
     const ICON = {
       user: '<svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.4-8 5.5V21h16v-1.5c0-3.1-3.6-5.5-8-5.5z"/></svg>',
-      room: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h2v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h2a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg>'
+      room: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h2v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h2a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z"/></svg>',
+      brush: '<svg viewBox="0 0 24 24"><path d="M20.7 3.3a2.4 2.4 0 0 0-3.4 0l-8.6 8.6 3.4 3.4 8.6-8.6a2.4 2.4 0 0 0 0-3.4zM7.6 13.2A3.6 3.6 0 0 0 4 16.8c0 1.6-.8 2.5-2 3.2 1.2.7 2.7 1 4.1 1a4.7 4.7 0 0 0 4.7-4.7z"/></svg>',
+      copy: '<svg viewBox="0 0 24 24"><path d="M8 3h11a2 2 0 0 1 2 2v11h-2V5H8zM5 7h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v10h9V9z"/></svg>'
     };
 
     const config = () => ({
@@ -31,18 +35,20 @@ Crystal.plugin({
     let me = null;
     let inbox = null;
     let room = null;
-    let friendActivity = null;
+    let friends = null;
     let authMode = "login";
     let busy = false;
     let returning = false;
     let missed = false;
     let retry = 0;
     let found = [];
+    let dressing = false;
 
     const accountRoot = document.createElement("div");
     const roomRoot = document.createElement("div");
     accountRoot.className = "soc";
     roomRoot.className = "soc";
+    roomRoot.dataset.stage = "";
 
     const loadClient = () => clientReady ||= new Promise((resolve, reject) => {
       const make = () => {
@@ -85,33 +91,23 @@ Crystal.plugin({
       if (inbox) client.removeChannel(inbox);
       inbox = client.channel("inbox:" + me.id, { config: { broadcast: { self: false } } })
         .on("broadcast", { event: "invite" }, ({ payload }) => showInvite(payload))
+        .on("broadcast", { event: "ping" }, () => friends?.ping())
+        .on("broadcast", { event: "gift" }, () => Crystal.events.emit("gift"))
         .subscribe();
     };
 
+    const voiceOf = id => people.of({ id }).look?.voice || "";
     const showInvite = p => {
       const code = cleanCode(p?.code);
-      if (!code || room?.code === code) return;
-      document.querySelector(".invite")?.remove();
-      const from = { id: p.id, nickname: p.nickname, avatar: p.avatar };
-      const el = api.ui.element('<div class="invite glass"></div>');
-      const draw = () => {
-        el.innerHTML = `${avatar(from, 44, true)}<div><b>${nameOf(from)}</b><span>зовет слушать вместе</span></div>
-          <button class="btn" data-yes>Зайти</button><button class="btn ghost" data-no>Потом</button>`;
-      };
-      draw();
-      people.load([from]).then(got => { if (got) draw(); });
-      const timer = setTimeout(() => el.remove(), 30000);
-      el.onclick = e => {
-        if (!e.target.closest("[data-yes], [data-no]")) return;
-        clearTimeout(timer);
-        el.remove();
-        if (e.target.closest("[data-yes]")) { join(code, false); api.ui.navigate("page", "together"); }
-      };
+      if (!code || !p.id || room?.code === code) return;
+      const who = { id: p.id, nickname: clip(p.nickname, 24), avatar: safeUrl(p.avatar), looked: people.looked(p.id) };
+      chime.ring("call", { voice: voiceOf(p.id) });
+      knock.show({ key: "room:" + p.id, who, text: room ? "зовет к себе, из этой комнаты ты выйдешь" : "зовет слушать вместе", yes: "Зайти", run: () => { join(code, false, GONE); showRoom(); } });
     };
 
     const signOut = async () => {
       leave();
-      await friendActivity?.clear();
+      await friends?.clear();
       if (inbox) { client.removeChannel(inbox); inbox = null; }
       await client.auth.signOut();
       me = null;
@@ -184,9 +180,13 @@ Crystal.plugin({
       paintRoom();
     };
 
+    const hostLook = () => (isHost() ? people.preview() : people.of({ id: room?.host })).look;
+    const ownTitle = () => api.storage.get("roomTitle", "");
+    const titleOf = () => (isHost() ? (plus.active() || dressing) && ownTitle() : hostLook() && room.title) || "";
+    const rules = () => ({ mode: room.mode, by: me.id, title: plus.active() ? ownTitle() : "" });
     const welcome = () => {
       if (!isHost()) return;
-      send("mode", { mode: room.mode, by: me.id });
+      send("mode", rules());
       share(true);
     };
 
@@ -230,9 +230,14 @@ Crystal.plugin({
         if (!p?.id) continue;
         room.members.set(p.id, { id: p.id, nickname: clip(p.nickname, 24), avatar: safeUrl(p.avatar), looked: Number(p.looked) || 0, joinedAt: Number(p.joinedAt) || 0, creator: p.creator ? 1 : 0 });
       }
-      if (before.size) room.members.forEach((m, id) => { if (!before.has(id) && id !== me.id) api.ui.toast(`${m.nickname} теперь в комнате`); });
+      if (before.size) greet([...room.members.values()].filter(m => !before.has(m.id) && m.id !== me.id));
+      if (!room.entered && room.members.size > 1 && room.members.has(me.id)) {
+        room.entered = true;
+        if (!room.creator) entrance.play(people.own(), "ты в комнате", !roomRoot.isConnected);
+      }
       if (room.members.size > 1) badges.mark("friends", 1);
       if (room.creator) badges.mark("dj", room.members.size - 1);
+      friends?.roomChanged();
       const host = hostOf(room);
       const promoted = room.host && room.host !== me.id && host === me.id;
       const foundHost = host && host !== room.host && host !== me.id;
@@ -241,7 +246,19 @@ Crystal.plugin({
       if (promoted) api.ui.toast("Теперь ты хост комнаты");
       welcome();
       paintRoom();
+      paintPeople();
       people.load([...room.members.values()]).then(got => { if (got && room) { paintRoom(); paintChat(); } });
+    };
+
+    const greet = async list => {
+      if (!list.length) return;
+      const mine = room;
+      await people.load(list);
+      if (room !== mine) return;
+      list.forEach(m => {
+        chime.ring("enter", { voice: voiceOf(m.id) });
+        if (!entrance.play({ ...people.of(m), nickname: m.nickname }, "теперь в комнате", !roomRoot.isConnected)) api.ui.toast(`${m.nickname} теперь в комнате`);
+      });
     };
 
     const addChat = p => {
@@ -251,7 +268,11 @@ Crystal.plugin({
       room.chat.push({ nickname: from.nickname, avatar: from.avatar, id: from.id, text });
       room.chat = room.chat.slice(-100);
       paintChat();
-      if (from.id !== me.id && !roomRoot.isConnected) api.ui.toast(`${from.nickname}: ${clip(text, 60)}`);
+      if (people.of(from).look) sparks.burst(roomRoot, sparks.of(text));
+      if (from.id === me.id) return;
+      chime.ring("message", { voice: voiceOf(from.id), soft: roomRoot.isConnected && !pace.away() });
+      knock.flash();
+      if (!roomRoot.isConnected) api.ui.toast(`${from.nickname}: ${clip(text, 60)}`);
     };
 
     const floatReaction = emoji => {
@@ -264,11 +285,12 @@ Crystal.plugin({
       document.body.appendChild(el);
     };
 
-    const join = async (code, creator) => {
+    const join = async (code, creator, lonely = "В комнате никого нет, проверь код") => {
       if (!me) { api.ui.toast("Сначала войди в аккаунт"); api.ui.navigate("page", "account"); return; }
       leave();
       const ch = client.channel("room:" + code, { config: { broadcast: { self: false }, presence: { key: me.id } } });
-      const mine = room = { code, ch, creator: creator ? 1 : 0, joinedAt: Date.now(), live: false, members: new Map(), host: null, mode: "host", chat: [], state: null, follow: true, applying: null, wantSeek: false };
+      const mine = room = { code, ch, creator: creator ? 1 : 0, joinedAt: Date.now(), live: false, members: new Map(), host: null, mode: "host", title: "", chat: [], state: null, follow: true, applying: null, wantSeek: false };
+      mine.opened = new Promise(done => { mine.open = done; });
       const here = fn => msg => { if (room === mine) fn(msg?.payload); };
       ch.on("presence", { event: "sync" }, here(onPresence))
         .on("broadcast", { event: "state" }, here(onState))
@@ -278,25 +300,27 @@ Crystal.plugin({
         .on("broadcast", { event: "mode" }, here(p => {
           if (p?.by !== room.host) return;
           room.mode = p.mode === "all" ? "all" : "host";
+          room.title = clip(p.title, TITLE).trim();
           paintRoom();
         }))
         .subscribe(async status => {
           if (room !== mine) return;
           if (status === "SUBSCRIBED") {
             mine.live = true;
-            friendActivity?.roomChanged();
+            mine.open();
+            friends?.roomChanged();
             await ch.track(presence());
             paintRoom();
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
             mine.live = false;
-            friendActivity?.roomChanged();
+            friends?.roomChanged();
             api.ui.toast("Связь с комнатой прервалась, переподключаюсь");
             paintRoom();
           }
         });
       paintRoom();
       if (!creator) setTimeout(() => {
-        if (room === mine && mine.live && mine.members.size < 2) api.ui.toast("В комнате никого нет, проверь код");
+        if (room === mine && mine.live && mine.members.size < 2) api.ui.toast(lonely);
       }, 4000);
     };
 
@@ -304,19 +328,46 @@ Crystal.plugin({
       if (!room) return;
       const { ch } = room;
       room = null;
-      friendActivity?.roomChanged();
+      dressing = false;
+      friends?.roomChanged();
       client?.removeChannel(ch);
       paintRoom();
     };
 
+    const GONE = "Друг уже вышел из этой комнаты";
+    const showRoom = () => api.ui.navigate("page", "together");
+    const rooms = {
+      code: () => (room?.live ? room.code : null),
+      has: id => !!room?.members.has(id),
+      size: () => room?.members.size || 1,
+      show: showRoom,
+      listed: () => paintPeople(),
+      join: code => { if (cleanCode(code) && room?.code !== code) join(code, false, GONE); },
+      open: async () => {
+        if (!room) await join(newCode(), true);
+        const mine = room;
+        if (!mine) return "";
+        await Promise.race([mine.opened, new Promise(done => api.timeout(done, OPENING))]);
+        return room === mine && mine.live ? mine.code : "";
+      },
+      nudge: id => {
+        const ch = client.channel("inbox:" + id);
+        ch.httpSend("ping", {}).catch(() => {}).finally(() => client.removeChannel(ch));
+      }
+    };
+
     const searchPeople = async q => {
-      const text = q.trim().replace(/[%_\\]/g, "\\$&");
-      if (text.length < 2) { found = []; paintPeople(); return; }
-      const { data, error } = await client.from("profiles").select("id, nickname, avatar_url").ilike("nickname", `%${text}%`).neq("id", me.id).limit(8);
-      if (error) { api.ui.toast(explain(error)); return; }
-      found = data.map(p => ({ id: p.id, nickname: p.nickname, avatar: p.avatar_url, looked: people.looked(p.id) }));
-      paintPeople();
-      if (await people.load(found)) paintPeople();
+      try {
+        found = await people.find(q);
+        paintPeople();
+        if (await people.load(found)) paintPeople();
+      } catch (e) {
+        api.ui.toast(explain(e));
+      }
+    };
+    const guests = () => {
+      if (roomRoot.querySelector("[data-people]")?.value.trim().length > 1) return found;
+      return (friends?.list() || []).filter(p => !room?.members.has(p.id)).map(p => ({ id: p.id, nickname: p.nickname, avatar: p.avatar_url, looked: people.looked(p.id) }));
     };
 
     const invite = id => {
@@ -332,8 +383,8 @@ Crystal.plugin({
 
     const showPerson = anchor => {
       const id = anchor.dataset.who;
-      const person = room?.members.get(id) || found.find(p => p.id === id) || room?.chat.findLast(m => m.id === id);
-      if (person) profile.open(person, anchor, () => (id === me.id ? '<button class="btn ghost" data-pro-edit>Оформить профиль</button>' : room && !room.members.has(id) ? `<button class="btn" data-pro-invite="${esc(id)}">Позвать в комнату</button>` : ""));
+      const person = room?.members.get(id) || guests().find(p => p.id === id) || room?.chat.findLast(m => m.id === id);
+      if (person) profile.open(person, anchor, () => (id === me.id ? '<button class="btn ghost" data-pro-edit>Оформить профиль</button>' : room && !room.members.has(id) && !friends?.has(id) ? `<button class="btn" data-pro-invite="${esc(id)}">Позвать в комнату</button>` : ""));
     };
     const popClick = e => {
       if (e.target.closest("[data-pro-edit]")) profile.edit("main");
@@ -367,14 +418,38 @@ Crystal.plugin({
 
     const paintPeople = () => {
       const box = roomRoot.querySelector("[data-found]");
-      if (box) box.innerHTML = found.map(p => `<div class="person" data-who="${esc(p.id)}" data-hover>${avatar(p, 34)}<b>${nameOf(p)}</b><button class="chip" data-invite="${esc(p.id)}">Позвать</button></div>`).join("");
+      if (box) box.innerHTML = guests().map(p => `<div class="person" data-who="${esc(p.id)}" data-hover>${avatar(p, 34)}<b>${nameOf(p)}</b><button class="chip" data-invite="${esc(p.id)}">Позвать</button></div>`).join("");
     };
 
+    const words = m => {
+      const { look } = people.of(m);
+      return `<p class="${sparks.big(m.text) ? "dm-big" : looks.bubble(look)}">${sparks.html(m.text, !!look)}</p>`;
+    };
     const paintChat = () => {
       const box = roomRoot.querySelector("[data-chat]");
       if (!box) return;
-      box.innerHTML = room.chat.length ? room.chat.map(m => `<div class="msg ${m.id === me.id ? "mine" : ""}" data-hover><button data-who="${esc(m.id)}">${avatar(m, 28)}</button><div><small>${nameOf(m)}</small><p>${esc(m.text)}</p></div></div>`).join("") : '<div class="hint">Пока тихо. Напиши первым</div>';
+      box.innerHTML = room.chat.length ? room.chat.map(m => `<div class="msg ${m.id === me.id ? "mine" : ""}" data-hover><button data-who="${esc(m.id)}">${avatar(m, 28)}</button><div><small>${nameOf(m)}</small>${words(m)}</div></div>`).join("") : '<div class="hint">Пока тихо. Напиши первым</div>';
       box.scrollTop = box.scrollHeight;
+    };
+
+    const painted = new WeakMap();
+    const put = (name, html) => {
+      const box = roomRoot.querySelector(`[data-${name}]`);
+      if (painted.get(box) === html) return;
+      painted.set(box, html);
+      box.innerHTML = html;
+    };
+    const member = m => {
+      const { look } = people.of(m);
+      return `<div class="person ${look ? "vip" : ""}" data-who="${esc(m.id)}">${look ? `<img src="assets/scenes/${look.scene || "chrome"}.webp" alt="">` : ""}${avatar(m, 38, true)}<b>${nameOf(m)}</b>${m.id === room.host ? "<em>хост</em>" : ""}</div>`;
+    };
+    const dress = () => {
+      const now = people.preview().look?.room || "";
+      const scene = ([id, title]) => `<button class="look-pick ${id === now ? "active" : ""}" data-room-scene="${id}">${id ? `<img src="assets/scenes/${id}.webp" alt="" loading="lazy">` : '<span class="pro-none"></span>'}<small>${title}</small></button>`;
+      return `<div class="soc-card room-dress"><h3>Твоя комната</h3>
+        <form class="key-field" data-room-form><input class="field" maxlength="${TITLE}" placeholder="Название комнаты" value="${esc(ownTitle())}" autocomplete="off" aria-label="Название комнаты"><button class="btn">Сохранить</button></form>
+        <div class="look-list wide">${Object.entries(looks.rooms).map(scene).join("")}</div>
+        ${plus.active() ? "" : `<div class="pro-note">${plus.tag}<span>Примеряй сколько хочешь. Чтобы комнату такой увидели друзья, нужен Plus.</span><button class="btn" data-room-plus>Включить с Plus</button></div>`}</div>`;
     };
 
     const paintRoom = () => {
@@ -392,23 +467,35 @@ Crystal.plugin({
       }
       if (roomRoot.dataset.kind !== room.code) {
         roomRoot.dataset.kind = room.code;
-        roomRoot.innerHTML = `<div class="room-head"><div><small>Комната</small><h1 data-copy title="Скопировать код">${room.code}</h1></div><button class="btn ghost" data-leave>Выйти</button></div>
-          <div data-status></div>
+        roomRoot.innerHTML = `<section class="room-hero"><span class="room-scene" data-scene></span>
+            <header class="room-head"><div data-title></div><div class="room-tools"><button class="icon" data-room-dress title="Оформить комнату" aria-label="Оформить комнату">${ICON.brush}</button><button class="btn ghost" data-leave>Выйти</button></div></header>
+            <div data-status></div></section>
+          <div data-dress></div>
           <div class="soc-grid"><div class="soc-card"><h3>В комнате</h3><div data-members></div><div data-mode></div>
-            <h3>Позвать по нику</h3><input class="field" data-people placeholder="Начни вводить ник" autocomplete="off"><div data-found></div></div>
+            <h3>Позвать</h3><input class="field" data-people placeholder="Найти по нику" autocomplete="off"><div data-found></div></div>
           <div class="soc-card chat"><h3>Чат</h3><div class="msgs" data-chat></div>
             <div class="reacts">${REACTIONS.map(r => `<button data-react="${r}">${r}</button>`).join("")}</div>
-            <form class="key-field" data-say><input class="field" maxlength="300" placeholder="Сообщение" autocomplete="off"><button class="btn">Отправить</button></form></div></div>`;
+            <form class="key-field" data-say>${sparks.open}<input class="field" maxlength="300" placeholder="Сообщение" autocomplete="off"><button class="btn">Отправить</button></form></div></div>`;
         paintChat();
         paintPeople();
       }
       const s = room.state;
-      roomRoot.querySelector("[data-status]").innerHTML = `<div class="soc-card now">${!room.live ? "<b>Подключаюсь…</b>" : s ? `<div><small>${s.paused ? "На паузе" : "Сейчас слушаете"}</small><b>${esc(clip(s.track.title, 200))}</b><span>${esc(clip(s.track.artist, 200))}</span></div>` : "<b>Включи любой трек, и он заиграет у всех</b>"}
-        ${room.follow ? "" : '<button class="btn" data-follow>Вернуться к комнате</button>'}</div>`;
-      roomRoot.querySelector("[data-members]").innerHTML = [...room.members.values()].map(m => `<div class="person" data-who="${esc(m.id)}">${avatar(m, 38, true)}<b>${nameOf(m)}</b>${m.id === room.host ? "<em>хост</em>" : ""}</div>`).join("");
-      roomRoot.querySelector("[data-mode]").innerHTML = isHost()
+      const title = titleOf();
+      const scene = hostLook()?.room || "";
+      put("scene", scene ? `<cf-scene kind="${scene}"></cf-scene>` : "");
+      roomRoot.querySelector(".room-hero").classList.toggle("live", !!scene);
+      put("title", title
+        ? `<h1>${esc(title)}</h1><button class="chip" data-copy title="Скопировать код">${room.code}${ICON.copy}</button>`
+        : `<small>Комната</small><h1 class="room-code" data-copy title="Скопировать код">${room.code}</h1>`);
+      roomRoot.querySelector("[data-room-dress]").hidden = !isHost();
+      put("dress", isHost() && dressing ? dress() : "");
+      const art = s && safeUrl(s.track.art);
+      put("status", `<div class="soc-card now">${art && room.live ? `<img src="${esc(art)}" alt="">` : ""}${!room.live ? "<b>Подключаюсь…</b>" : s ? `<div><small>${s.paused ? "На паузе" : "Сейчас слушаете"}</small><b>${esc(clip(s.track.title, 200))}</b><span>${esc(clip(s.track.artist, 200))}</span></div>` : "<b>Включи любой трек, и он заиграет у всех</b>"}
+        ${room.follow ? "" : '<button class="btn" data-follow>Вернуться к комнате</button>'}</div>`);
+      put("members", [...room.members.values()].map(member).join(""));
+      put("mode", isHost()
         ? `<label class="row-toggle"><span>Музыку могут включать все</span><span class="switch"><input type="checkbox" data-all ${room.mode === "all" ? "checked" : ""}><i></i></span></label>`
-        : `<div class="hint">${room.mode === "all" ? "Музыку могут включать все" : "Музыкой управляет хост"}</div>`;
+        : `<div class="hint">${room.mode === "all" ? "Музыку могут включать все" : "Музыкой управляет хост"}</div>`);
     };
 
     const paintAll = () => { paintChip(); paintAccount(); paintRoom(); };
@@ -456,6 +543,10 @@ Crystal.plugin({
         const code = cleanCode(input.value);
         if (code) join(code, false);
         else api.ui.toast("В коде 8 букв и цифр");
+      } else if (e.target.matches("[data-room-form]")) {
+        api.storage.set("roomTitle", input.value.trim());
+        if (plus.active()) { dressing = false; send("mode", rules()); }
+        paintRoom();
       } else if (e.target.matches("[data-say]") && room && input.value.trim()) {
         const p = { by: me.id, text: input.value.trim() };
         send("chat", p);
@@ -466,7 +557,7 @@ Crystal.plugin({
     roomRoot.addEventListener("change", e => {
       if (!e.target.matches("[data-all]") || !isHost()) return;
       room.mode = e.target.checked ? "all" : "host";
-      send("mode", { mode: room.mode, by: me.id });
+      send("mode", rules());
       paintRoom();
     });
     roomRoot.addEventListener("click", async e => {
@@ -475,10 +566,22 @@ Crystal.plugin({
       if (t.closest("[data-go-account]")) { api.ui.navigate("page", "account"); return; }
       if (t.closest("[data-leave]")) { leave(); return; }
       if (t.closest("[data-follow]")) { room.follow = true; apply(); paintRoom(); return; }
+      if (t.closest("[data-room-dress]")) { dressing = !dressing; paintRoom(); return; }
+      if (t.closest("[data-room-plus]")) { plus.need("rooms"); return; }
+      const scene = t.closest("[data-room-scene]");
+      if (scene) {
+        people.choose({ room: scene.dataset.roomScene }).catch(err => api.ui.toast(explain(err))).then(paintRoom);
+        return;
+      }
       const react = t.closest("[data-react]");
       if (react) { send("react", { emoji: react.dataset.react }); floatReaction(react.dataset.react); return; }
       const inv = t.closest("[data-invite]");
-      if (inv) { invite(inv.dataset.invite); return; }
+      if (inv) {
+        const id = inv.dataset.invite;
+        if (friends?.has(id)) friends.call(id);
+        else invite(id);
+        return;
+      }
       const who = t.closest("[data-who]");
       if (who) { showPerson(who); return; }
       if (t.closest("[data-copy]")) {
@@ -518,10 +621,7 @@ Crystal.plugin({
 
     api.ui.addPage({ id: "together", title: "Слушать вместе", icon: ICON.room, render: mount(roomRoot) });
     api.ui.addPage({ id: "account", title: "Аккаунт", hidden: true, icon: ICON.user, render: mount(accountRoot) });
-    friendActivity = Crystal.friends?.start(api, config, {
-      code: () => room?.live ? room.code : null,
-      join: code => { if (!cleanCode(code)) return; join(code, false); api.ui.navigate("page", "together"); }
-    });
+    friends = Crystal.friends?.start(api, config, rooms);
     api.ui.addCommand({ title: "Создать комнату и слушать вместе", run: () => { api.ui.navigate("page", "together"); if (me && !room) join(newCode(), true); } });
 
     this.settings = el => {
@@ -571,7 +671,7 @@ Crystal.plugin({
       chip.remove();
       accountRoot.remove();
       roomRoot.remove();
-      document.querySelector(".invite")?.remove();
+      knock.clear();
     });
   }
 });

@@ -44,4 +44,11 @@
   }));
   show(document.querySelector('.getit'), mine);
   pick(mine);
+
+  if (location.hash === '#ipa') {
+    const file = document.getElementById('ipa');
+    pick('iphone');
+    file.open = true;
+    file.scrollIntoView({ behavior: 'instant' });
+  }
 }
