@@ -69,7 +69,7 @@ Crystal.plugin({
     const songs = n => plural(n, "трек", "трека", "треков");
     const KIND = { album: "Альбом", single: "Сингл", ep: "EP", compile: "Сборник" };
     const toArtist = a => ({ type: "artist", id: a.id, title: a.name, sub: a.nb_fan ? fans(a.nb_fan) : "Артист", art: a.picture_xl || a.picture_big || "", fans: a.nb_fan || 0 });
-    const toAlbum = a => ({ type: "album", id: a.id, title: a.title, sub: [a.artist?.name, a.release_date?.slice(0, 4), KIND[a.record_type]].filter(Boolean).join(" · "), art: a.cover_xl || a.cover_big || "" });
+    const toAlbum = a => ({ type: "album", id: a.id, title: a.title, sub: [a.artist?.name && Crystal.lang.own(a.artist.name), a.release_date?.slice(0, 4), KIND[a.record_type]].filter(Boolean).join(" · "), art: a.cover_xl || a.cover_big || "" });
     const toList = p => ({ type: "playlist", id: p.id, title: p.title, sub: songs(p.nb_tracks || 0), art: p.picture_xl || p.picture_big || "", size: p.nb_tracks || 0 });
     const unique = list => { const seen = new Set(); return list.filter(x => { const key = Crystal.artists.norm(x.title + " " + x.sub); return !seen.has(key) && seen.add(key); }); };
     const playable = list => (list || []).filter(t => t.title && t.artist).map(t => ({ ...toTrack(t), src: t.preview || "" }));
@@ -98,7 +98,7 @@ Crystal.plugin({
           return { info: toArtist(info), tracks: playable(top), albums: unique(albums.sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "")).map(toAlbum)), artists: near.map(toArtist) };
         }
         const [info, list] = await Promise.all([jsonp(`${type}/${id}`), rows(`${type}/${id}/tracks?limit=200`)]);
-        if (type === "playlist") return { info: { ...toList(info), about: `${songs(info.nb_tracks || list.length)}${info.creator?.name ? " · собрал " + info.creator.name : ""}` }, tracks: playable(list) };
+        if (type === "playlist") return { info: { ...toList(info), about: `${songs(info.nb_tracks || list.length)}${info.creator?.name ? " · собрал " + Crystal.lang.own(info.creator.name) : ""}` }, tracks: playable(list) };
         const tracks = playable(list.map(t => ({ ...t, album: info })));
         return { info: { ...toAlbum(info), about: `${toAlbum(info).sub} · ${songs(tracks.length)}` }, tracks };
       }

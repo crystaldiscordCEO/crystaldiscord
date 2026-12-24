@@ -75,7 +75,7 @@ Crystal.liveThemes = (() => {
     let left = TRY;
     bar = document.createElement("div");
     bar.className = "try-bar glass";
-    bar.innerHTML = `<div><b>Примеряешь тему «${esc(theme.name)}»</b><span>Вернется обычная через <i>${left}</i> с</span></div><button class="btn" data-plus>Оставить с Plus</button><button class="btn ghost" data-back>Вернуть</button>`;
+    bar.innerHTML = `<div><b>Примеряешь тему «${esc(Crystal.lang.say(theme.name))}»</b><span>Вернется обычная через <i>${left}</i> с</span></div><button class="btn" data-plus>Оставить с Plus</button><button class="btn ghost" data-back>Вернуть</button>`;
     bar.querySelector("[data-back]").onclick = finish;
     bar.querySelector("[data-plus]").onclick = () => ui.navigate("page", "plus");
     document.body.appendChild(bar);

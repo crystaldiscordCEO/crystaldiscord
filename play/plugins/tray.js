@@ -14,6 +14,7 @@ Crystal.plugin({
     const closeToTray = () => api.storage.get("closeToTray", true);
 
     call("set_close_to_tray", { on: closeToTray() });
+    call("set_tray_language", { english: Crystal.lang.code === "en" });
     if (tauri?.event) {
       const off = tauri.event.listen("tray", e => {
         if (e.payload === "toggle") api.player.toggle();
@@ -25,7 +26,7 @@ Crystal.plugin({
 
     const tooltip = () => {
       const t = api.player.current();
-      call("set_tray_tooltip", { text: t ? `${t.title} · ${t.artist}${api.audio.paused ? " (пауза)" : ""}` : "Crystalfy" });
+      call("set_tray_tooltip", { text: t ? `${t.title} · ${t.artist}${api.audio.paused ? ` ${Crystal.lang.say("(пауза)")}` : ""}` : "Crystalfy" });
     };
     api.on("trackchange", tooltip);
     api.on("play", tooltip);

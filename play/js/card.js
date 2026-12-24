@@ -116,7 +116,7 @@
     $("#fsVerCount").textContent = versions.items.length || "";
     const cur = player.current();
     el.innerHTML = versions.items.map((t, i) => `<div class="fs-ver ${cur && lib.sameTrack(cur, t) ? "now" : ""}" style="--i:${Math.min(i, 12)}">
-        <button class="fs-ver-main" data-ver="${i}"><span class="cover" style="background:${esc(t.cover.row)}"></span><span><b>${esc(t.title)}</b><small>${esc(t.artist)} · ${esc(ui.sourceName(t))}</small></span><em>${t.preview ? "30с" : fmt(t.duration)}</em></button>
+        <button class="fs-ver-main" data-ver="${i}"><span class="cover" style="background:${esc(t.cover.row)}"></span><span><b translate="no">${esc(t.title)}</b><small>${esc(t.artist)} · ${esc(ui.sourceName(t))}</small></span><em>${t.preview ? "30с" : fmt(t.duration)}</em></button>
         <button class="icon" data-ver-add="${i}" title="В плейлист">${Crystal.myPlaylists.PLUS}</button></div>`).join("") +
       (versions.loading ? '<div class="fs-skel"></div><div class="fs-skel"></div><div class="fs-skel"></div>' : versions.items.length ? "" : '<div class="fs-empty"><b>Других версий не нашел</b><span>Ремиксы ищу в Deezer, Audius и на странице артиста в SoundCloud</span></div>');
   };

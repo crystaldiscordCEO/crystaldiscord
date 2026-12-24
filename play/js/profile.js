@@ -1,7 +1,7 @@
 "use strict";
 
 Crystal.profile = (() => {
-  const { ui, looks, badges, people, player, events, state } = Crystal;
+  const { ui, lang, looks, badges, people, player, events, state } = Crystal;
   const { esc } = ui;
   const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
   const CALENDAR = '<svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm12 8H5v9h14z"/></svg>';
@@ -29,16 +29,18 @@ Crystal.profile = (() => {
   const song = p => {
     if (!p.song) return "";
     const art = people.safeUrl(p.song.art);
-    return `<button class="pro-song" data-pro-song title="Включить"><span class="pro-cover">${art ? `<img src="${esc(art)}" alt="">` : ""}${PLAY}</span><span><small>Любимый трек</small><b>${esc(people.clip(p.song.title, 120))}</b><em>${esc(people.clip(p.song.artist, 120))}</em></span></button>`;
+    return `<button class="pro-song" data-pro-song title="Включить"><span class="pro-cover">${art ? `<img src="${esc(art)}" alt="">` : ""}${PLAY}</span><span><small>Любимый трек</small><b translate="no">${esc(people.clip(p.song.title, 120))}</b><em translate="no">${esc(people.clip(p.song.artist, 120))}</em></span></button>`;
   };
 
-  const monthOf = time => new Date(time).toLocaleDateString("ru", { day: "numeric", month: "long", year: "numeric" }).replace(/^\d+ | г\.$/g, "");
+  const monthOf = time => (lang.code === "ru"
+    ? new Date(time).toLocaleDateString("ru", { day: "numeric", month: "long", year: "numeric" }).replace(/^\d+ | г\.$/g, "")
+    : new Date(time).toLocaleDateString(lang.locale, { month: "long", year: "numeric" }));
 
   const SIZES = { "": 92, mini: 72, big: 124 };
   const deck = buttons => (buttons ? `<div class="pro-buttons">${buttons}</div>` : "");
   const title = p => `<h3>${looks.name(people.clip(p.nickname, 24), p.look, { id: p.id })}</h3>`;
   const since = p => (p.since ? `<small class="pro-since">${CALENDAR}В Crystalfy с ${monthOf(p.since)}</small>` : "");
-  const about = p => (p.about ? `<p>${esc(p.about)}</p>` : "");
+  const about = p => (p.about ? `<p translate="no">${esc(p.about)}</p>` : "");
   const shell = (p, kind, top, body, last = "") => {
     const look = p.look;
     return `<article class="pro ${kind} ${look?.tint ? "tinted" : ""}" style="${look?.tint ? `--tint:${look.tint}` : ""}" data-hover>
@@ -66,6 +68,7 @@ Crystal.profile = (() => {
   };
 
   const place = (el, anchor) => {
+    lang.now();
     const r = anchor.getBoundingClientRect();
     const box = { width: el.offsetWidth, height: el.offsetHeight };
     const video = document.querySelector(".yt-card:not([hidden])")?.getBoundingClientRect();

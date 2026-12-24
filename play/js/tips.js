@@ -21,7 +21,7 @@ Crystal.tips = (() => {
   let closed = -WARM;
 
   const parts = text => {
-    const [, before, key] = /^(.+) \((F|P|Esc|Пробел)\)$/.exec(text) || [];
+    const [, before, key] = /^(.+) \((F|P|Esc|Пробел|Space)\)$/.exec(text) || [];
     return key ? { text: before, key } : { text, key: "" };
   };
   const words = title => {
@@ -63,6 +63,7 @@ Crystal.tips = (() => {
   };
 
   const place = () => {
+    Crystal.lang.now();
     const at = owner.getBoundingClientRect();
     const middle = at.width > WIDE ? pointer : at.left + at.width / 2;
     const left = Math.max(EDGE, Math.min(innerWidth - tip.offsetWidth - EDGE, middle - tip.offsetWidth / 2));

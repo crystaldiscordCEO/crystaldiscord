@@ -48,7 +48,7 @@
 
   const paintCatalog = box => {
     const q = find.trim().toLowerCase();
-    const list = catalog.filter(t => `${t.name} ${t.note} ${t.from}`.toLowerCase().includes(q));
+    const list = catalog.filter(t => `${t.name} ${Crystal.lang.both(t.note)} ${t.from}`.toLowerCase().includes(q));
     box.innerHTML = list.map(t => `<button class="theme-card ${t.id === Crystal.state.theme ? "active" : ""}" data-theme="${t.id}" title="${esc(t.from)}" style="background:${t.panel};color:${t.text}">
       <div class="mock" style="background:linear-gradient(135deg, ${t.glow1}, ${t.bg} 70%)"><i style="background:${t.panel}"></i><i style="background:linear-gradient(135deg, ${t.accent}, ${t.glow1})"></i></div>
       <b>${esc(t.name)}</b><small>${esc(t.note)}</small></button>`).join("") || '<div class="empty">Такой темы нет</div>';

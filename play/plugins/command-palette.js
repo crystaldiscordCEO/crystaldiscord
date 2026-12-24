@@ -36,7 +36,7 @@ Crystal.plugin({
         .slice(0, q ? 8 : 4)
         .map(t => ({ kind: "track", t, title: t.title, hint: t.artist, run: () => api.player.playList([t], 0) }));
       const cmds = [...Crystal.registry.commands]
-        .filter(c => !q || (c.title + " " + (c.hint || "")).toLowerCase().includes(q))
+        .filter(c => !q || [c.title, c.hint || ""].map(Crystal.lang.both).join(" ").toLowerCase().includes(q))
         .slice(0, 12)
         .map(c => ({ kind: "cmd", ...c }));
       return [...tracks, ...cmds];
@@ -46,7 +46,7 @@ Crystal.plugin({
       const list = $(".palette-list", modal);
       list.innerHTML = items.map((it, i) => `<button class="palette-item ${i === sel ? "sel" : ""}" data-pi="${i}">
         ${it.kind === "track" ? `<div class="cover" style="background:${it.t.cover.row}"></div>` : '<div class="pi-ico">›</div>'}
-        <span><b>${esc(it.title)}</b><small>${esc(it.kind === "track" ? "Трек · " + it.hint : it.hint || "Команда")}</small></span></button>`).join("") || '<div class="empty">Ничего не найдено</div>';
+        <span>${it.kind === "track" ? `<b translate="no">${esc(it.title)}</b><small>Трек · <bdi translate="no">${esc(it.hint)}</bdi></small>` : `<b>${esc(it.title)}</b><small>${esc(it.hint || "Команда")}</small>`}</span></button>`).join("") || '<div class="empty">Ничего не найдено</div>';
       list.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
     };
 

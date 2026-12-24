@@ -210,7 +210,7 @@
     const list = all.filter(p => {
       if (filter.tag === "Свои" && !p.custom) return false;
       if (filter.tag !== "Все" && filter.tag !== "Свои" && !p.tags.includes(filter.tag)) return false;
-      return !q || (p.name + " " + p.description + " " + p.tags.join(" ")).toLowerCase().includes(q);
+      return !q || [p.name, p.description, ...p.tags].map(Crystal.lang.both).join(" ").toLowerCase().includes(q);
     });
     view.innerHTML = `<h1>Плагины</h1><div class="sub">Включаются мгновенно, без перезапуска.${Crystal.phone.any() ? "" : " Свой плагин можно просто перетащить в окно"}</div>
       <div class="stat-cards">

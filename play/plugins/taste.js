@@ -190,7 +190,7 @@ Crystal.plugin({
           return;
         }
         lists.set(String(i), tracks);
-        box.innerHTML = tracks.map((t, j) => `<button class="card" data-rec-play="${i}:${j}"><div class="cover" style="background:${t.cover.tile}"></div><b>${esc(t.title)}</b><span>${esc(t.artist)}</span><span class="fab">${PLAY}</span></button>`).join("");
+        box.innerHTML = tracks.map((t, j) => `<button class="card" data-rec-play="${i}:${j}"><div class="cover" style="background:${t.cover.tile}"></div><b translate="no">${esc(t.title)}</b><span translate="no">${esc(t.artist)}</span><span class="fab">${PLAY}</span></button>`).join("");
       });
     };
 
@@ -236,7 +236,7 @@ Crystal.plugin({
           const sugg = [...new Set([...picked].flatMap(g => byId[g].artists))];
           card.innerHTML = `<h2>Любимые артисты</h2><div class="sub">Отметь, кого любишь, или впиши своих. Можно пропустить</div>
             <div class="key-field"><input class="field" enterkeyhint="done" placeholder="${Crystal.phone.any() ? "Впиши артиста" : "Впиши артиста и нажми Enter"}"></div>
-            <div class="artist-chips">${[...new Set([...artists, ...sugg])].map(a => `<button class="chip ${artists.has(a) ? "on" : ""}" data-a="${esc(a)}">${esc(a)}</button>`).join("")}</div>
+            <div class="artist-chips">${[...new Set([...artists, ...sugg])].map(a => `<button class="chip ${artists.has(a) ? "on" : ""}" data-a="${esc(a)}" translate="no">${esc(a)}</button>`).join("")}</div>
             <div class="onb-foot"><button class="btn ghost" data-back>Назад</button><button class="btn" data-done>Готово, собрать рекомендации</button></div>`;
           const input = card.querySelector("input");
           input.onkeydown = e => {

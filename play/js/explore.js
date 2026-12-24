@@ -18,7 +18,7 @@ Crystal.explore = (() => {
   const cards = new Map();
   const pages = new Map();
 
-  const plural = (n, one, few, many) => `${n.toLocaleString("ru")} ${n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many}`;
+  const plural = (n, one, few, many) => `${n.toLocaleString(Crystal.lang.locale)} ${n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many}`;
 
   const look = q => {
     if (found.q === q) return;
@@ -41,7 +41,7 @@ Crystal.explore = (() => {
   const card = x => {
     const key = `${x.type}:${x.id}`;
     cards.set(key, x);
-    return `<button class="card ${x.type === "artist" ? "round" : ""}" data-open="${esc(key)}"><div class="cover" style="background:${esc(lib.artCss(x.art, "tile"))} no-repeat, var(--surface-2)"></div><b>${esc(x.title)}</b><span>${esc(x.sub)}</span><span class="fab" title="Слушать">${PLAY}</span></button>`;
+    return `<button class="card ${x.type === "artist" ? "round" : ""}" data-open="${esc(key)}"><div class="cover" style="background:${esc(lib.artCss(x.art, "tile"))} no-repeat, var(--surface-2)"></div><b translate="no">${esc(x.title)}</b><span>${esc(x.sub)}</span><span class="fab" title="Слушать">${PLAY}</span></button>`;
   };
 
   const shelf = (title, list, all) => list.length ? `<div class="rec-row"><div class="rec-head"><h3>${title}</h3>${all ? `<button class="chip" data-kind="${all}">Показать все</button>` : ""}</div><div class="rec-scroll">${list.map(card).join("")}</div></div>` : "";
@@ -55,10 +55,10 @@ Crystal.explore = (() => {
     const artist = bestArtist(q);
     if (artist) {
       cards.set(`artist:${artist.id}`, artist);
-      return `<button class="best round" data-open="artist:${esc(artist.id)}"><canvas class="hero-bg" data-soft="${esc(lib.artCss(artist.art))}"></canvas><div class="cover" style="background:${esc(lib.artCss(artist.art, "tile"))} no-repeat, var(--surface-2)"></div><b>${esc(artist.title)}</b><span>${esc(artist.sub)}</span><span class="fab" title="Слушать">${PLAY}</span></button>`;
+      return `<button class="best round" data-open="artist:${esc(artist.id)}"><canvas class="hero-bg" data-soft="${esc(lib.artCss(artist.art))}"></canvas><div class="cover" style="background:${esc(lib.artCss(artist.art, "tile"))} no-repeat, var(--surface-2)"></div><b translate="no">${esc(artist.title)}</b><span>${esc(artist.sub)}</span><span class="fab" title="Слушать">${PLAY}</span></button>`;
     }
     const t = items[0];
-    return `<button class="best" data-best><canvas class="hero-bg" data-soft="${esc(t.cover.css)}"></canvas><div class="cover" style="background:${esc(t.cover.tile)}"></div><b>${esc(t.title)}</b><span>${esc(t.artist)}${t.lyric ? " · нашел по словам песни" : ""}</span><span class="fab" title="Слушать">${PLAY}</span></button>`;
+    return `<button class="best" data-best><canvas class="hero-bg" data-soft="${esc(t.cover.css)}"></canvas><div class="cover" style="background:${esc(t.cover.tile)}"></div><b translate="no">${esc(t.title)}</b><span><bdi translate="no">${esc(t.artist)}</bdi>${t.lyric ? " · нашел по словам песни" : ""}</span><span class="fab" title="Слушать">${PLAY}</span></button>`;
   };
 
   const songs = n => plural(n, "трек", "трека", "треков");
@@ -84,7 +84,7 @@ Crystal.explore = (() => {
       ${items.length > TOP ? list("Все треки", items, "online", TOP) : ""}`;
   };
 
-  const history = () => recent.length ? `<div class="rec-head"><h3>Ты искал</h3><button class="chip" data-recent-clear>Очистить</button></div><div class="chips recents">${recent.map(q => `<button class="chip" data-recent="${esc(q)}">${esc(q)}</button>`).join("")}</div>` : "";
+  const history = () => recent.length ? `<div class="rec-head"><h3>Ты искал</h3><button class="chip" data-recent-clear>Очистить</button></div><div class="chips recents">${recent.map(q => `<button class="chip" data-recent="${esc(q)}" translate="no">${esc(q)}</button>`).join("")}</div>` : "";
 
   const pageOf = key => {
     const known = pages.get(key);
@@ -132,7 +132,7 @@ Crystal.explore = (() => {
     const places = type === "artist" ? [["top", "Популярное"], ...["soundcloud", "youtube", "yandex"].filter(id => registry.search.has(id)).map(id => [id, registry.search.get(id).name])] : [];
     el.innerHTML = `<button class="chip back" data-explore-back>${BACK}${state.query ? `Поиск: ${esc(state.query)}` : "Поиск"}</button>
       <div class="pl-hero ${type === "artist" ? "round" : ""}"><canvas class="hero-bg" data-soft="${esc(lib.artCss(info.art))}"></canvas><div class="pl-cover big" style="background:${esc(lib.artCss(info.art))} no-repeat, var(--surface-2)"></div>
-      <div><small>${NAMES[type]}</small><h2 class="${info.title.length > 32 ? "long" : ""}">${esc(info.title)}</h2><p>${esc(info.about || info.sub)}</p>
+      <div><small>${NAMES[type]}</small><h2 class="${info.title.length > 32 ? "long" : ""}" translate="no">${esc(info.title)}</h2><p>${esc(info.about || info.sub)}</p>
       <div class="pl-actions">${tracks.length ? `<button class="btn" data-play-list="1">${PLAY}Слушать</button><button class="btn ghost" data-play-shuffle>${icons.shuffle}Перемешать</button><button class="btn ghost" data-explore-keep>${icons.plus}В мои плейлисты</button>` : ""}</div></div></div>
       ${places.length ? `<div class="chips">${places.map(([id, name]) => `<button class="chip ${id === page.source ? "active" : ""}" data-explore-from="${id}">${esc(name)}</button>`).join("")}</div>` : ""}
       ${page.status === "error" ? `<div class="empty">${esc(page.error)}</div>` : tracks.length ? ui.trackTable(tracks, "explore", { source: from }) : busy ? `<div class="skel-list" role="status" aria-label="Загружаю">${"<i></i>".repeat(7)}</div>` : '<div class="empty">Здесь ничего не нашлось</div>'}

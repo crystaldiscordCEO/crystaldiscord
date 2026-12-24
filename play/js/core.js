@@ -1,5 +1,6 @@
 "use strict";
 
+const lang = window.CRYSTALFY_LANG;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -327,11 +328,12 @@ function playlists() {
   registry.playlists.forEach((p, id) => base.push({ ...p, id, icon: p.icon || null }));
   return base.map(p => {
     const tracks = tracksFor(p.id);
-    return { ...p, n: tracks.length, coverCss: playlistCover(p, tracks), dur: tracks.reduce((a, t) => a + (t.duration || 0), 0) };
+    return { ...p, mine: !!(p.edit || p.onDelete), n: tracks.length, coverCss: playlistCover(p, tracks), dur: tracks.reduce((a, t) => a + (t.duration || 0), 0) };
   });
 }
 
-const quickLists = () => `<div class="quick" style="margin-top:0">${playlists().map(p => `<button class="quick-item" data-pl="${p.id}">${plCover(p)}${esc(p.name)}</button>`).join("")}</div>`;
+const ownName = p => (p.mine ? ' translate="no"' : "");
+const quickLists = () => `<div class="quick" style="margin-top:0">${playlists().map(p => `<button class="quick-item" data-pl="${p.id}"${ownName(p)}>${plCover(p)}${esc(p.name)}</button>`).join("")}</div>`;
 const plCover = (p, cls = "") => `<span class="pl-cover ${cls}" style="background:${esc(p.coverCss)}">${p.icon && !p.art ? p.icon : ""}</span>`;
 
 function shuffleArr(a) {
@@ -630,7 +632,7 @@ function refreshBadges(t) {
     $$("tr.row", table).forEach(row => {
       const x = list[+row.dataset.i];
       if (x?.id !== t.id) return;
-      $(".t-album", row).innerHTML = badge(x) + esc(albumOf(x));
+      $(".t-album", row).innerHTML = albumCell(x);
       row.lastElementChild.textContent = lengthOf(x);
     });
   });
@@ -657,7 +659,7 @@ async function load(autoplay, at = 0) {
   if (t.preview || t.needsMatch) {
     media.pause();
     if (worthMatching(t, true)) {
-      $("#npArtist").textContent = "Ищу полную версию...";
+      $("#npArtist").textContent = lang.say("Ищу полную версию...");
       await matchTrack(t, true);
       if (token !== loadToken) return;
     }
@@ -665,7 +667,7 @@ async function load(autoplay, at = 0) {
     if (token !== loadToken) return;
   }
   if (t.needsMatch) {
-    $("#npArtist").textContent = t.artist;
+    write("#npArtist", t.artist);
     toast(`Не нашел «${t.title}» ни на одной площадке, включаю следующий`);
     if (state.queue.length > 1) setTimeout(() => { if (token === loadToken) next(true); }, 1200);
     return;
@@ -675,7 +677,7 @@ async function load(autoplay, at = 0) {
   if (token !== loadToken) return;
   state.via = via || null;
   updateNowPlaying();
-  $("#npArtist").textContent = t.artist;
+  write("#npArtist", t.artist);
   const from = playing();
   const engine = from.engine ? engines.get(from.engine) : null;
   goal = at;
@@ -865,6 +867,12 @@ function replay(el, name) {
   requestAnimationFrame(() => el.classList.add(name));
 }
 
+function write(place, text) {
+  const el = $(place);
+  el.setAttribute("translate", "no");
+  el.textContent = text;
+}
+
 let painted = null;
 function updateNowPlaying() {
   const t = current();
@@ -873,12 +881,12 @@ function updateNowPlaying() {
     painted = t.id;
     ["#npCover", "#npTitle", ".np-line"].forEach(s => replay($(s), "swap"));
   }
-  $("#npTitle").textContent = t.title;
-  $("#npArtist").textContent = t.artist;
+  write("#npTitle", t.title);
+  write("#npArtist", t.artist);
   ["#npCover", "#fsCover"].forEach(s => { $(s).style.background = t.cover.css; });
   softPaint($("#fsBg"), t.cover.css);
-  $("#fsTitle").textContent = t.title;
-  $("#fsArtist").textContent = t.artist;
+  write("#fsTitle", t.title);
+  write("#fsArtist", t.artist);
   $("#likeBtn").classList.toggle("on", isLiked(t));
   $("#likeBtn").innerHTML = isLiked(t) ? ICONS.heart : ICONS.heartLine;
   paintSource($("#npSource"), t);
@@ -1180,7 +1188,7 @@ function applySavedLyrics(t) {
 }
 
 function lyricsLines(t) {
-  return t.lyrics.map((l, i) => `<p data-t="${l.t}" class="${i === state.lyricIndex ? "active" : ""}">${esc(l.text)}</p>`).join("");
+  return t.lyrics.map((l, i) => `<p data-t="${l.t}" class="${i === state.lyricIndex ? "active" : ""}" translate="no">${esc(l.text)}</p>`).join("");
 }
 
 function renderFsLyrics() {
@@ -1229,13 +1237,13 @@ const shown = { tab: "", id: "", rows: QUEUE_ROWS };
 
 const queueItems = (from, to) => state.queue.slice(from, to).map((id, n) => {
   const t = byId(id);
-  return t ? `<div class="q-item ${from + n === state.index ? "now" : ""}" data-qi="${from + n}"><div class="cover" style="background:${t.cover.row}"></div><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div></div>` : "";
+  return t ? `<div class="q-item ${from + n === state.index ? "now" : ""}" data-qi="${from + n}"><div class="cover" style="background:${t.cover.row}"></div><div><b translate="no">${esc(t.title)}</b><small translate="no">${esc(t.artist)}</small></div></div>` : "";
 }).join("");
 
 function countMore(el) {
   const more = $(".q-more", el);
   const left = state.queue.length - state.index - 1 - shown.rows;
-  if (left > 0) more.textContent = `И еще ${left.toLocaleString("ru")}`;
+  if (left > 0) more.textContent = `И еще ${left.toLocaleString(lang.locale)}`;
   else more?.remove();
 }
 
@@ -1273,6 +1281,8 @@ const lists = {};
 
 const albumOf = t => badge(t) && t.album === registry.search.get(t.provider)?.name ? "" : t.album;
 
+const albumCell = t => `${badge(t)}<bdi translate="no">${esc(albumOf(t))}</bdi>`;
+
 function badge(t) {
   const p = t.provider && registry.search.get(t.provider);
   if (!p) return "";
@@ -1298,8 +1308,8 @@ function tableRows(list, from, to) {
     const i = from + n;
     const playing = cur && cur.id === t.id;
     return `<tr class="row ${playing ? "playing" : ""}" data-i="${i}"><td>${rowPlay(t, i, playing)}</td>
-        <td><div class="t-main"><div class="cover" style="background:${t.cover.row}"></div><div><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></div></div></td>
-        <td class="t-album">${badge(t)}${esc(albumOf(t))}</td>
+        <td><div class="t-main"><div class="cover" style="background:${t.cover.row}"></div><div><b translate="no">${esc(t.title)}</b><small translate="no">${esc(t.artist)}</small></div></div></td>
+        <td class="t-album">${albumCell(t)}</td>
         <td class="like-cell"><button class="row-like ${isLiked(t) ? "on" : ""}" data-like-row="${i}" title="Нравится">${isLiked(t) ? ICONS.heart : ICONS.heartLine}</button><button class="row-like" data-add-row="${i}" title="В плейлист">${ICONS.plus}</button></td><td>${lengthOf(t)}</td></tr>`;
   }).join("");
 }
@@ -1348,7 +1358,7 @@ function albumsOf(tracks) {
   }
   return [...found.values()].sort((a, b) => b.real - a.real || b.songs - a.songs).map(x => x.t);
 }
-const albumCards = (from, to) => albums.slice(from, to).map(a => `<button class="card" data-album="${esc(a.album)}"><div class="cover" style="background:${a.cover.tile}"></div><b>${esc(a.album)}</b><span>${esc(a.artist)}</span><span class="fab">${PLAY_SVG}</span></button>`).join("");
+const albumCards = (from, to) => albums.slice(from, to).map(a => `<button class="card" data-album="${esc(a.album)}"><div class="cover" style="background:${a.cover.tile}"></div><b translate="no">${esc(a.album)}</b><span translate="no">${esc(a.artist)}</span><span class="fab">${PLAY_SVG}</span></button>`).join("");
 const albumsLeft = from => `Показать еще ${Math.min(MORE_ALBUMS, albums.length - from)} из ${albums.length - from}`;
 
 const coreViews = {
@@ -1360,7 +1370,7 @@ const coreViews = {
     currentList = tracksFor("all");
     const hero = pick ? `<div class="hero"><canvas class="hero-bg" data-soft="${esc(pick.cover.css)}"></canvas>
         <div class="cover" style="background:${pick.cover.tile}"></div>
-        <div><small>${current() ? "Сейчас играет" : "Трек дня"}</small><h2>${esc(pick.title)}</h2><p>${esc([pick.artist, pick.album].filter(Boolean).join(" · "))}</p>
+        <div><small>${current() ? "Сейчас играет" : "Трек дня"}</small><h2 translate="no">${esc(pick.title)}</h2><p translate="no">${esc([pick.artist, pick.album].filter(Boolean).join(" · "))}</p>
         <button class="btn" data-play-id="${pick.id}">${PLAY_SVG}Слушать</button> <button class="btn ghost" data-view-go="plugins">Плагины</button></div></div>` : "";
     view.innerHTML = `<h1>${hi}</h1><div class="sub">${currentList.length ? "Подборка на сегодня собрана из твоей медиатеки" : "Найди трек в поиске или включи волну. Лайкнутое появится здесь"}</div>
       ${hero}
@@ -1390,7 +1400,7 @@ const coreViews = {
     const mins = Math.round(p.dur / 60);
     const pr = registry.playlists.get(p.id);
     view.innerHTML = `<div class="pl-hero"><canvas class="hero-bg" data-soft="${esc(p.coverCss)}"></canvas>${pr?.edit ? `<button class="pl-change" data-pl-edit="${esc(p.id)}" title="Изменить название и аватарку">${plCover(p, "big")}<span>${ICONS.edit}Изменить</span></button>` : plCover(p, "big")}
-      <div><small>${esc(p.source ? "Плейлист · из " + p.source : p.kind || "Плейлист")}</small><h2 class="${p.name.length > 32 ? "long" : ""}">${esc(p.name)}</h2>
+      <div><small>${esc(p.source ? "Плейлист · из " + p.source : p.kind || "Плейлист")}</small><h2 class="${p.name.length > 32 ? "long" : ""}"${ownName(p)}>${esc(p.name)}</h2>
       <p>${countSongs(p.n)}${mins ? ` · ${mins >= 60 ? Math.floor(mins / 60) + " ч " + (mins % 60) + " мин" : mins + " мин"}` : ""}</p>
       <div class="pl-actions">${p.n ? `<button class="btn" data-play-list="1">${PLAY_SVG}Слушать</button><button class="btn ghost" data-play-shuffle>${ICONS.shuffle}Перемешать</button>` : ""}${pr?.edit ? `<button class="btn ghost" data-pl-edit="${esc(p.id)}">${ICONS.edit}Изменить</button>` : ""}${pr?.onDelete ? `<button class="icon" data-pl-delete="${esc(p.id)}" title="Удалить плейлист">${ICONS.trash}</button>` : ""}</div><div class="pl-full" id="plFull" role="status" hidden></div></div></div>
       ${trackTable(currentList)}`;
@@ -1404,7 +1414,7 @@ const coreViews = {
     currentList = state.tracks.filter(t => t.album === state.param);
     const a = currentList[0];
     view.innerHTML = `<div class="hero"><canvas class="hero-bg" data-soft="${esc(a.cover.css)}"></canvas><div class="cover" style="background:${a.cover.css}"></div>
-      <div><small>Альбом</small><h2>${esc(a.album)}</h2><p>${esc(a.artist)} · ${currentList.length} трек.</p><button class="btn" data-play-list="1">${PLAY_SVG}Слушать</button></div></div>
+      <div><small>Альбом</small><h2 translate="no">${esc(a.album)}</h2><p><span translate="no">${esc(a.artist)}</span> · ${countSongs(currentList.length)}</p><button class="btn" data-play-list="1">${PLAY_SVG}Слушать</button></div></div>
       <h3>Треки</h3>${trackTable(currentList)}`;
   },
   plugins(view) {
@@ -1412,6 +1422,9 @@ const coreViews = {
   },
   themes(view) {
     view.innerHTML = `<h1>Оформление</h1><div class="sub">Темы применяются мгновенно и сохраняются</div>
+      <div class="settings-list">
+        <div class="row-set"><span><b>Язык</b><small>Меню и кнопки. Песни, тексты и сообщения остаются как есть</small></span><div class="seg" translate="no">${Object.entries(lang.names).map(([id, name]) => `<button data-language="${id}" class="${id === lang.code ? "active" : ""}">${name}</button>`).join("")}</div></div>
+      </div>
       <div id="liveThemes"></div>
       <h3>Обычные темы</h3><div class="theme-grid">${THEMES.filter(t => !t.custom && !t.catalog).map(t => `<button class="theme-card ${t.id === state.theme ? "active" : ""}" data-theme="${t.id}" style="background:${t.c[1]};color:${isPale(t.c[1]) ? "#111" : "#fff"}">
         <div class="mock" style="background:${t.c[0]}"><i style="background:${t.c[1]}"></i><i style="background:linear-gradient(135deg, ${t.c[2]}, ${t.c[3]})"></i></div><b>${t.name}</b><small>${t.note}</small></button>`).join("")}</div>
@@ -1616,6 +1629,7 @@ function renderSources() {
     tab.title = locked ? `${p.name}: нужен бесплатный ключ` : id === "all" ? "Искать на всех площадках" : `Искать только в ${p.name}`;
     tab.querySelector("em").textContent = locked ? "ключ" : r?.items.length || r?.status === "ok" ? r.items.length : r?.status === "error" ? "!" : "";
   });
+  lang.now();
   const on = box.querySelector(".src-tab.active");
   const pill = box.querySelector(".src-pill");
   if (on.offsetWidth) {
@@ -1782,7 +1796,7 @@ function renderSide() {
   document.body.classList.toggle("searching", state.view === "search");
   $$(".nav-item[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === (state.view === "explore" ? "search" : state.view)));
   $$(".nav-item[data-page]").forEach(b => b.classList.toggle("active", state.view === "page" && b.dataset.page === state.param));
-  $("#playlists").innerHTML = playlists().map(p => `<button class="pl-item ${state.view === "playlist" && state.param === p.id ? "active" : ""}" data-pl="${p.id}">${plCover(p)}<span>${esc(p.name)}<small>${p.source ? esc(p.source) + " · " : "Плейлист · "}${p.n}</small></span></button>`).join("");
+  $("#playlists").innerHTML = playlists().map(p => `<button class="pl-item ${state.view === "playlist" && state.param === p.id ? "active" : ""}" data-pl="${p.id}">${plCover(p)}<span><bdi${ownName(p)}>${esc(p.name)}</bdi><small>${p.source ? esc(p.source) + " · " : "Плейлист · "}${p.n}</small></span></button>`).join("");
   const pages = [...registry.pages].filter(([, p]) => !p.hidden);
   $("#pluginPagesTitle").hidden = !pages.length;
   $("#pluginPages").innerHTML = pages.map(([id, p]) => `<button class="nav-item ${state.view === "page" && state.param === id ? "active" : ""}" data-page="${id}">${p.icon || ""}<span>${esc(p.title)}</span></button>`).join("");
@@ -1834,12 +1848,14 @@ function toast(text, icon = "") {
 }
 
 let openPop = null;
-function popover(anchor, items, title) {
+function popover(anchor, items, title, { own = false } = {}) {
+  const as = mine => (mine ? ' translate="no"' : "");
   closePopover();
   const el = document.createElement("div");
   el.className = "popover glass";
-  el.innerHTML = (title ? `<div class="pop-title">${esc(title)}</div>` : "") + items.map((it, i) => `<button data-i="${i}" class="${it.active ? "active" : ""}"><span>${esc(it.label)}</span><span style="color:var(--muted)">${esc(it.hint || "")}</span></button>`).join("");
+  el.innerHTML = (title ? `<div class="pop-title"${as(own)}>${esc(title)}</div>` : "") + items.map((it, i) => `<button data-i="${i}" class="${it.active ? "active" : ""}"><span${as(it.own)}>${esc(it.label)}</span><span style="color:var(--muted)"${as(it.ownHint)}>${esc(it.hint || "")}</span></button>`).join("");
   document.body.appendChild(el);
+  lang.now();
   const r = anchor.getBoundingClientRect();
   const pr = el.getBoundingClientRect();
   el.style.left = Math.min(window.innerWidth - pr.width - 12, Math.max(12, r.left + r.width / 2 - pr.width / 2)) + "px";
@@ -2020,6 +2036,8 @@ function bindCore() {
       if (go.dataset.focusPlugin) setTimeout(() => $(`[data-settings="${go.dataset.focusPlugin}"]`)?.closest("article, .plugin-card, .plugin")?.scrollIntoView({ block: "center" }), 450);
       return;
     }
+    const spoken = t.closest("[data-language]");
+    if (spoken) { lang.set(spoken.dataset.language); return; }
     const pg = t.closest("[data-page]");
     if (pg) { navigate("page", pg.dataset.page); return; }
     const pl = t.closest("[data-pl]");
@@ -2233,8 +2251,8 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.2.5",
-  state, audio: media, audioElement: audio, graph, events, registry, store,
+  version: "1.2.6",
+  lang, state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {
       if (engine.rest) watchIdle(engine);

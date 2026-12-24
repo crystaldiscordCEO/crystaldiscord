@@ -35,7 +35,7 @@ Crystal.plus = (() => {
   const ends = () => (mine?.until ? Date.parse(mine.until) + (mine.renews ? DAY : 0) : 0);
   const active = () => ends() > Date.now();
   const state = () => ({ until: null, source: null, renews: false, tried: false, ...mine, active: active() });
-  const dateOf = time => new Date(time).toLocaleDateString("ru", { day: "numeric", month: "long", year: "numeric" });
+  const dateOf = time => new Date(time).toLocaleDateString(Crystal.lang.locale, { day: "numeric", month: "long", year: "numeric" });
   const explain = e => REASONS[e?.message] || "Сервер не отвечает, попробуй позже";
 
   const keep = next => {

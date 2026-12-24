@@ -327,7 +327,7 @@ Crystal.cloud = (() => {
   const page = () => document.querySelector(".cloud-page");
   const ago = at => {
     const min = Math.round((Date.now() - at) / 60000);
-    return min < 1 ? "только что" : min < 60 ? `${min} мин назад` : new Date(at).toLocaleString("ru", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    return min < 1 ? "только что" : min < 60 ? `${min} мин назад` : new Date(at).toLocaleString(Crystal.lang.locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   };
   const AGAIN = '<button class="btn ghost" data-cloud-now>Повторить</button>';
   const ENTER = '<button class="btn" data-go-in>Войти</button>';
@@ -367,7 +367,7 @@ Crystal.cloud = (() => {
     const list = page()?.querySelector("[data-copies]");
     if (!list) return;
     const plus = Crystal.plus.active();
-    list.innerHTML = !copies?.length ? "" : `<h3>${plus || copies.length > 1 ? "Копии по дням" : "Копия в аккаунте"}</h3><p class="hint">Вернутся удаленные песни и плейлисты, новое останется на месте</p>${copies.map(c => `<div class="cloud-copy"><b>${esc(new Date(c.made_at).toLocaleString("ru", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))}</b><span>${esc(c.device || "Компьютер")}</span><button class="chip" data-copy-back="${Number(c.n)}">Вернуть</button></div>`).join("")}<button class="cloud-erase" data-cloud-erase>Удалить все копии и выключить облако</button>`;
+    list.innerHTML = !copies?.length ? "" : `<h3>${plus || copies.length > 1 ? "Копии по дням" : "Копия в аккаунте"}</h3><p class="hint">Вернутся удаленные песни и плейлисты, новое останется на месте</p>${copies.map(c => `<div class="cloud-copy"><b>${esc(new Date(c.made_at).toLocaleString(Crystal.lang.locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))}</b><span>${esc(c.device || "Компьютер")}</span><button class="chip" data-copy-back="${Number(c.n)}">Вернуть</button></div>`).join("")}<button class="cloud-erase" data-cloud-erase>Удалить все копии и выключить облако</button>`;
   };
 
   const view = root => {

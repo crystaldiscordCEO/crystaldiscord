@@ -66,7 +66,7 @@ Crystal.plugin({
       card.classList.toggle("on", chosen());
       card.setAttribute("aria-label", `${sounds ? "Пауза" : "Слушать"}: ${song.title}, ${song.artist}`);
       card.innerHTML = `<div class="cover" style="background:${song.cover.tile}"></div>
-        <div><small>Crystalfy советует</small><b>${esc(song.title)}</b><p>${esc(song.artist)}${song.duration ? ` · ${fmt(song.duration)}` : ""}</p></div>
+        <div><small>Crystalfy советует</small><b translate="no">${esc(song.title)}</b><p>${esc(song.artist)}${song.duration ? ` · ${fmt(song.duration)}` : ""}</p></div>
         <i>${sounds ? PAUSE : PLAY}</i>`;
     };
 

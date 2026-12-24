@@ -55,12 +55,13 @@ Crystal.plugin({
       const mine = button();
       return {
         appId: appId(),
-        title: t.title || "Без названия",
-        artist: t.artist || "Неизвестный артист",
+        title: t.title || Crystal.lang.say("Без названия"),
+        artist: t.artist || Crystal.lang.say("Неизвестный артист"),
         line: flag("showLyrics") && !paused && line && line !== "♪" ? line : null,
-        source: Crystal.ui.sourceName(t),
+        source: Crystal.lang.say(Crystal.ui.sourceName(t)),
         sourceArt: WITH_ICON.includes(key) ? `${ICONS}${key}.png` : null,
         paused,
+        english: Crystal.lang.code === "en",
         art: web(t.art),
         link: flag("showLink") ? web(t.link) : null,
         join: flag("showJoin") ? mine.url || SITE : null,

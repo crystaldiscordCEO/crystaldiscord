@@ -40,7 +40,7 @@ Crystal.friendsView = (() => {
   const person = p => ({ ...p, avatar: p.avatar ?? p.avatar_url });
   const count = n => (n > 99 ? "99+" : String(n));
   const badge = n => (n ? `<em class="friends-badge">${count(n)}</em>` : "");
-  const song = a => [a.title, a.artist].filter(Boolean).join(" · ");
+  const song = a => Crystal.lang.own([a.title, a.artist].filter(Boolean).join(" · "));
   const stateOf = (a, here) => {
     if (here) return ["on", "Слушает с тобой"];
     if (a?.title) return ["on song", song(a)];
@@ -76,7 +76,7 @@ Crystal.friendsView = (() => {
       : `${tile("call", ICON.room, "Позвать", "Позвать к себе в комнату")}</button>${tile("ask", ICON.door, "Присоединиться", "Друг получит запрос и пустит тебя", activity?.in_room ? "strong" : "")}</button>`}${whole ? `${tile("gift", ICON.gift, "Подарить Plus")}</button><button class="icon" data-friend-profile-part="${id}" title="Удалить из друзей" aria-label="Удалить из друзей">${ICON.part}</button>` : ""}`;
   };
   const gift = id => `<button class="icon pro-gift" data-friend-profile-gift="${esc(id)}" title="Подарить Plus" aria-label="Подарить Plus">${ICON.gift}</button>`;
-  const now = a => (a?.title ? `<button class="pro-now" data-friend-song="${esc([a.artist, a.title].filter(Boolean).join(" "))}" title="Найти эту песню"><i></i><span><small>Сейчас слушает</small><b>${esc(a.title)}</b>${a.artist ? `<em>${esc(a.artist)}</em>` : ""}</span>${ICON.find}</button>` : "");
+  const now = a => (a?.title ? `<button class="pro-now" data-friend-song="${esc([a.artist, a.title].filter(Boolean).join(" "))}" title="Найти эту песню"><i></i><span><small>Сейчас слушает</small><b translate="no">${esc(a.title)}</b>${a.artist ? `<em translate="no">${esc(a.artist)}</em>` : ""}</span>${ICON.find}</button>` : "");
 
   const chat = `<header class="fr-top" data-friend-top></header>
     <div class="friend-history" data-friend-history role="log" aria-label="История сообщений"></div>
@@ -87,9 +87,9 @@ Crystal.friendsView = (() => {
     const ago = Math.round((start(now) - start(date)) / DAY);
     if (ago === 0) return "Сегодня";
     if (ago === 1) return "Вчера";
-    return date.toLocaleDateString("ru", { day: "numeric", month: "long", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+    return date.toLocaleDateString(Crystal.lang.locale, { day: "numeric", month: "long", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
   };
-  const clock = date => date.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit" });
+  const clock = date => date.toLocaleTimeString(Crystal.lang.locale, { hour: "2-digit", minute: "2-digit" });
 
   const cardOf = (m, card, { mine, open, room }) => {
     const words = card.kind === "invite" ? ["Зовет слушать вместе", "Приглашение в комнату"] : ["Просится в комнату", "Запрос в комнату к другу"];
@@ -116,7 +116,7 @@ Crystal.friendsView = (() => {
       const open = i === newest && !(read[i].kind === "ask" && answered) && now - at < LIVES;
       const look = lookOf(m.sender_id);
       const big = !read[i] && sparks.big(m.body);
-      const body = read[i] ? cardOf(m, read[i], { mine, open, room }) : `<span class="dm-text">${sparks.html(m.body, !!look)}</span>`;
+      const body = read[i] ? cardOf(m, read[i], { mine, open, room }) : `<span class="dm-text" translate="no">${sparks.html(m.body, !!look)}</span>`;
       const mark = mine ? `<span class="${m.read_at ? "seen" : ""}" title="${m.read_at ? "Прочитано" : "Отправлено"}">${m.read_at ? ICON.seen : ICON.sent}</span>` : "";
       return `${turned ? `<div class="dm-day">${dayName(at, now)}</div>` : ""}<div class="dm-line${mine ? " mine" : ""}${near ? " near" : ""}"><div class="dm-bubble${big ? " dm-big" : looks.bubble(look)}">${body}<small>${clock(at)}${mark}</small></div></div>`;
     }).join("");
@@ -140,7 +140,7 @@ Crystal.friendsView = (() => {
       <div class="seg" role="tablist"><button role="tab" data-friend-tab="all">Все <em data-friend-count></em></button><button role="tab" data-friend-tab="add">Добавить <em data-friend-new></em></button></div>
       <span class="fr-tools">${rooms ? '<label class="fr-share" title="Песню и комнату видят только друзья"><span>Показывать, что я слушаю</span><span class="switch"><input type="checkbox" data-activity-share><i></i></span></label>' : ""}<button class="icon" data-friend-sound title="Звук уведомлений" aria-label="Звук уведомлений"></button></span></header>
     ${tab === "add"
-      ? `<div class="fr-add"><section><h3>Найти друга</h3><label class="fr-find">${ICON.find}<input class="field" data-friend-find placeholder="Ник" aria-label="Ник друга" maxlength="24" autocomplete="off" spellcheck="false"></label><div data-friend-found></div><p class="hint">Тебя друзья найдут по нику <b>${esc(nick)}</b></p></section><section data-friend-requests></section></div>`
+      ? `<div class="fr-add"><section><h3>Найти друга</h3><label class="fr-find">${ICON.find}<input class="field" data-friend-find placeholder="Ник" aria-label="Ник друга" maxlength="24" autocomplete="off" spellcheck="false"></label><div data-friend-found></div><p class="hint">Тебя друзья найдут по нику <b translate="no">${esc(nick)}</b></p></section><section data-friend-requests></section></div>`
       : '<div class="fr-box fr-list"><div data-friend-room-line></div><div class="fr-all" data-friend-list></div></div>'}`;
 
   const door = `<h1>Друзья</h1><div class="empty"><b>Нужен аккаунт</b><br>С ним можно добавить друзей, писать им и звать в комнату<br><br><button class="btn" data-friend-login>Войти</button></div>`;

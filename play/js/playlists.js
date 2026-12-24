@@ -117,7 +117,7 @@
     });
     form.onsubmit = e => {
       e.preventDefault();
-      const name = input.value.trim() || entry?.name || `Мой плейлист ${saved.length + 1}`;
+      const name = input.value.trim() || entry?.name || Crystal.lang.say(`Мой плейлист ${saved.length + 1}`);
       close();
       if (entry) {
         entry.edit({ name, art });
@@ -139,6 +139,7 @@
       const inside = p.tracks().find(t => lib.sameTrack(t, track));
       return {
         label: p.name,
+        own: true,
         hint: inside ? "✓" : "",
         active: !!inside,
         run: () => {

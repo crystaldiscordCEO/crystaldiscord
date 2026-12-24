@@ -1,7 +1,7 @@
 "use strict";
 
 Crystal.recap = (() => {
-  const { store, registry, events, ui, lib, state } = Crystal;
+  const { store, registry, events, ui, lang, lib, state } = Crystal;
   const { esc, toast } = ui;
   const WIDTH = 1080;
   const HEIGHT = 1920;
@@ -9,13 +9,13 @@ Crystal.recap = (() => {
   const EDGE = 84;
   const LOCK = '<svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v3h2v12H5V10h2V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3z"/></svg>';
 
-  const num = n => Math.round(n).toLocaleString("ru");
+  const num = n => Math.round(n).toLocaleString(lang.locale);
   const word = (n, one, few, many) => {
     const v = Math.round(n);
     return v % 10 === 1 && v % 100 !== 11 ? one : [2, 3, 4].includes(v % 10) && ![12, 13, 14].includes(v % 100) ? few : many;
   };
   const minutes = sec => `${num(sec / 60)} ${word(sec / 60, "минута", "минуты", "минут")}`;
-  const monthName = id => (id === "all" ? "за все время" : new Date(+id.slice(0, 4), +id.slice(5) - 1).toLocaleDateString("ru", { month: "long", year: "numeric" }).replace(" г.", ""));
+  const monthName = id => (id === "all" ? "за все время" : new Date(+id.slice(0, 4), +id.slice(5) - 1).toLocaleDateString(lang.locale, { month: "long", year: "numeric" }).replace(" г.", ""));
 
   const stats = () => {
     events.emit("flush");
@@ -69,12 +69,12 @@ Crystal.recap = (() => {
   const pen = (g, font) => {
     const face = (size, weight = 400) => { g.font = `${weight} ${size}px ${font}`; };
     const tint = alpha => { g.globalAlpha = alpha; };
-    const say = (text, x, y, size, { weight = 400, alpha = 1, align = "left", color = look.text, max = WIDTH - EDGE * 2 } = {}) => {
+    const say = (text, x, y, size, { weight = 400, alpha = 1, align = "left", color = look.text, max = WIDTH - EDGE * 2, own = false } = {}) => {
       face(size, weight);
       g.textAlign = align;
       g.fillStyle = color;
       tint(alpha);
-      let line = String(text);
+      let line = own ? String(text) : lang.say(String(text));
       if (g.measureText(line).width > max) {
         while (line && g.measureText(line + "…").width > max) line = line.slice(0, -1);
         line = line.trimEnd() + "…";
@@ -82,7 +82,8 @@ Crystal.recap = (() => {
       g.fillText(line, x, y);
       tint(1);
     };
-    const fit = (text, x, y, from, to, options = {}) => {
+    const fit = (words, x, y, from, to, options = {}) => {
+      const text = options.own ? words : lang.say(String(words));
       const max = options.max || WIDTH - EDGE * 2;
       let size = from;
       face(size, options.weight || 800);
@@ -160,12 +161,12 @@ Crystal.recap = (() => {
         g.restore();
         picture(art && await loadArt(art), song, (WIDTH - side) / 2, 290, side, side / 2);
         say("Главный артист", EDGE, 1040, 48, { alpha: .8 });
-        fit(first.name, EDGE - 4, 1170, 150, 72);
+        fit(first.name, EDGE - 4, 1170, 150, 72, { own: true });
         say(`${minutes(first.sec)} вместе`, EDGE, 1250, 50, { alpha: .85, color: look.accent });
         rest.slice(0, 4).forEach((a, i) => {
           const y = 1390 + i * 86;
           say(i + 2, EDGE, y, 44, { weight: 700, alpha: .5 });
-          say(a.name, EDGE + 70, y, 46, { weight: 600, max: 610 });
+          say(a.name, EDGE + 70, y, 46, { weight: 600, max: 610, own: true });
           say(`${num(a.sec / 60)} мин`, WIDTH - EDGE, y, 40, { alpha: .65, align: "right" });
         });
       }
@@ -179,8 +180,8 @@ Crystal.recap = (() => {
         d.top.forEach((t, i) => {
           const y = 520 + i * 236;
           picture(arts[i], t, EDGE, y, 184, 34);
-          say(t.title, EDGE + 224, y + 86, 52, { weight: 700, max: 690 });
-          say(t.artist, EDGE + 224, y + 146, 40, { alpha: .7, max: 480 });
+          say(t.title, EDGE + 224, y + 86, 52, { weight: 700, max: 690, own: true });
+          say(t.artist, EDGE + 224, y + 146, 40, { alpha: .7, max: 480, own: true });
           if (t.plays) say(`${num(t.plays)} ${word(t.plays, "раз", "раза", "раз")}`, WIDTH - EDGE, y + 146, 38, { alpha: .7, align: "right" });
         });
       }
@@ -219,7 +220,7 @@ Crystal.recap = (() => {
       say: d => `Все вместе: ${minutes(d.sec)}, артист ${d.artists[0].name}, песня ${d.top[0].title}`,
       async draw(g, d, { say, fit, box, picture }) {
         const arts = await Promise.all(d.top.slice(0, 3).map(t => { const src = artOf(t); return src ? loadArt(src) : null; }));
-        fit(nickname() || "Моя музыка", EDGE - 4, 400, 140, 80);
+        fit(nickname() || lang.say("Моя музыка"), EDGE - 4, 400, 140, 80, { own: true });
         d.top.slice(0, 3).forEach((t, i) => picture(arts[i], t, EDGE + i * 310, 480, 292, 40));
         const cells = [["Минут", num(d.sec / 60)], ["Включений", num(d.plays)], ["Песен", num(d.songs)], ["Артистов", num(d.people)]];
         cells.forEach(([name, value], i) => {
@@ -233,9 +234,9 @@ Crystal.recap = (() => {
           say(name, x + 40, y + 166, 38, { alpha: .7 });
         });
         say("Главный артист", EDGE, 1370, 40, { alpha: .7 });
-        fit(d.artists[0].name, EDGE, 1450, 76, 46);
+        fit(d.artists[0].name, EDGE, 1450, 76, 46, { own: true });
         say("Главная песня", EDGE, 1550, 40, { alpha: .7 });
-        fit(d.top[0].title, EDGE, 1630, 76, 46);
+        fit(d.top[0].title, EDGE, 1630, 76, 46, { own: true });
       }
     }
   ];

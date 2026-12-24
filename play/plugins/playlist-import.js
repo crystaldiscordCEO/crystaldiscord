@@ -482,7 +482,7 @@ Crystal.plugin({
       }
       if (service === "yandex") return importYandex(first);
       if (first) throw new Error("Понимаю ссылки Spotify, SoundCloud, Apple Music и Яндекс Музыки");
-      return create(name || "Мой плейлист", "text", fromText(text));
+      return create(name || Crystal.lang.say("Мой плейлист"), "text", fromText(text));
     };
 
     let status = () => {};

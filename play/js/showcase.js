@@ -76,12 +76,12 @@ Crystal.showcase = (() => {
     const now = player.current();
     const liked = state.tracks.filter(t => state.liked.has(t.id));
     return [...(now ? [now] : []), ...liked.filter(t => t.id !== now?.id)].filter(t => !people.pack(t).local && !taken.some(s => same(s, t))).slice(0, CHOICES)
-      .map(t => ({ track: t, label: t.title, hint: t === now ? "сейчас играет" : t.artist }));
+      .map(t => ({ track: t, label: t.title, hint: t === now ? "сейчас играет" : t.artist, own: true, ownHint: t !== now }));
   };
   const pick = (anchor, title, taken, run) => {
     const list = choices(taken);
     if (!list.length) { toast("Включи песню или поставь лайк, и она появится здесь"); return; }
-    ui.popover(anchor, list.map(({ track, label, hint }) => ({ label, hint, run: () => run(track) })), title);
+    ui.popover(anchor, list.map(({ track, ...line }) => ({ ...line, run: () => run(track) })), title);
   };
 
   const choose = (anchor, i) => {
@@ -94,7 +94,7 @@ Crystal.showcase = (() => {
       ...(i ? [{ label: "Поставить первой", run: () => put([song, ...list.filter(s => s !== song)]) }] : []),
       { label: "Заменить", run: () => setTimeout(() => pick(anchor, "Вместо нее", list, swap)) },
       { label: "Убрать", run: () => drop(i) }
-    ], song.title);
+    ], song.title, { own: true });
   };
 
   const offer = track => {
@@ -106,7 +106,7 @@ Crystal.showcase = (() => {
   const tile = (s, what, icon) => {
     const art = people.safeUrl(s.art);
     const [title, artist] = [s.title, s.artist].map(x => people.clip(x, 120));
-    return `<button class="case-song" ${what} title="${esc(`${title}, ${artist} · ${ui.sourceName(s)}`)}"><span class="pro-cover" style="background:${lib.coverFor((s.album || "") + s.artist).css}">${art ? `<img src="${esc(CRYSTALFY_ART(art, "tile"))}" alt="" loading="lazy">` : ""}${icon}</span><b>${esc(title)}</b><small>${esc(artist)}</small></button>`;
+    return `<button class="case-song" ${what} title="${esc(`${Crystal.lang.own(`${title}, ${artist}`)} · ${ui.sourceName(s)}`)}"><span class="pro-cover" style="background:${lib.coverFor((s.album || "") + s.artist).css}">${art ? `<img src="${esc(CRYSTALFY_ART(art, "tile"))}" alt="" loading="lazy">` : ""}${icon}</span><b translate="no">${esc(title)}</b><small translate="no">${esc(artist)}</small></button>`;
   };
   const view = id => {
     const list = id === people.me?.id && !plus.active() ? [] : songs(id);

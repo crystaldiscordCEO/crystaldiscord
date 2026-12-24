@@ -226,7 +226,7 @@ Crystal.plugin({
       const ups = active ? upcoming().slice(0, 5) : [];
       card.querySelector("[data-wave-list]").innerHTML = ups.length ? `<div class="wave-label">В волне</div>${ups.map(t => `<div class="wave-row" data-wave-go="${esc(t.id)}">
           <div class="cover" style="background:${t.cover.row}"></div>
-          <div class="wave-meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div>
+          <div class="wave-meta"><b translate="no">${esc(t.title)}</b><span translate="no">${esc(t.artist)}</span></div>
           <button class="icon ${api.player.isLiked(t) ? "on" : ""}" data-wave-like="${esc(t.id)}" title="Нравится">${api.player.isLiked(t) ? Crystal.icons.heart : Crystal.icons.heartLine}</button>
           <button class="icon" data-wave-ban="${esc(t.id)}" title="Не предлагать">${ICON.ban}</button>
         </div>`).join("")}` : "";

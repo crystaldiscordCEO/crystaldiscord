@@ -34,7 +34,7 @@ Crystal.plugin({
       if (!win) return;
       const d = win.document;
       const t = api.player.current();
-      d.getElementById("t").textContent = t ? t.title : "Ничего не играет";
+      d.getElementById("t").textContent = t ? t.title : Crystal.lang.say("Ничего не играет");
       d.getElementById("a").textContent = t ? t.artist : "Crystalfy";
       d.getElementById("cover").style.background = t ? t.cover.css : "#222";
       d.getElementById("bg").style.background = t ? t.cover.css : "#222";

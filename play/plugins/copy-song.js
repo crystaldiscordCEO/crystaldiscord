@@ -22,9 +22,9 @@ Crystal.plugin({
           { label: "Артист и название", run: () => copy(name, "название") },
           ...(t.link ? [
             { label: "Ссылка", run: () => copy(t.link, "ссылку") },
-            { label: "Сообщение другу", run: () => copy(`Послушай: ${name}\n${t.link}`, "сообщение") }
+            { label: "Сообщение другу", run: () => copy(Crystal.lang.say(`Послушай: ${name}\n${t.link}`), "сообщение") }
           ] : [])
-        ], name);
+        ], name, { own: true });
       }
     });
   }

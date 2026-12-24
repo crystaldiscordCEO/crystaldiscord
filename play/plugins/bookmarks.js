@@ -33,7 +33,7 @@ Crystal.plugin({
         const t = api.player.current();
         const now = api.audio.currentTime;
         const items = t ? [{ label: "Запомнить этот момент", hint: api.ui.fmt(now), run: () => { marks = [{ track: api.lib.packTrack(t), at: now }, ...marks].slice(0, 60); save(); api.ui.toast(`Закладка: ${t.title}, ${api.ui.fmt(now)}`); } }] : [];
-        marks.slice(0, 12).forEach(m => items.push({ label: `${m.track.artist} - ${m.track.title}`, hint: api.ui.fmt(m.at), run: () => open(m) }));
+        marks.slice(0, 12).forEach(m => items.push({ label: `${m.track.artist} - ${m.track.title}`, own: true, hint: api.ui.fmt(m.at), run: () => open(m) }));
         if (marks.length) items.push({ label: "Удалить последнюю закладку", run: () => { marks.shift(); save(); api.ui.toast("Удалил последнюю закладку"); } });
         if (!items.length) { api.ui.toast("Закладок пока нет. Включи песню"); return; }
         api.ui.popover(b, items, "Закладки");

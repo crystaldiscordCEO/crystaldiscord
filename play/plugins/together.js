@@ -425,7 +425,7 @@ Crystal.plugin({
 
     const words = m => {
       const { look } = people.of(m);
-      return `<p class="${sparks.big(m.text) ? "dm-big" : looks.bubble(look)}">${sparks.html(m.text, !!look)}</p>`;
+      return `<p class="${sparks.big(m.text) ? "dm-big" : looks.bubble(look)}" translate="no">${sparks.html(m.text, !!look)}</p>`;
     };
     const paintChat = () => {
       const box = roomRoot.querySelector("[data-chat]");
@@ -470,7 +470,7 @@ Crystal.plugin({
       if (roomRoot.dataset.kind !== room.code) {
         roomRoot.dataset.kind = room.code;
         roomRoot.innerHTML = `<section class="room-hero"><span class="room-scene" data-scene></span>
-            <header class="room-head"><div data-title></div><div class="room-tools"><button class="icon" data-room-dress title="Оформить комнату" aria-label="Оформить комнату">${ICON.brush}</button><button class="btn ghost" data-leave>Выйти</button></div></header>
+            <header class="room-head"><div data-title></div><div class="room-tools"><button class="icon" data-room-dress title="Оформить комнату" aria-label="Оформить комнату">${ICON.brush}</button><button class="btn ghost" data-leave>${Crystal.lang.code === "en" ? "Leave" : "Выйти"}</button></div></header>
             <div data-status></div></section>
           <div data-dress></div>
           <div class="soc-grid"><div class="soc-card"><h3>В комнате</h3><div data-members></div><div data-mode></div>
@@ -492,7 +492,7 @@ Crystal.plugin({
       roomRoot.querySelector("[data-room-dress]").hidden = !isHost();
       put("dress", isHost() && dressing ? dress() : "");
       const art = s && safeUrl(s.track.art);
-      put("status", `<div class="soc-card now">${art && room.live ? `<img src="${esc(art)}" alt="">` : ""}${!room.live ? "<b>Подключаюсь…</b>" : s ? `<div><small>${s.paused ? "На паузе" : "Сейчас слушаете"}</small><b>${esc(clip(s.track.title, 200))}</b><span>${esc(clip(s.track.artist, 200))}</span></div>` : "<b>Включи любой трек, и он заиграет у всех</b>"}
+      put("status", `<div class="soc-card now">${art && room.live ? `<img src="${esc(art)}" alt="">` : ""}${!room.live ? "<b>Подключаюсь…</b>" : s ? `<div><small>${s.paused ? "На паузе" : "Сейчас слушаете"}</small><b translate="no">${esc(clip(s.track.title, 200))}</b><span translate="no">${esc(clip(s.track.artist, 200))}</span></div>` : "<b>Включи любой трек, и он заиграет у всех</b>"}
         ${room.follow ? "" : '<button class="btn" data-follow>Вернуться к комнате</button>'}</div>`);
       put("members", [...room.members.values()].map(member).join(""));
       put("mode", isHost()

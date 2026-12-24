@@ -65,14 +65,14 @@ Crystal.looks = (() => {
   const fileOf = (id, name, type, v) => (/^[0-9a-f-]{36}$/.test(id || "") && files && type ? `${files}/${id}/${name}.${type}?v=${v}` : "");
   const markOf = (look, id) => {
     const src = fileOf(id, "mark", look?.mark, look?.mv);
-    return src ? `<img class="mark" src="${esc(src)}" alt="${esc(look.mt || "Свой значок")}">` : "";
+    return src ? `<img class="mark" src="${esc(src)}" alt="${esc(look.mt || "Свой значок")}"${look.mt ? ' translate="no"' : ""}>` : "";
   };
 
   const styled = (nickname, style) => {
     const text = esc(nickname);
-    if (!style) return text;
+    if (!style) return `<bdi translate="no">${text}</bdi>`;
     const body = style === "wave" ? [...nickname].map((c, i) => `<i style="--i:${i}">${c === " " ? "&nbsp;" : esc(c)}</i>`).join("") : text;
-    return `<span class="nick nick-${style}"${style === "glitch" ? ` data-text="${text}"` : ""}>${body}</span>`;
+    return `<span class="nick nick-${style}" translate="no"${style === "glitch" ? ` data-text="${text}"` : ""}>${body}</span>`;
   };
 
   const name = (nickname, look, { badge = true, id = "" } = {}) =>
@@ -103,14 +103,14 @@ Crystal.looks = (() => {
     id: "profile",
     title: "Живой профиль",
     text: "GIF на аватарке и баннере, 22 рамки, 16 стилей ника, эффекты на карточке и свой значок рядом с ником.",
-    picture: () => `<span class="plus-people">${[["crystals", "chrome", "asd"], ["phones", "holo", "мира"], ["fire", "lava", "kai"]].map(([ring, nick, n]) => `<span data-hover>${frame(`<span class="ava" style="--s:58px">${n[0].toUpperCase()}</span>`, { ring }, 58)}<span class="lively">${styled(n, nick)}</span></span>`).join("")}</span>`,
+    picture: () => `<span class="plus-people">${[["crystals", "chrome", "asd"], ["phones", "holo", "mira"], ["fire", "lava", "kai"]].map(([ring, nick, n]) => `<span data-hover>${frame(`<span class="ava" style="--s:58px">${n[0].toUpperCase()}</span>`, { ring }, 58)}<span class="lively">${styled(n, nick)}</span></span>`).join("")}</span>`,
     open: () => Crystal.ui.navigate("page", "account")
   });
   Crystal.plus.addFeature({
     id: "rooms",
     title: "Твой выход и твоя комната",
     text: "Двенадцать эффектных входов, которые видят все в комнате. А у твоей комнаты будет имя и живой фон.",
-    picture: () => `<span class="plus-room"><img src="assets/scenes/aurora.webp" alt=""><b>Ночной эфир</b><span>${[["crystals", "к"], ["phones", "м"], ["fire", "л"], ["neon", "с"]].map(([ring, n]) => frame(`<span class="ava" style="--s:34px">${n.toUpperCase()}</span>`, { ring }, 34)).join("")}</span></span>`,
+    picture: () => `<span class="plus-room"><img src="assets/scenes/aurora.webp" alt=""><b>Ночной эфир</b><span>${[["crystals", "k"], ["phones", "m"], ["fire", "l"], ["neon", "s"]].map(([ring, n]) => frame(`<span class="ava" style="--s:34px">${n.toUpperCase()}</span>`, { ring }, 34)).join("")}</span></span>`,
     open: () => Crystal.profile.edit("social")
   });
   Crystal.plus.addFeature({

@@ -109,7 +109,7 @@ Crystal.plugin({
         const maxT = tracks[0]?.sec || 1;
         const artists = Object.entries(data.artists).sort((a, b) => b[1] - a[1]).slice(0, 6);
         const maxA = artists[0]?.[1] || 1;
-        const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { label: d.toLocaleDateString("ru", { weekday: "short" }), v: data.days[day(d)] || 0 }; });
+        const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return { label: d.toLocaleDateString(Crystal.lang.locale, { weekday: "short" }), v: data.days[day(d)] || 0 }; });
         const maxW = Math.max(60, ...week.map(w => w.v));
         const bar = (v, max) => `<div class="bar"><i style="width:${(v / max) * 100}%"></i></div>`;
         view.innerHTML = `<div class="stat-head"><div><h1>Статистика</h1><div class="sub">Считается на этом устройстве</div></div><button class="btn" data-recap>Итоги месяца</button></div>
@@ -123,8 +123,8 @@ Crystal.plugin({
             ${week.map(w => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><div style="width:100%;max-width:38px;border-radius:8px;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 30%,transparent));height:${Math.max(4, (w.v / maxW) * 100)}%"></div><small style="color:var(--muted)">${w.label}</small></div>`).join("")}
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-            <div><h3>Топ треков</h3>${tracks.map((t, i) => `<div class="stat" style="margin-bottom:8px;padding:12px 14px"><small>${i + 1}. ${esc(t.artist)} · ${Math.round(t.sec / 60)} мин</small><b style="font-size:15px;margin-top:2px">${esc(t.title)}</b>${bar(t.sec, maxT)}</div>`).join("") || '<div class="empty">Послушай что-нибудь</div>'}</div>
-            <div><h3>Топ артистов</h3>${artists.map(([a, s], i) => `<div class="stat" style="margin-bottom:8px;padding:12px 14px"><small>${i + 1}. ${Math.round(s / 60)} мин</small><b style="font-size:15px;margin-top:2px">${esc(a)}</b>${bar(s, maxA)}</div>`).join("") || '<div class="empty">Пока пусто</div>'}</div>
+            <div><h3>Топ треков</h3>${tracks.map((t, i) => `<div class="stat" style="margin-bottom:8px;padding:12px 14px"><small>${i + 1}. ${esc(t.artist)} · ${Math.round(t.sec / 60)} мин</small><b style="font-size:15px;margin-top:2px" translate="no">${esc(t.title)}</b>${bar(t.sec, maxT)}</div>`).join("") || '<div class="empty">Послушай что-нибудь</div>'}</div>
+            <div><h3>Топ артистов</h3>${artists.map(([a, s], i) => `<div class="stat" style="margin-bottom:8px;padding:12px 14px"><small>${i + 1}. ${Math.round(s / 60)} мин</small><b style="font-size:15px;margin-top:2px" translate="no">${esc(a)}</b>${bar(s, maxA)}</div>`).join("") || '<div class="empty">Пока пусто</div>'}</div>
           </div>`;
         view.querySelector("[data-recap]").onclick = () => api.ui.navigate("page", "recap");
       }
