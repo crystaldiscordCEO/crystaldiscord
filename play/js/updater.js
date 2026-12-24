@@ -20,7 +20,7 @@
   };
 
   const hint = () => {
-    btn.title = offer ? `Crystalfy ${offer.version}${offer.notes ? "\n" + offer.notes : ""}` : `У тебя Crystalfy ${version}. Нажми, чтобы проверить, есть ли новая версия`;
+    btn.title = offer ? `Crystalfy ${offer.version}${offer.notes && Crystal.lang.code === "ru" ? "\n" + offer.notes : ""}` : `У тебя Crystalfy ${version}. Нажми, чтобы проверить, есть ли новая версия`;
   };
 
   const check = () => checking ||= call("update_check").then(found => {

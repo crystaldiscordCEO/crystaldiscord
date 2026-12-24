@@ -36,7 +36,7 @@ Crystal.sparks = (() => {
     if (!kind) return esc(text);
     const whole = text.trimEnd();
     const mark = split(whole).at(-1);
-    return `${esc(whole.slice(0, -mark.length))}<button type="button" class="spark" data-spark="${kind}" title="Повторить">${mark}</button>`;
+    return `${esc(whole.slice(0, -mark.length))}<button type="button" class="spark" data-spark="${kind}" title="${Crystal.lang.say("Показать еще раз")}">${mark}</button>`;
   };
 
   const burst = (host, kind) => {

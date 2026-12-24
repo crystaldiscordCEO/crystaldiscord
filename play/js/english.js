@@ -1209,7 +1209,7 @@ CRYSTALFY_LANG.learn({
     "У тебя Crystalfy {a}. Нажми, чтобы проверить, есть ли новая версия": "You have Crystalfy {a}. Click to check for a new version",
     "Обновить до {a}": "Update to {a}",
     "Проверяю": "Checking",
-    "У тебя последняя версия{a}": "You have the latest version{a}",
+    "У тебя последняя версия {n}": "You have the latest version {n}",
     "Не получилось обновить: {a}": "Could not update: {a}",
     "Скачиваю 0%": "Downloading 0%",
     "Скачиваю {n}%": "Downloading {n}%",
@@ -1772,6 +1772,8 @@ CRYSTALFY_LANG.learn({
     "Считается на этом компьютере": "Counted on this computer",
     ", включи YouTube Data API v3, затем Credentials, Create credentials, API key. Бесплатно хватает примерно на 100 поисков в день. Ключ хранится только у тебя на компьютере.": ", turn on YouTube Data API v3, then Credentials, Create credentials, API key. The free limit is enough for about 100 searches a day. The key is stored only on your computer.",
     "Трек": "Track",
-    "Язык меняется в Оформлении, в самом верху страницы. Песни и сообщения остаются как есть": "Change the language in Appearance, at the top of the page. Songs and messages stay as they are"
+    "Язык меняется в Оформлении, в самом верху страницы. Песни и сообщения остаются как есть": "Change the language in Appearance, at the top of the page. Songs and messages stay as they are",
+    "Показать еще раз": "Show again",
+    "У тебя последняя версия": "You have the latest version"
   }
 });

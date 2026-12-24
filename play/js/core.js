@@ -328,7 +328,7 @@ function playlists() {
   registry.playlists.forEach((p, id) => base.push({ ...p, id, icon: p.icon || null }));
   return base.map(p => {
     const tracks = tracksFor(p.id);
-    return { ...p, mine: !!(p.edit || p.onDelete), n: tracks.length, coverCss: playlistCover(p, tracks), dur: tracks.reduce((a, t) => a + (t.duration || 0), 0) };
+    return { ...p, mine: !!p.edit, n: tracks.length, coverCss: playlistCover(p, tracks), dur: tracks.reduce((a, t) => a + (t.duration || 0), 0) };
   });
 }
 

@@ -49,7 +49,8 @@ window.CRYSTALFY_LANG = (() => {
       if (i % 2 === 0) return escaped(part);
       names.push(part);
       if (part === part.toUpperCase() || all[i - 1].endsWith("«")) own.add(part);
-      return KINDS[part] || (all[i - 1] ? "([\\s\\S]+?)" : "([\\s\\S]*?)");
+      const mayBeEmpty = !all[i - 1] || i === all.length - 2 && !all[i + 1];
+      return KINDS[part] || (mayBeEmpty ? "([\\s\\S]*?)" : "([\\s\\S]+?)");
     }).join("");
     shapes.push({ names, own, to, look: new RegExp(`^${text}$`, "u"), size: from.replace(PLACE, "").length });
   };
@@ -62,10 +63,12 @@ window.CRYSTALFY_LANG = (() => {
     const text = found[names.indexOf(name) + 1];
     return own.has(name) ? text : tell(text);
   });
+  const sentence = text => (words.has(`${text}.`) ? words.get(`${text}.`).replace(/\.$/, "") : tell(text));
   const joined = text => {
     for (const seam of SEAMS) {
       const parts = text.split(seam);
-      const told = parts.length > 1 ? parts.map(tell) : parts;
+      const piece = (part, i) => (seam === ". " && i < parts.length - 1 ? sentence(part) : tell(part));
+      const told = parts.length > 1 ? parts.map(piece) : parts;
       if (told.some((part, i) => part !== parts[i])) return told.join(seam);
     }
     return text;
