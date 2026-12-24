@@ -364,6 +364,24 @@ Crystal.plugin({
       }
     });
 
+    const WIDGET = "https://w.soundcloud.com";
+    const PATIENCE = 2000;
+    const tone = { bands: [], listens: false, caught: false, deaf: false, since: 0 };
+    const tune = () => { if (tone.listens) iframe.contentWindow.postMessage({ crystalfy: "tone", bands: tone.bands }, WIDGET); };
+    const judge = deaf => {
+      if (tone.deaf === deaf) return;
+      tone.deaf = deaf;
+      emit("tonechange");
+    };
+    const hear = e => {
+      if (!iframe || e.source !== iframe.contentWindow || e.data?.crystalfy !== "tone") return;
+      Object.assign(tone, { listens: true, caught: e.data.caught });
+      if (tone.caught) judge(false);
+      tune();
+    };
+    window.addEventListener("message", hear);
+    api.onDispose(() => window.removeEventListener("message", hear));
+
     const trackUrl = ref => `https://w.soundcloud.com/player/?url=${encodeURIComponent("https://api.soundcloud.com/tracks/" + ref)}&auto_play=false&visual=true&show_comments=false&show_reposts=false&hide_related=true&show_teaser=false`;
 
     const loadScript = () => apiReady ||= new Promise((resolve, reject) => {
@@ -381,12 +399,17 @@ Crystal.plugin({
       const E = SC.Widget.Events;
       widget.bind(E.PLAY, () => {
         paused = false;
+        tone.since = Date.now();
         widget.getDuration(ms => { dur = ms / 1000; emit("loadedmetadata"); });
         emit("play");
       });
       widget.bind(E.PAUSE, () => { paused = true; emit("pause"); });
       widget.bind(E.FINISH, () => { paused = true; emit("ended"); });
-      widget.bind(E.PLAY_PROGRESS, e => { cur = e.currentPosition / 1000; emit("timeupdate"); });
+      widget.bind(E.PLAY_PROGRESS, e => {
+        cur = e.currentPosition / 1000;
+        if (!tone.caught && Date.now() - tone.since > PATIENCE) judge(true);
+        emit("timeupdate");
+      });
       widget.bind(E.ERROR, () => emit("error"));
     };
 
@@ -548,6 +571,8 @@ Crystal.plugin({
       get paused() { return paused; },
       get volume() { return volume; },
       set volume(v) { volume = v; widget?.setVolume(v * 100); },
+      get deaf() { return tone.deaf; },
+      tone(bands) { tone.bands = bands; tune(); },
       async load(t) {
         cur = 0;
         dur = t.duration || 0;
@@ -574,6 +599,7 @@ Crystal.plugin({
       rest() {
         iframe?.remove();
         iframe = widget = null;
+        tone.listens = false;
       }
     };
 

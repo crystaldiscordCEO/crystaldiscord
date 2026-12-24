@@ -65,6 +65,8 @@ store.set("volume", CRYSTALFY_LOUDNESS.first(store.get("volume", null), store.ge
 audio.volume = store.get("volume");
 
 const engines = new Map();
+let bands = [];
+const tone = list => { bands = list; engines.forEach(e => e.tone?.(bands)); };
 const remote = new Map();
 
 const media = {
@@ -90,6 +92,16 @@ const media = {
   pause() { return this.el.pause(); }
 };
 
+const forgetsVolume = navigator.userAgent.includes("Linux") && !/Chrome|Firefox/.test(navigator.userAgent);
+
+const volumeNode = ctx => {
+  const node = ctx.createGain();
+  const follow = () => { node.gain.value = audio.muted ? 0 : audio.volume; };
+  audio.addEventListener("volumechange", follow);
+  follow();
+  return node;
+};
+
 const graph = {
   ctx: null,
   source: null,
@@ -99,6 +111,7 @@ const graph = {
     if (this.ctx) return this.ctx;
     this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "playback" });
     this.source = this.ctx.createMediaElementSource(audio);
+    if (forgetsVolume) this.source = this.source.connect(volumeNode(this.ctx));
     this.analyser = this.ctx.createAnalyser();
     this.analyser.fftSize = 1024;
     this.analyser.smoothingTimeConstant = 0.55;
@@ -626,6 +639,7 @@ function refreshBadges(t) {
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const playing = () => (state.via ? { ...current(), ...state.via } : current());
 const outside = () => { const id = playing()?.engine; return id ? registry.search.get(id)?.name || id : ""; };
+const deaf = () => { const engine = engines.get(playing()?.engine); return !!engine && (engine.deaf ?? true); };
 
 let loadToken = 0;
 let goal = 0;
@@ -1971,6 +1985,7 @@ const mediaHandlers = {
   },
   play() { setPlayIcon(); replay($("#playBtn"), "beat"); startLive(); refreshRows(); events.emit("play"); },
   pause() { setPlayIcon(); settle(); refreshRows(); events.emit("pause"); },
+  tonechange() { events.emit("tonechange"); },
   ended() { events.emit("ended", current()); next(true); },
   error() {
     const t = current();
@@ -2218,12 +2233,13 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.2.3",
+  version: "1.2.5",
   state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {
       if (engine.rest) watchIdle(engine);
       engines.set(name, engine);
+      engine.tone?.(bands);
       return () => {
         if (media.engine === engine) { engine.stop(); media.engine = null; }
         clearTimeout(idle.get(engine));
@@ -2231,9 +2247,10 @@ window.Crystal = {
         engines.delete(name);
       };
     },
-    dispatch: dispatchMedia
+    dispatch: dispatchMedia,
+    tone
   },
-  player: { toggleLike, play, pause, toggle, next: () => next(false), prev, seek, louder, current, playing, outside, passTo, park, playList, enqueue, dequeue, reorder, arrange, setShuffle, restore, queue: queueInfo, isLiked, load, setFeeder: fn => { feeder = fn; return () => { if (feeder === fn) feeder = null; }; }, setPauseHook: fn => { pauseHook = fn; return () => { if (pauseHook === fn) pauseHook = null; }; } },
+  player: { toggleLike, play, pause, toggle, next: () => next(false), prev, seek, louder, current, playing, outside, deaf, passTo, park, playList, enqueue, dequeue, reorder, arrange, setShuffle, restore, queue: queueInfo, isLiked, load, setFeeder: fn => { feeder = fn; return () => { if (feeder === fn) feeder = null; }; }, setPauseHook: fn => { pauseHook = fn; return () => { if (pauseHook === fn) pauseHook = null; }; } },
   icons: ICONS,
   ui: { trackTable, setList, searchAgain, confirmInline, pasteLyrics, shiftLyrics, refreshLyrics: () => { state.lyricIndex = -1; if (state.tab === "lyrics") renderPanel(); renderFsLyrics(); syncLyrics(true); }, renderOnline, render, renderSide, navigate, toast, popover, closePopover, renderPanel, openPanel, syncLyrics, drawWave, setTheme, setSetting, openFullscreen: () => Crystal.card.open(), paintSource, sourceName, addCommand, $, $$, esc, fmt },
   lib: { netFetch, searchIn, aliasOf, makeTrack, reuse, parseLrc, byId, saveRemoteLibrary, isMono, isThemed, tracksFor, playlists, trackKey, sameTrack, packTrack, songOf, songNames, untwin, matchTrack, findVersions, aliases: ALIASES, coverFor, artCss, addFiles, accentFor },

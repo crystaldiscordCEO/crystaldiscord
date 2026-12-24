@@ -58,7 +58,8 @@
           if (graph.ctx) fn(graph.ctx);
           else keep(events.on("graph", fn));
         },
-        addFilter(input, output, order) { return keep(graph.addFilter(input, output, order)); }
+        addFilter(input, output, order) { return keep(graph.addFilter(input, output, order)); },
+        tone(bands) { Crystal.engines.tone(bands); }
       },
       ui: {
         toast: ui.toast,

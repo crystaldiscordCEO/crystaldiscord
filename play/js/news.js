@@ -5,6 +5,12 @@ Crystal.news = (() => {
   const { esc } = ui;
   const MOST = 6;
   const NEWS = {
+    "1.2.5": [
+      ["home", "Crystalfy советует", "На главной странице появилась песня от нас. Нажми на нее, и она заиграет"]
+    ],
+    "1.2.4": [
+      ["panel:eq", "Эквалайзер работает на SoundCloud", "Полосы и пресеты меняют звук почти любой песни. Исключение одно, YouTube: его правила запрещают плеерам трогать звук"]
+    ],
     "1.2.3": [
       ["", "Сообщество на сайте", "Общая статистика доступна только на странице Crystalfy на сайте. В плеере осталась лишь настройка конфиденциальности в профиле"]
     ],
@@ -38,7 +44,7 @@ Crystal.news = (() => {
       ["page:friends", "Музыка друзей", "Друзья и профиль теперь справа вверху. Включи статус музыки и принимай запросы на вход в комнату"]
     ],
     "1.1.6": [
-      ["page:friends", "Друзья и личные сообщения", "Добавляй друзей по нику и переписывайся прямо в плеере. История и непрочитанные сообщения сохраняются в аккаунте"]
+      ["page:friends", "Друзья и личные сообщения", "Добавляй друзей по нику, принимай заявки и переписывайся лично. История и непрочитанные в аккаунте"]
     ],
     "1.1.5": [
       ["page:cloud", "Медиатека в аккаунте", "Лайки и плейлисты сами появятся на телефоне и на другом компьютере, где ты вошел. Бесплатно у всех"]
@@ -91,7 +97,9 @@ Crystal.news = (() => {
     .slice(0, MOST);
 
   const show = (version, before) => {
-    const here = ([to]) => !to.startsWith("page:") || registry.pages.has(to.slice(5));
+    const homes = { page: registry.pages, panel: registry.tabs };
+    const deaf = !window.__TAURI__ || Crystal.phone?.platform === "ios";
+    const here = ([to]) => { const [place, name] = to.split(":"); return !(deaf && to === "panel:eq") && (homes[place]?.has(name) ?? true); };
     const list = since(before, version).filter(here);
     if (!list.length) return false;
     const box = document.createElement("div");

@@ -2,7 +2,7 @@ Crystal.plugin({
   id: "equalizer",
   name: "Эквалайзер",
   icon: "🎚️",
-  description: "10-полосный эквалайзер с пресетами: басы, вокал, электроника, наушники. Действует на песни из Audius: плееры SoundCloud и YouTube менять звук не дают",
+  description: "10-полосный эквалайзер с пресетами: басы, вокал, электроника, наушники. Действует на песни из SoundCloud и Audius. На YouTube нет: его правила запрещают менять звук",
   inspired: "Equalizer для Spicetify",
   tags: ["Звук"],
   graph: true,
@@ -18,26 +18,38 @@ Crystal.plugin({
       "Наушники": [3, 2, 0, -1, 0, 1, 2, 3, 3, 2],
       "Тихо ночью": [-3, -2, 0, 1, 2, 2, 1, -1, -3, -4]
     };
-    let gains = api.storage.get("gains", PRESETS["Ровно"]);
+    const SILENT = {
+      YouTube: "Эта песня играет через YouTube, а его правила запрещают приложениям менять звук. На песнях из SoundCloud и Audius эквалайзер работает.",
+      SoundCloud: "До этой песни эквалайзер не достает: она играет в плеере SoundCloud. Поставь последнюю версию приложения Crystalfy, в ней он работает и на таких песнях."
+    };
+    const IPHONE = "На iPhone эквалайзер пока не меняет звук. Он работает в Crystalfy для Windows и Android.";
+    let gains = [...api.storage.get("gains", PRESETS["Ровно"])];
     let preset = api.storage.get("preset", "Ровно");
-    let bands = [];
+    let filters = [];
     const { $$ } = api.ui;
 
+    const bands = () => FREQS.map((frequency, i) => ({
+      type: i === 0 ? "lowshelf" : i === FREQS.length - 1 ? "highshelf" : "peaking",
+      frequency,
+      Q: 1.1,
+      gain: gains[i]
+    }));
+
+    const tune = () => {
+      filters.forEach((filter, i) => filter.gain.setTargetAtTime(gains[i], filter.context.currentTime, 0.05));
+      api.audioGraph.tone(bands());
+    };
+
     api.audioGraph.ready(ctx => {
-      bands = FREQS.map((f, i) => {
-        const b = ctx.createBiquadFilter();
-        b.type = i === 0 ? "lowshelf" : i === FREQS.length - 1 ? "highshelf" : "peaking";
-        b.frequency.value = f;
-        b.Q.value = 1.1;
-        b.gain.value = gains[i];
-        return b;
-      });
-      bands.reduce((a, b) => (a.connect(b), b));
-      api.audioGraph.addFilter(bands[0], bands[bands.length - 1], 10);
+      filters = bands().map(band => new BiquadFilterNode(ctx, band));
+      filters.reduce((from, to) => from.connect(to));
+      api.audioGraph.addFilter(filters[0], filters[filters.length - 1], 10);
     });
+    api.audioGraph.tone(bands());
+    api.onDispose(() => api.audioGraph.tone([]));
 
     const apply = () => {
-      bands.forEach((b, i) => b.gain.setTargetAtTime(gains[i], b.context.currentTime, 0.05));
+      tune();
       api.storage.set("gains", gains);
       api.storage.set("preset", preset);
     };
@@ -46,7 +58,7 @@ Crystal.plugin({
       if (next?.length !== FREQS.length) return;
       gains = next;
       preset = api.storage.get("preset", "Свой");
-      bands.forEach((b, i) => b.gain.setTargetAtTime(gains[i], b.context.currentTime, 0.05));
+      tune();
     });
 
     api.ui.css(`
@@ -64,13 +76,15 @@ Crystal.plugin({
     `);
 
     const explain = () => {
-      const name = api.player.outside();
+      const name = api.player.deaf() ? api.player.outside() : "";
+      const why = Crystal.phone?.platform === "ios" ? IPHONE : name && (SILENT[name] || `Эквалайзер на эту песню не действует: она играет в плеере ${name}, а он менять звук не дает.`);
       $$(".eq").forEach(el => {
-        el.classList.toggle("deaf", !!name);
-        el.querySelector(".eq-note").textContent = name && `Эквалайзер на эту песню не действует: она играет в плеере ${name}, а он менять звук не дает. На песнях из Audius работает.`;
+        el.classList.toggle("deaf", !!why);
+        el.querySelector(".eq-note").textContent = why;
       });
     };
     api.on("nowplaying", explain);
+    api.on("tonechange", explain);
 
     const render = el => {
       const label = f => (f >= 1000 ? f / 1000 + "k" : f);
