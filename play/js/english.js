@@ -1774,6 +1774,8 @@ CRYSTALFY_LANG.learn({
     "Трек": "Track",
     "Язык меняется в Оформлении, в самом верху страницы. Песни и сообщения остаются как есть": "Change the language in Appearance, at the top of the page. Songs and messages stay as they are",
     "Показать еще раз": "Show again",
-    "У тебя последняя версия": "You have the latest version"
+    "У тебя последняя версия": "You have the latest version",
+    "Язык как на телефоне": "The language of your phone",
+    "На телефоне Crystalfy теперь говорит на языке самого телефона. Другой можно выбрать в Оформлении, в самом верху страницы": "On a phone Crystalfy now speaks the language of the phone itself. You can pick another one in Appearance, at the top of the page"
   }
 });

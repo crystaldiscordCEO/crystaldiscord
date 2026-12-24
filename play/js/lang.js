@@ -20,16 +20,22 @@ window.CRYSTALFY_LANG = (() => {
   const KINDS = { n: NUMBER, m: NUMBER, e: "([^\\p{L}]+?)" };
   const MOST = 5000;
 
+  const { language, userAgent, maxTouchPoints } = navigator;
+  const phone = /Android|iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+  const device = NEAR.test(language) ? "ru" : "en";
+  const KEY = phone ? "cf.languageChoice" : "cf.language";
   const recall = key => { try { return localStorage.getItem(key); } catch { return null; } };
-  const remember = code => { try { localStorage.setItem("cf.language", JSON.stringify(code)); } catch {} };
-  const chosen = (recall("cf.language") || "").replace(/"/g, "");
+  const remember = code => { try { localStorage.setItem(KEY, JSON.stringify(code)); } catch {} };
+  const forget = () => { try { localStorage.removeItem(KEY); } catch {} };
+  const chosen = (recall(KEY) || "").replace(/"/g, "");
   const first = () => {
+    if (phone) return device;
     if (recall("cf.appVersion")) return "ru";
     const site = recall("cd-lang");
-    return NAMES[site] ? site : NEAR.test(navigator.language) ? "ru" : "en";
+    return NAMES[site] ? site : device;
   };
   const code = NAMES[chosen] ? chosen : first();
-  if (code !== chosen) remember(code);
+  if (!phone && code !== chosen) remember(code);
   const locale = code === "ru" ? "ru" : navigator.languages?.find(name => /^en/i.test(name)) || "en-GB";
 
   const words = new Map();
@@ -159,7 +165,7 @@ window.CRYSTALFY_LANG = (() => {
 
   const set = next => {
     if (!NAMES[next] || next === code) return;
-    remember(next);
+    if (phone && next === device) forget(); else remember(next);
     location.reload();
   };
   return { code, locale, names: NAMES, say, own, both, now, watch, learn, set };
