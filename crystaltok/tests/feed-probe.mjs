@@ -6,13 +6,13 @@ const browser=await pw.launch({executablePath:await chromium.executablePath(),ar
 const context=await browser.newContext({viewport:{width:900,height:700}});
 const id1='1234567890123456789',id2='2234567890123456789';
 await context.route('https://**/*',async r=>{
- if(r.request().url()==='https://www.tiktok.com/')return r.fulfill({status:200,contentType:'text/html',body:`<style>body{margin:0}article{height:700px;display:grid;place-items:center;position:relative}video{width:350px;height:560px;background:#111}a{position:absolute;right:10px;bottom:10px}</style><article><video></video><a href="/@mock/video/${id1}">Public post</a></article><article><video></video><a href="/@mock/video/${id2}">Public post</a></article><script>for(const v of document.querySelectorAll('video')){Object.defineProperties(v,{readyState:{value:4},currentTime:{value:2.5},paused:{value:false}})}</script>`});
+ if(r.request().url()==='https://www.tiktok.com/foryou')return r.fulfill({status:200,contentType:'text/html',body:`<style>body{margin:0}article{height:700px;display:grid;place-items:center;position:relative}video{width:350px;height:560px;background:#111}a{position:absolute;right:10px;bottom:10px}</style><article><video></video><a href="/@mock/video/${id1}">Public post</a></article><article><video></video><a href="/@mock/video/${id2}">Public post</a></article><script>for(const v of document.querySelectorAll('video')){Object.defineProperties(v,{readyState:{value:4},currentTime:{value:2.5},paused:{value:false}})}</script>`});
  return r.abort();
 });
-const page=await context.newPage();await page.goto('https://www.tiktok.com/');
-assert.deepEqual(await page.evaluate(probe),{id:id1,ms:2500,paused:false});
+const page=await context.newPage();await page.goto('https://www.tiktok.com/foryou');
+assert.deepEqual(await page.evaluate(probe),{id:id1,path:'/@mock/video/'+id1,ms:2500,paused:false});
 await page.evaluate(()=>scrollTo(0,700));
-assert.deepEqual(await page.evaluate(probe),{id:id2,ms:2500,paused:false});
+assert.deepEqual(await page.evaluate(probe),{id:id2,path:'/@mock/video/'+id2,ms:2500,paused:false});
 await page.evaluate(()=>history.pushState({},'','/messages'));
 assert.equal(await page.evaluate(probe),null);
 await page.evaluate(()=>history.pushState({},'','/'));

@@ -30,14 +30,14 @@ jobs:
       - name: Verify the reviewed Windows image
         working-directory: crystaltok
         run: |
-          echo '901c5826d759e352bde4f15b8b994209185dafce901d13ea3c17843fee2c694f  CrystalTok.exe' | sha256sum -c
-          mv CrystalTok.exe CrystalTok-0.4.2.exe
-          sha256sum CrystalTok-0.4.2.exe > SHA256SUMS.txt
+          echo '12f7a5dda9c8d4a865bd66a1e780a30fb813ea018b8061e974bc58d412b3ef29  CrystalTok.exe' | sha256sum -c
+          mv CrystalTok.exe CrystalTok-0.4.3.exe
+          sha256sum CrystalTok-0.4.3.exe > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: crystaltok-0.4.2
+          name: crystaltok-0.4.3
           path: |
-            crystaltok/CrystalTok-0.4.2.exe
+            crystaltok/CrystalTok-0.4.3.exe
             crystaltok/SHA256SUMS.txt
           if-no-files-found: error
   release:
@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: crystaltok-0.4.2
+          name: crystaltok-0.4.3
           path: dist
       - name: Publish CrystalTok-only release
         env:
@@ -59,10 +59,10 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum -c SHA256SUMS.txt
-          if gh release view crystaltok-v0.4.2 >/dev/null 2>&1; then
+          if gh release view crystaltok-v0.4.3 >/dev/null 2>&1; then
             echo "Release already exists; no assets or tags were changed."
             exit 0
           fi
-          gh release create crystaltok-v0.4.2 CrystalTok-0.4.2.exe SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --latest=false --title "CrystalTok 0.4.2" \
-            --notes "Windows 10/11 x64. Комнаты, 12 тем, автоматическая синхронизация текущих доступных роликов и подписанный канал обновлений. Неофициальный клиент; файл не подписан Authenticode."
+          gh release create crystaltok-v0.4.3 CrystalTok-0.4.3.exe SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --latest=false --title "CrystalTok 0.4.3" \
+            --notes "Windows 10/11 x64. Лента Для вас, обработка ошибок TikTok, просмотр публичной страницы гостем и автоматическое переключение за ведущим. Неофициальный клиент; файл не подписан Authenticode."

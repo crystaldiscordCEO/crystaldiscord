@@ -65,7 +65,7 @@ func savePreferences(root string, p Preferences) error {
 	return os.Rename(n, filepath.Join(root, "appearance.json"))
 }
 
-var routes = map[string]string{"feed": "https://www.tiktok.com/", "following": "https://www.tiktok.com/following", "explore": "https://www.tiktok.com/explore", "messages": "https://www.tiktok.com/messages", "friends": "https://www.tiktok.com/friends", "upload": "https://www.tiktok.com/tiktokstudio/upload?from=webapp&tab=video", "login": "https://www.tiktok.com/login"}
+var routes = map[string]string{"feed": "https://www.tiktok.com/foryou", "following": "https://www.tiktok.com/following", "explore": "https://www.tiktok.com/explore", "messages": "https://www.tiktok.com/messages", "friends": "https://www.tiktok.com/friends", "upload": "https://www.tiktok.com/tiktokstudio/upload?from=webapp&tab=video", "login": "https://www.tiktok.com/login"}
 
 type Bounds struct {
 	X int `json:"x"`
@@ -90,3 +90,12 @@ func clampBounds(b Bounds, w, h int) (Bounds, bool) {
 var videoIDPattern = regexp.MustCompile(`^[0-9]{17,22}$`)
 
 func validVideoID(id string) bool { return videoIDPattern.MatchString(id) }
+
+// The room can share only an observed public video path, never a URL with
+// credentials, tracking parameters, or another origin.
+var publicVideoPathPattern = regexp.MustCompile(`^/@[A-Za-z0-9._]{1,24}/video/([0-9]{17,22})$`)
+
+func validVideoPath(path, id string) bool {
+	m := publicVideoPathPattern.FindStringSubmatch(path)
+	return len(m) == 2 && m[1] == id
+}

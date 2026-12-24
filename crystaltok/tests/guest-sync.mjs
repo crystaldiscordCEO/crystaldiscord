@@ -1,0 +1,18 @@
+import { chromium as pw } from 'playwright-core';import chromium from '@sparticuz/chromium';
+import {readFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+const script=await readFile(new URL('../ui/guest-sync.js',import.meta.url),'utf8'),id="1234567890123456789",path="/@mock/video/"+id;
+const browser=await pw.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:true}),context=await browser.newContext({viewport:{width:900,height:700}});
+await context.route('https://**/*',r=>r.request().url()==='https://www.tiktok.com'+path?r.fulfill({status:200,contentType:'text/html',body:`<style>video{display:block;width:360px;height:560px;margin:auto;background:#111}</style><video></video><script>window.mock={paused:true,time:0,plays:0,pauses:0,block:true};const v=document.querySelector('video');Object.defineProperties(v,{readyState:{get:()=>4},duration:{get:()=>40},paused:{get:()=>mock.paused},currentTime:{get:()=>mock.time,set:v=>mock.time=v}});v.play=()=>{mock.plays++;if(mock.block)return Promise.reject(Error("gesture required"));mock.paused=false;return Promise.resolve()};v.pause=()=>{mock.paused=true;mock.pauses++}</script>`}):r.abort());
+const page=await context.newPage();await page.goto('https://www.tiktok.com'+path);
+const sync=(paused,more={})=>page.evaluate(({script,s})=>eval(script)(s),{script,s:{id,path,ms:4500,paused,...more}});
+assert.equal(await sync(false,{path:"/@other/video/"+id}),"waiting");
+assert.equal(await sync(false),"gesture");
+assert.equal(await sync(false),"gesture");
+assert.equal(await page.evaluate(()=>mock.plays),1);
+await page.evaluate(()=>{mock.block=false;mock.paused=false});
+assert.equal(await sync(false),"playing");
+assert.equal(await sync(true),"paused");assert.equal(await page.evaluate(()=>mock.pauses),1);
+assert.equal(await sync(false),"playing");assert.equal(await page.evaluate(()=>mock.plays),2);
+await page.evaluate(()=>history.replaceState({},'','/messages'));
+assert.equal(await sync(false),"waiting");
+await browser.close();console.log('PASS direct public video follows pause/play, denied autoplay not retried, wrong path and private routes ignored. No live TikTok traffic.');

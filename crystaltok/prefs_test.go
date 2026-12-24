@@ -68,3 +68,15 @@ func TestLegacyPreferences(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestVideoPath(t *testing.T) {
+	id := "1234567890123456789"
+	if routes["feed"] != "https://www.tiktok.com/foryou" || !validVideoPath("/@mock/video/"+id, id) {
+		t.Fatal("valid public link rejected")
+	}
+	for _, p := range []string{"https://evil.test/@mock/video/" + id, "/@mock/video/" + id + "?secret=1", "/@mock/video/2234567890123456789", "/@mock/photo/" + id, "//evil.test/@mock/video/" + id} {
+		if validVideoPath(p, id) {
+			t.Fatal("invalid path accepted", p)
+		}
+	}
+}

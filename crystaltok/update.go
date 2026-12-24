@@ -17,7 +17,7 @@ import (
 	"crystalapps.org/crystaltok/internal/releaseinfo"
 )
 
-const appVersion = "0.4.2"
+const appVersion = "0.4.3"
 
 // The owner's separate CrystalTok public key (never the Crystalfy key).
 const updatePublicHex = "0934659c85787e75767250f39a039f2ba422ed85c444ec119f50715453896e6a"

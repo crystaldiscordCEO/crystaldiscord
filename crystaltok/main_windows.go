@@ -29,7 +29,7 @@ import (
 	"unsafe"
 )
 
-//go:embed ui/index.html ui/chrome.jpg ui/room.html ui/room.js ui/room-config.json ui/feed-probe.js
+//go:embed ui/index.html ui/chrome.jpg ui/room.html ui/room.js ui/room-config.json ui/feed-probe.js ui/guest-sync.js
 var assets embed.FS
 
 var user32 = windows.NewLazySystemDLL("user32.dll")
@@ -96,21 +96,28 @@ func clientSize(hwnd uintptr) (int, int) {
 
 // Only the origin is displayed. The navigation URL is not persisted, returned
 // to the shell or logged; OAuth query strings never leave the browser process.
-func currentHost(sender *edge.ICoreWebView2) string {
+func currentSource(sender *edge.ICoreWebView2) *url.URL {
 	if sender == nil {
-		return ""
+		return nil
 	}
 	type sourceVtable struct{ QueryInterface, AddRef, Release, GetSettings, GetSource uintptr }
 	table := *(**sourceVtable)(unsafe.Pointer(sender))
 	var raw *uint16
 	hr, _, _ := syscall.SyscallN(table.GetSource, uintptr(unsafe.Pointer(sender)), uintptr(unsafe.Pointer(&raw)))
 	if int32(hr) < 0 || raw == nil {
-		return ""
+		return nil
 	}
 	src := windows.UTF16PtrToString(raw)
 	windows.CoTaskMemFree(unsafe.Pointer(raw))
 	u, e := url.Parse(src)
 	if e != nil {
+		return nil
+	}
+	return u
+}
+func currentHost(sender *edge.ICoreWebView2) string {
+	u := currentSource(sender)
+	if u == nil {
 		return ""
 	}
 	if u.Scheme != "https" && u.Scheme != "http" {
@@ -176,7 +183,7 @@ func disableRemoteMessages(rs *edge.ICoreWebViewSettings) bool {
 	return int32(hr) >= 0 && flag == 0
 }
 
-const offlineFeed = `<!doctype html><meta charset="utf-8"><style>body{background:#121218;color:white;font:16px Segoe UI;display:grid;place-items:center;height:90vh}main{text-align:center}button{padding:12px;margin:6px;border-radius:12px;border:0}</style><main><h1>Локальная лента · тест</h1><p>Медиа и аккаунт не загружаются. Переключите имитацию ролика.</p><h2 id="n">Ролик 1</h2><button id="next">Следующий ролик</button><button id="pause">Пауза / запуск</button></main><script>let n=1,p=false;next.onclick=()=>{n++;document.querySelector("#n").textContent="Ролик "+n};pause.onclick=()=>{p=!p;pause.textContent=p?"Воспроизвести":"Пауза"};window.ctOfflineSample=()=>({id:String(n).padStart(19,"1"),ms:1000,paused:p})</script>`
+const offlineFeed = `<!doctype html><meta charset="utf-8"><style>body{background:#121218;color:white;font:16px Segoe UI;display:grid;place-items:center;height:90vh}main{text-align:center}button{padding:12px;margin:6px;border-radius:12px;border:0}</style><main><h1>Локальная лента · тест</h1><p>Медиа и аккаунт не загружаются. Переключите имитацию ролика.</p><h2 id="n">Ролик 1</h2><button id="next">Следующий ролик</button><button id="pause">Пауза / запуск</button></main><script>let n=1,p=false;next.onclick=()=>{n++;document.querySelector("#n").textContent="Ролик "+n};pause.onclick=()=>{p=!p;pause.textContent=p?"Воспроизвести":"Пауза"};window.ctOfflineSample=()=>({id:String(n).padStart(19,"1"),path:"/@mock/video/"+String(n).padStart(19,"1"),ms:1000,paused:p})</script>`
 const offlinePage = `<!doctype html><html lang="ru"><meta charset="utf-8"><style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:radial-gradient(ellipse at 70% 20%,#2d2248,#09090e 65%);color:white;font-family:Segoe UI,sans-serif}.card{padding:42px;width:min(380px,80%);text-align:center;border:1px solid #ffffff20;border-radius:20px;background:#14141ddd}h1{font-size:30px}p{color:#aaa}</style><div class="card"><h1>Локальный тест</h1><p>Область TikTok работает отдельно от интерфейса CrystalTok. Интернет и медиаконтент не загружены.</p></div></html>`
 
 func main() {
@@ -270,8 +277,12 @@ func main() {
 	var prefsMu sync.Mutex
 	var remoteView, roomView *edge.ICoreWebView2
 	var sharing, shareAllowed, roomPending, feedPending bool
+	var guestActive, guestAllowed, guestPending, guestSyncPending bool
+	var guestEpoch uint64
+	var guestPath, guestID string
 	var shareEpoch uint64
 	probe, _ := assets.ReadFile("ui/feed-probe.js")
+	guestScript, _ := assets.ReadFile("ui/guest-sync.js")
 
 	var room *edge.Chromium
 	var roomChild uintptr
@@ -286,6 +297,17 @@ func main() {
 			room.Eval("window.ctFeedStop && window.ctFeedStop()")
 		}
 		shell.Eval("window.ctShareBadge && window.ctShareBadge(false)")
+	}
+	stopGuest := func() {
+		guestActive = false
+		guestAllowed = false
+		guestEpoch++
+		guestPath = ""
+		guestID = ""
+		if room != nil {
+			room.Eval("window.ctGuestStop && window.ctGuestStop()")
+		}
+		shell.Eval("window.ctGuestBadge && window.ctGuestBadge(false)")
 	}
 	chooseAccent := func() string {
 		p := readPreferences(root)
@@ -550,6 +572,13 @@ func main() {
 		}
 		switch action {
 		case "open":
+			guest := arg == "guest-video"
+			if guest && (!guestAllowed || !validVideoPath(guestPath, guestID)) {
+				return fmt.Errorf("сначала подключитесь к комнате")
+			}
+			if !guest && (guestActive || guestAllowed) {
+				stopGuest()
+			}
 			shared := arg == "share-feed" && shareAllowed
 			if arg == "share-feed" && !shared {
 				return fmt.Errorf("сначала создайте комнату")
@@ -577,12 +606,29 @@ func main() {
 				return nil
 			}
 			target, ok := routes[arg]
+			if guest {
+				target = "https://www.tiktok.com" + guestPath
+				ok = true
+			}
 			if !ok {
 				return fmt.Errorf("неизвестный раздел")
+			}
+			reuse := false
+			if shared && remoteView != nil && !offline {
+				u := currentSource(remoteView)
+				if u != nil && u.Scheme == "https" && (u.Hostname() == "www.tiktok.com" || u.Hostname() == "tiktok.com") && u.User == nil && u.Port() == "" && (u.Path == "/foryou" || u.Path == "/foryou/") {
+					reuse = true
+				}
 			}
 			hide()
 			roomActive = false
 			lastTarget = target
+			if guest {
+				guestActive = true
+				guestAllowed = false
+				guestEpoch++
+				shell.Eval("window.ctGuestBadge && window.ctGuestBadge(true)")
+			}
 			if shared {
 				sharing = true
 				shareAllowed = false
@@ -595,11 +641,15 @@ func main() {
 			if offline {
 				if shared {
 					remote.NavigateToString(offlineFeed)
+				} else if guest {
+					remote.NavigateToString(strings.ReplaceAll(offlinePage, "Локальный тест", "Тест просмотра ролика "+guestID))
 				} else {
 					remote.NavigateToString(offlinePage)
 				}
-			} else {
+			} else if !reuse {
 				remote.Navigate(target)
+			} else {
+				shell.Eval("window.setWebOrigin && window.setWebOrigin('TikTok · Для вас',true)")
 			}
 		case "resume":
 			if loaded {
@@ -607,15 +657,24 @@ func main() {
 				position()
 			}
 		case "hide":
+			if guestActive || guestAllowed {
+				stopGuest()
+			}
 			if sharing || shareAllowed {
 				stopShare()
 			}
 			hide()
 		case "back":
+			if guestActive {
+				return nil
+			}
 			if !roomActive && loaded && !offline && remoteView != nil && !browserAction(remoteView, "back") {
 				return fmt.Errorf("не удалось перейти назад")
 			}
 		case "forward":
+			if guestActive {
+				return nil
+			}
 			if !roomActive && loaded && !offline && remoteView != nil && !browserAction(remoteView, "forward") {
 				return fmt.Errorf("не удалось перейти вперёд")
 			}
@@ -642,6 +701,9 @@ func main() {
 			}
 			position()
 		case "close":
+			if guestActive || guestAllowed {
+				stopGuest()
+			}
 			if sharing || shareAllowed {
 				stopShare()
 			}
@@ -690,6 +752,94 @@ func main() {
 					if roomView == nil || room == nil {
 						return
 					}
+					// Guest mode uses only the local room's validated public
+					// permalink and playback state. The TikTok view remains
+					// isolated with its owner's own profile. No bridge or media URL.
+					if (roomActive && active || guestActive || guestAllowed) && !guestPending {
+						guestPending = true
+						ge := guestEpoch
+						if !executeResult(roomView, "window.ctGuestRequest ? window.ctGuestRequest() : {mode:'off'}", func(raw string) {
+							guestPending = false
+							if guestEpoch != ge {
+								return
+							}
+							var request struct {
+								Mode   string `json:"mode"`
+								ID     string `json:"id"`
+								Path   string `json:"path"`
+								MS     int64  `json:"ms"`
+								Paused *bool  `json:"paused"`
+							}
+							if json.Unmarshal([]byte(raw), &request) != nil {
+								return
+							}
+							valid := validVideoPath(request.Path, request.ID) && request.MS >= 0 && request.MS <= 86400000 && request.Paused != nil
+							if request.Mode == "start" && roomActive && active && !guestActive && !guestAllowed && valid {
+								guestPath = request.Path
+								guestID = request.ID
+								guestAllowed = true
+								room.Eval("window.ctGuestStart && window.ctGuestStart()")
+								shell.Eval("window.ctOpenGuestVideo && window.ctOpenGuestVideo()")
+								return
+							}
+							if !guestActive {
+								return
+							}
+							if request.Mode == "off" {
+								stopGuest()
+								shell.Eval("window.ctReturnRoom && window.ctReturnRoom()")
+								return
+							}
+							if request.Mode != "active" {
+								return
+							}
+							if !valid {
+								shell.Eval("window.ctGuestStatus && window.ctGuestStatus('waiting')")
+								if !offline && remoteView != nil && !guestSyncPending && validVideoPath(guestPath, guestID) && currentHost(remoteView) == "https://www.tiktok.com" {
+									remote.Eval(string(guestScript) + "(" + js(map[string]any{"id": guestID, "path": guestPath, "ms": 0, "paused": true, "skipSeek": true}) + ")")
+								}
+								return
+							}
+							if request.Path != guestPath {
+								guestPath = request.Path
+								guestID = request.ID
+								lastTarget = "https://www.tiktok.com" + guestPath
+								shell.Eval("window.ctGuestStatus && window.ctGuestStatus('waiting')")
+								if offline {
+									remote.NavigateToString(strings.ReplaceAll(offlinePage, "Локальный тест", "Тест просмотра ролика "+guestID))
+								} else {
+									remote.Navigate(lastTarget)
+								}
+								return
+							}
+							if offline || !active || remoteView == nil || guestSyncPending {
+								return
+							}
+							if currentHost(remoteView) != "https://www.tiktok.com" && currentHost(remoteView) != "https://tiktok.com" {
+								return
+							}
+							eg := guestEpoch
+							syncedPath := guestPath
+							guestSyncPending = true
+							if !executeResult(remoteView, string(guestScript)+"("+js(request)+")", func(raw string) {
+								guestSyncPending = false
+								if !guestActive || guestEpoch != eg || guestPath != syncedPath {
+									return
+								}
+								var status string
+								if json.Unmarshal([]byte(raw), &status) == nil {
+									switch status {
+									case "waiting", "gesture", "paused", "playing":
+										shell.Eval("window.ctGuestStatus && window.ctGuestStatus(" + js(status) + ")")
+									}
+								}
+							}) {
+								guestSyncPending = false
+							}
+						}) {
+							guestPending = false
+						}
+					}
 					if (roomActive && active || sharing || shareAllowed) && !roomPending {
 						roomPending = true
 						if !executeResult(roomView, "window.ctFeedRequest ? window.ctFeedRequest() : 'off'", func(raw string) {
@@ -730,6 +880,7 @@ func main() {
 						}
 						type sample struct {
 							ID     string `json:"id"`
+							Path   string `json:"path"`
 							MS     int64  `json:"ms"`
 							Paused *bool  `json:"paused"`
 						}
@@ -739,8 +890,11 @@ func main() {
 							shell.Eval("window.ctShareStatus && window.ctShareStatus(false)")
 							return
 						}
+						if !validVideoPath(v.Path, v.ID) {
+							v.Path = ""
+						}
 						room.Eval("window.ctFeedSample && window.ctFeedSample(" + js(v) + ")")
-						shell.Eval("window.ctShareStatus && window.ctShareStatus(true)")
+						shell.Eval("window.ctShareStatus && window.ctShareStatus(true," + js(v.Path != "") + ")")
 					}) {
 						feedPending = false
 					}
