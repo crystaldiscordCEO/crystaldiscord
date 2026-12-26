@@ -346,7 +346,7 @@ function shuffleArr(a) {
 
 const QUEUE_LOW = 3;
 const EXTEND_WAIT = 12000;
-let origin = { source: null, mix: "in" };
+let origin = { source: null, mix: "in", playlist: null };
 let extending = null;
 let feeder = null;
 let straight = null;
@@ -401,14 +401,14 @@ function extendQueue() {
   }).catch(e => console.warn(`[more ${id}]`, e.message)));
 }
 
-async function playList(list, i = 0, { source = null, mix = "in" } = {}) {
+async function playList(list, i = 0, { source = null, mix = "in", playlist = null } = {}) {
   if (!list.length) return;
   if (registry.search.get(source)?.pure) {
     const first = list[i];
     list = list.filter(t => t === first || !t.preview && !t.needsMatch);
     i = list.indexOf(first);
   }
-  origin = { source, mix };
+  origin = { source, mix, playlist };
   extending = null;
   straight = null;
   state.queue = admit(list);
@@ -484,8 +484,15 @@ function arrange(ids, fresh = []) {
   matchAhead();
 }
 
-function restore(list, i, { source = null, mix } = {}) {
-  origin = { source, mix: mix === "after" ? mix : "in" };
+function relay(ids, index) {
+  state.queue = ids;
+  state.index = index;
+  if (state.tab === "queue") renderPanel();
+  matchAhead();
+}
+
+function restore(list, i, { source = null, mix, playlist = null } = {}) {
+  origin = { source, mix: mix === "after" ? mix : "in", playlist };
   straight = null;
   state.queue = admit(list);
   state.index = i;
@@ -1302,25 +1309,25 @@ const listFrom = {};
 const FIRST_ROWS = 60;
 const ROW_TALL = 60;
 
-function tableRows(list, from, to) {
+function tableRows(list, from, to, loose) {
   const cur = current();
   return list.slice(from, to).map((t, n) => {
     const i = from + n;
     const playing = cur && cur.id === t.id;
-    return `<tr class="row ${playing ? "playing" : ""}" data-i="${i}"><td>${rowPlay(t, i, playing)}</td>
+    return `<tr class="row ${playing ? "playing" : ""}" data-i="${i}"${loose ? ` data-song="${esc(t.id)}"` : ""}><td>${rowPlay(t, i, playing)}</td>
         <td><div class="t-main"><div class="cover" style="background:${t.cover.row}"></div><div><b translate="no">${esc(t.title)}</b><small translate="no">${esc(t.artist)}</small></div></div></td>
         <td class="t-album">${albumCell(t)}</td>
-        <td class="like-cell"><button class="row-like ${isLiked(t) ? "on" : ""}" data-like-row="${i}" title="Нравится">${isLiked(t) ? ICONS.heart : ICONS.heartLine}</button><button class="row-like" data-add-row="${i}" title="В плейлист">${ICONS.plus}</button></td><td>${lengthOf(t)}</td></tr>`;
+        <td class="like-cell"><button class="row-like ${isLiked(t) ? "on" : ""}" data-like-row="${i}" title="Нравится">${isLiked(t) ? ICONS.heart : ICONS.heartLine}</button><button class="row-like" data-add-row="${i}" title="В плейлист">${ICONS.plus}</button>${loose ? `<button class="row-like" data-drop-row="${i}" title="Убрать из плейлиста">${ICONS.trash}</button>` : ""}</td><td>${lengthOf(t)}</td></tr>`;
   }).join("");
 }
 
-function trackTable(list, key = "main", { from = 0, to = 0, source = null } = {}) {
+function trackTable(list, key = "main", { from = 0, to = 0, source = null, drop = "" } = {}) {
   lists[key] = list;
   listFrom[key] = source;
   if (!list.length) return '<div class="empty"><b>Здесь пока пусто</b><br>Найди трек в поиске, лайкни его или добавь плюсиком в плейлист</div>';
   const end = to || Math.min(list.length, from + FIRST_ROWS);
   const left = to ? 0 : list.length - end;
-  return `<table class="tracks" data-list="${key}"><thead><tr><th>#</th><th>Название</th><th>Альбом</th><th></th><th style="text-align:right">Время</th></tr></thead><tbody>${tableRows(list, from, end)}</tbody></table>` +
+  return `<table class="tracks${drop ? " loose" : ""}" data-list="${key}"${drop ? ` data-drop="${esc(drop)}"` : ""}><thead><tr><th>#</th><th>Название</th><th>Альбом</th><th></th><th style="text-align:right">Время</th></tr></thead><tbody>${tableRows(list, from, end, !!drop)}</tbody></table>` +
     (left ? `<div class="rows-rest" data-next="${end}" style="height:${left * ROW_TALL}px"></div>` : "");
 }
 
@@ -1333,7 +1340,7 @@ function growRows() {
     const list = lists[table.dataset.list];
     const from = +rest.dataset.next;
     const to = Math.min(list.length, from + Math.max(FIRST_ROWS, Math.ceil(near / ROW_TALL)));
-    table.tBodies[0].insertAdjacentHTML("beforeend", tableRows(list, from, to));
+    table.tBodies[0].insertAdjacentHTML("beforeend", tableRows(list, from, to, !!table.dataset.drop));
     rest.dataset.next = to;
     rest.style.height = (list.length - to) * ROW_TALL + "px";
     rest.classList.toggle("rows-rest", to < list.length);
@@ -1403,7 +1410,7 @@ const coreViews = {
       <div><small>${esc(p.source ? "Плейлист · из " + p.source : p.kind || "Плейлист")}</small><h2 class="${p.name.length > 32 ? "long" : ""}"${ownName(p)}>${esc(p.name)}</h2>
       <p>${countSongs(p.n)}${mins ? ` · ${mins >= 60 ? Math.floor(mins / 60) + " ч " + (mins % 60) + " мин" : mins + " мин"}` : ""}</p>
       <div class="pl-actions">${p.n ? `<button class="btn" data-play-list="1">${PLAY_SVG}Слушать</button><button class="btn ghost" data-play-shuffle>${ICONS.shuffle}Перемешать</button>` : ""}${pr?.edit ? `<button class="btn ghost" data-pl-edit="${esc(p.id)}">${ICONS.edit}Изменить</button>` : ""}${pr?.onDelete ? `<button class="icon" data-pl-delete="${esc(p.id)}" title="Удалить плейлист">${ICONS.trash}</button>` : ""}</div><div class="pl-full" id="plFull" role="status" hidden></div></div></div>
-      ${trackTable(currentList)}`;
+      ${trackTable(currentList, "main", { drop: pr?.remove ? p.id : "" })}`;
     paintFull();
     if (currentList.some(t => worthMatching(t))) sweep(p.id);
   },
@@ -1839,12 +1846,28 @@ function navigate(viewName, param = null) {
   return move.updateCallbackDone;
 }
 
-function toast(text, icon = "") {
+function toast(text, icon = "", action = null) {
   const el = document.createElement("div");
+  let timer = 0;
   el.className = "toast";
-  el.innerHTML = `${icon}<span>${esc(text)}</span>`;
+  el.innerHTML = `${icon}<span>${esc(text)}</span>${action ? `<button class="btn">${esc(action.label)}</button>` : ""}`;
   $("#toasts").appendChild(el);
-  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, 2600);
+  const close = () => {
+    clearTimeout(timer);
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 300);
+  };
+  const stay = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => (el.matches(":hover") ? stay() : close()), action ? 7000 : 2600);
+  };
+  if (action) $(".btn", el).addEventListener("click", () => { close(); action.run(); }, { once: true });
+  stay();
+  return {
+    get open() { return !el.classList.contains("out"); },
+    say(next) { $("span", el).textContent = next; stay(); },
+    close
+  };
 }
 
 let openPop = null;
@@ -2044,7 +2067,7 @@ function bindCore() {
     if (pl) { navigate("playlist", pl.dataset.pl); return; }
     const pid = t.closest("[data-play-id]");
     if (pid) { const tr = state.tracks.find(x => x.id === pid.dataset.playId); if (current() === tr) toggle(); else playList([tr], 0); return; }
-    const from = state.view === "explore" ? { source: currentFrom } : {};
+    const from = state.view === "explore" ? { source: currentFrom } : { playlist: $("#view .loose")?.dataset.drop };
     if (t.closest("[data-play-list]")) { playList(currentList, 0, from); return; }
     if (t.closest("[data-play-shuffle]")) { setShuffle(true); playList(currentList, Math.floor(Math.random() * currentList.length), from); return; }
     const pd = t.closest("[data-pl-delete]");
@@ -2060,6 +2083,17 @@ function bindCore() {
     if (ar) {
       const tr = (lists[ar.closest("table").dataset.list] || currentList)[+ar.dataset.addRow];
       if (tr) Crystal.myPlaylists.chooser(ar, tr);
+      return;
+    }
+    const dr = t.closest("[data-drop-row]");
+    if (dr) {
+      const { list, drop } = dr.closest("table").dataset;
+      const i = +dr.dataset.dropRow;
+      Crystal.drop.song(drop, lists[list][i], i);
+      const table = $("#view .loose");
+      table?.classList.add("busy");
+      setTimeout(() => table?.classList.remove("busy"), 240);
+      if (!e.detail) $(`#view [data-drop-row="${i}"]`)?.focus({ preventScroll: true });
       return;
     }
     const pe = t.closest("[data-pl-edit]");
@@ -2091,7 +2125,7 @@ function bindCore() {
     if (row) {
       const name = row.closest("table").dataset.list;
       const found = name === "online" || name === "versions";
-      const from = found ? { source: name === "online" && activeSource() !== "all" ? activeSource() : "auto", mix: "after" } : { source: listFrom[name] || null };
+      const from = found ? { source: name === "online" && activeSource() !== "all" ? activeSource() : "auto", mix: "after" } : { source: listFrom[name] || null, playlist: row.closest("table").dataset.drop };
       const list = lists[row.closest("table").dataset.list] || currentList;
       const tr = list[+row.dataset.i];
       const same = current()?.id === tr.id;
@@ -2251,7 +2285,7 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.2.7",
+  version: "1.2.8",
   lang, state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {
@@ -2268,9 +2302,9 @@ window.Crystal = {
     dispatch: dispatchMedia,
     tone
   },
-  player: { toggleLike, play, pause, toggle, next: () => next(false), prev, seek, louder, current, playing, outside, deaf, passTo, park, playList, enqueue, dequeue, reorder, arrange, setShuffle, restore, queue: queueInfo, isLiked, load, setFeeder: fn => { feeder = fn; return () => { if (feeder === fn) feeder = null; }; }, setPauseHook: fn => { pauseHook = fn; return () => { if (pauseHook === fn) pauseHook = null; }; } },
+  player: { toggleLike, play, pause, toggle, next: () => next(false), prev, seek, louder, current, playing, outside, deaf, passTo, park, playList, enqueue, dequeue, reorder, arrange, relay, setShuffle, restore, queue: queueInfo, isLiked, load, setFeeder: fn => { feeder = fn; return () => { if (feeder === fn) feeder = null; }; }, setPauseHook: fn => { pauseHook = fn; return () => { if (pauseHook === fn) pauseHook = null; }; } },
   icons: ICONS,
-  ui: { trackTable, setList, searchAgain, confirmInline, pasteLyrics, shiftLyrics, refreshLyrics: () => { state.lyricIndex = -1; if (state.tab === "lyrics") renderPanel(); renderFsLyrics(); syncLyrics(true); }, renderOnline, render, renderSide, navigate, toast, popover, closePopover, renderPanel, openPanel, syncLyrics, drawWave, setTheme, setSetting, openFullscreen: () => Crystal.card.open(), paintSource, sourceName, addCommand, $, $$, esc, fmt },
+  ui: { trackTable, countSongs, setList, searchAgain, confirmInline, pasteLyrics, shiftLyrics, refreshLyrics: () => { state.lyricIndex = -1; if (state.tab === "lyrics") renderPanel(); renderFsLyrics(); syncLyrics(true); }, renderOnline, render, renderSide, navigate, toast, popover, closePopover, renderPanel, openPanel, syncLyrics, drawWave, setTheme, setSetting, openFullscreen: () => Crystal.card.open(), paintSource, sourceName, addCommand, $, $$, esc, fmt },
   lib: { netFetch, searchIn, aliasOf, makeTrack, reuse, parseLrc, byId, saveRemoteLibrary, isMono, isThemed, tracksFor, playlists, trackKey, sameTrack, packTrack, songOf, songNames, untwin, matchTrack, findVersions, aliases: ALIASES, coverFor, artCss, addFiles, accentFor },
   THEMES,
   _boot() {

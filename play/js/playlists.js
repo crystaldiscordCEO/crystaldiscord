@@ -51,11 +51,11 @@
         persist();
         sync(p.id);
       },
-      remove: t => {
-        objects.set(p.id, objects.get(p.id).filter(x => x.id !== t.id));
+      remove: (t, at) => Crystal.drop.out(t, at, () => objects.get(p.id), next => {
+        objects.set(p.id, next);
         persist();
         sync(p.id);
-      },
+      }),
       onDelete: () => {
         saved = saved.filter(x => x.id !== p.id);
         objects.delete(p.id);
@@ -143,8 +143,9 @@
         hint: inside ? "✓" : "",
         active: !!inside,
         run: () => {
-          inside ? p.remove(inside) : p.add(track);
-          toast(inside ? `Убрано из «${p.name}»` : `Добавлено в «${p.name}»`);
+          if (inside) { Crystal.drop.song(p.id, inside); return; }
+          p.add(track);
+          toast(`Добавлено в «${p.name}»`);
         }
       };
     }), ...(Crystal.showcase?.offer(track) || [])];

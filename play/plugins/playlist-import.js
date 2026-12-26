@@ -30,7 +30,13 @@ Crystal.plugin({
       clearTimeout(saveTimer);
       saveTimer = setTimeout(write, 800);
     };
-    api.on("flush", () => { if (saveTimer) write(); });
+    const settle = () => { if (saveTimer) write(); };
+    api.on("flush", settle);
+
+    const songKey = t => t.home || t.link || api.lib.trackKey(t);
+    const isPart = p => p.total - (p.gone?.length || 0) > p.tracks.length;
+    const without = (list, x) => list.toSpliced(list.lastIndexOf(x), list.includes(x) ? 1 : 0);
+    const setGone = (id, change) => { saved = saved.map(p => p.id === id ? { ...p, gone: change(p.gone || []) } : p); };
 
     const refresh = id => {
       const p = saved.find(x => x.id === id);
@@ -62,9 +68,12 @@ Crystal.plugin({
           objects.get(p.id).push(api.lib.makeTrack({ ...api.lib.packTrack(t), importId: p.id }));
           refresh(p.id);
         },
-        remove: t => {
-          objects.set(p.id, objects.get(p.id).filter(x => x.id !== t.id));
-          refresh(p.id);
+        remove: (t, at) => {
+          const back = Crystal.drop.out(t, at, () => objects.get(p.id), next => { objects.set(p.id, next); refresh(p.id); });
+          if (!back) return null;
+          const key = songKey(t);
+          setGone(p.id, gone => [...gone, key]);
+          return () => { setGone(p.id, gone => without(gone, key)); back(); };
         },
         onDelete: () => {
           saved = saved.filter(x => x.id !== p.id);
@@ -89,12 +98,22 @@ Crystal.plugin({
 
     const create = (name, source, tracks, art = "", extra = {}) => {
       if (!tracks.length) throw new Error("В плейлисте не нашлось треков");
+      settle();
       const old = saved.find(p => (extra.from && p.from === extra.from) || p.id === extra.replaceId);
-      if (old && extra.total > tracks.length && old.tracks.length > tracks.length) {
+      if (old && extra.total > tracks.length && old.tracks.length + (old.gone?.length || 0) > tracks.length) {
         const fresh = new Set(tracks.map(t => t.link));
         tracks = [...tracks, ...old.tracks.filter(t => !fresh.has(t.home || t.link))];
       }
-      const songKey = t => t.home || t.link || api.lib.trackKey(t);
+      const gone = extra.whole || !old?.tracks.length ? [] : old.gone || [];
+      const all = tracks;
+      let unwanted = gone;
+      tracks = all.filter(t => {
+        const left = without(unwanted, songKey(t));
+        const wanted = left.length === unwanted.length;
+        unwanted = left;
+        return wanted;
+      });
+      const hidden = all.length - tracks.length;
       const before = new Map((old?.tracks || []).map((t, i) => [songKey(t), t.id || `im_${old.id}_${i}`]));
       const stamp = Date.now().toString(36);
       let count = 0;
@@ -110,14 +129,18 @@ Crystal.plugin({
         source,
         art: old?.touched ? old.art : art || old?.art || tracks.find(t => t.art)?.art || "",
         from: extra.from || old?.from || "",
-        total: extra.total || tracks.length,
+        total: extra.total || all.length,
+        gone,
         tracks: tracks.map(t => ({ needsMatch: !t.engine && !t.src, ...t, id: keyOf(t), source: t.source || source }))
       };
       saved = old ? saved.map(x => x === old ? p : x) : [...saved, p];
       if (!api.storage.set("playlists", saved)) api.ui.toast("Не хватает места, плейлист пропадет после перезапуска");
       register(p);
-      api.ui.toast(`${old ? "Обновлено" : "Перенесено"}: «${p.name}», треков: ${p.tracks.length}`);
-      if (p.total <= p.tracks.length) api.ui.navigate("playlist", p.id);
+      api.ui.toast(`${old ? "Обновлено" : "Перенесено"}: «${p.name}», треков: ${p.tracks.length}`, "", hidden ? {
+        label: `Вернуть убранные: ${hidden}`,
+        run: () => create(name, source, all, art, { ...extra, whole: true })
+      } : null);
+      if (!isPart(p)) api.ui.navigate("playlist", p.id);
       return p;
     };
 
@@ -321,7 +344,7 @@ Crystal.plugin({
       const list = (await spotifyTracks(ids)).filter(Boolean);
       if (!list.length) throw new Error("Spotify не ответил, попробуй еще раз через минуту");
       const links = new Set(list.map(t => t.link));
-      const partial = saved.find(p => p.source === "spotify" && p.total > p.tracks.length && p.tracks.filter(t => links.has(t.home || t.link)).length > p.tracks.length * 0.8);
+      const partial = saved.find(p => p.source === "spotify" && isPart(p) && p.tracks.filter(t => links.has(t.home || t.link)).length > p.tracks.length * 0.8);
       const missed = ids.length - list.length;
       const p = create(partial?.name || "Любимое из Spotify", "spotify", list, partial?.art, partial ? { replaceId: partial.id, from: partial.from } : {});
       if (missed) api.ui.toast(`Не прочитались треков: ${missed}`);
@@ -498,7 +521,7 @@ Crystal.plugin({
       try {
         const p = await importAny(text, name);
         draft = "";
-        if (p.total > p.tracks.length) {
+        if (isPart(p)) {
           note = `«${p.name}» уже в плейлистах, но там ${p.tracks.length} треков из ${p.total}: больше ${SRC[p.source]?.name || "сервис"} по ссылке не показывает.`;
           if (p.source === "spotify") note += " Чтобы добрать остальное, открой плейлист в Spotify на компьютере, нажми Ctrl+A, Ctrl+C и вставь сюда. Плейлист дополнится сам.";
           if (p.source === "apple") note += " Остальное можно забрать файлом: в приложении Apple Music на компьютере выбери Файл, Медиатека, Экспортировать плейлист.";

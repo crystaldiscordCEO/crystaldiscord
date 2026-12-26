@@ -417,8 +417,9 @@ body.card-open .yt-card { z-index: 55; bottom: 24px; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 
 .toasts { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 80; pointer-events: none; }
-.toast { background: var(--glass); backdrop-filter: blur(20px); border: 1px solid var(--line); padding: 11px 18px; border-radius: 14px; font-weight: 600; box-shadow: 0 16px 40px -12px #000c; animation: rise .4s var(--spring); display: flex; gap: 10px; align-items: center; }
+.toast { background: linear-gradient(var(--glass), var(--glass)) var(--bg); border: 1px solid var(--line); padding: 11px 18px; border-radius: 14px; font-weight: 600; box-shadow: 0 16px 40px -12px #000c; animation: rise .4s var(--spring); display: flex; gap: 10px; align-items: center; }
 .toast.out { opacity: 0; transform: translateY(8px); transition: .3s var(--ease); }
+.toast .btn { margin: -4px -9px -4px 6px; padding: 6px 13px; border-radius: 10px; font-size: 13px; pointer-events: auto; }
 
 .popover { position: fixed; z-index: 70; min-width: 220px; max-width: 340px; max-height: min(420px, 70vh); overflow-y: auto; padding: 6px; backdrop-filter: blur(24px); animation: rise .25s var(--spring); }
 .popover button { display: flex; width: 100%; justify-content: space-between; gap: 18px; padding: 10px 12px; border-radius: 10px; font-weight: 600; text-align: left; }
@@ -571,6 +572,8 @@ body.mono .pl-cover:not([style*="url"]) svg { filter: none; }
 .pl-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .icon.armed { color: #ff4f5e; background: #ff4f5e22; }
 .like-cell { width: 92px; text-align: center; white-space: nowrap; }
+.loose .like-cell { padding-left: 0; padding-right: 0; }
+.loose.busy { pointer-events: none; }
 .row-like { color: var(--muted); opacity: 0; display: inline-grid; place-items: center; padding: 6px; border-radius: 50%; transition: opacity .2s, transform .3s var(--spring), color .2s; }
 .row-like svg { width: 17px; height: 17px; }
 tr.row:hover .row-like, .row-like:focus-visible, .row-like.on { opacity: 1; }

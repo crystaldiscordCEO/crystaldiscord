@@ -10,12 +10,12 @@ Crystal.plugin({
     let at = 0;
     let savedAt = 0;
     const save = () => {
-      const { ids, index, source, mix } = api.player.queue();
+      const { ids, index, source, mix, playlist } = api.player.queue();
       const t = api.player.current();
       if (!t) return;
       const from = Math.max(0, index - 5);
       const queue = ids.slice(from, from + 60).map(id => api.lib.byId(id)).filter(Boolean).map(api.lib.packTrack);
-      api.storage.set("last", { queue, id: t.id, time: at || api.audio.currentTime, source, mix });
+      api.storage.set("last", { queue, id: t.id, time: at || api.audio.currentTime, source, mix, playlist });
       savedAt = Date.now();
     };
     const last = api.storage.get("last", null);

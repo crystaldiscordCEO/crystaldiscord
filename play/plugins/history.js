@@ -27,6 +27,7 @@ Crystal.plugin({
       name: "Недавно слушал",
       color: "linear-gradient(135deg, #8e8e8e, #2b2b2b)",
       tracks: () => list.map(track),
+      remove: (t, at) => Crystal.drop.out(t, at, () => list, next => { list = next; api.storage.set("list", list); api.ui.render(); }),
       onDelete: () => { list = []; api.storage.set("list", list); api.ui.toast("История очищена"); api.ui.navigate("home"); }
     });
   }

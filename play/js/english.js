@@ -828,6 +828,8 @@ CRYSTALFY_LANG.learn({
     "Плейлист сохранен": "Playlist saved",
     "Добавлено в «{a}»": "Added to “{a}”",
     "Убрано из «{a}»": "Removed from “{a}”",
+    "Убрано из «{a}»: {b}": "Removed from “{a}”: {b}",
+    "Убрать из плейлиста": "Remove from playlist",
     "Плейлист «{a}» сохранен, треков: {b}": "Playlist “{a}” saved, tracks: {b}",
 
     "Звук": "Sound",
@@ -1368,6 +1370,7 @@ CRYSTALFY_LANG.learn({
     "Spotify не ответил, попробуй еще раз через минуту": "Spotify did not answer, try again in a minute",
     "Любимое из Spotify": "Liked songs from Spotify",
     "Не прочитались треков: {a}": "Tracks that could not be read: {a}",
+    "Вернуть убранные: {n}": "Bring back removed: {n}",
     "Читаю страницу Apple Music": "Reading the Apple Music page",
     "Apple Music не показывает этот плейлист. Открой к нему доступ: «Поделиться», затем «Скопировать ссылку»": "Apple Music does not show this playlist. Open access to it: “Share”, then “Copy Link”",
     "Включи плагин SoundCloud, без него треки не заиграют": "Turn on the SoundCloud plugin, tracks will not play without it",
@@ -1740,6 +1743,8 @@ CRYSTALFY_LANG.learn({
 
     "Язык": "Language",
     "Меню и кнопки. Песни, тексты и сообщения остаются как есть": "Menus and buttons. Songs, lyrics and messages stay as they are",
+    "Лишнее из плейлиста одним нажатием": "Clean up a playlist in one click",
+    "Корзина рядом с песней убирает ее из плейлиста. Если поспешил, внизу есть кнопка «Вернуть»": "The bin next to a song removes it from the playlist. If that was too quick, there is a “Restore” button below",
     "Crystalfy на английском": "Crystalfy in English",
     "Слушать: {A}": "Play: {A}",
     "Пауза: {A}": "Pause: {A}",

@@ -56,7 +56,15 @@ Crystal.merge = (() => {
   const tracks = items(one, { sense: () => 0 });
   const picks = items((x, y) => y, { key: x => x });
   const named = maps(one);
-  const lists = items((b, m, t) => ({ ...named({ ...b, tracks: undefined }, { ...m, tracks: undefined }, { ...t, tracks: undefined }), tracks: tracks(b?.tracks, m.tracks, t.tracks) }), { sense: x => [{ ...x, tracks: 0 }, x.tracks.map(s => s.id)] });
+  const box = (b, m, t) => {
+    const [was, here, there] = [b, m, t].map(x => plain(x?.gone));
+    return {
+      ...named({ ...b, tracks: undefined }, { ...m, tracks: undefined }, { ...t, tracks: undefined }),
+      ...(here && there ? { gone: picks(was, here, there) } : {}),
+      tracks: tracks(b?.tracks, m.tracks, t.tracks)
+    };
+  };
+  const lists = items(box, { sense: x => [{ ...x, tracks: 0 }, x.tracks.map(s => s.id)] });
   const marks = items(one, { key: x => `${x.track.id}@${Math.round(x.at)}` });
   const history = (b, m, t) => items((x, y, z) => ((z.at || 0) > (y.at || 0) ? z : y), { sense: x => x.at })(b, m, t).sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, HISTORY);
 

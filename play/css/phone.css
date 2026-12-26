@@ -100,6 +100,12 @@ body.phone .t-main, body.phone .t-main > :last-child { min-width: 0; }
 body.phone .t-main b, body.phone .t-main small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.phone .row-like { opacity: 1; padding: 9px; }
 body.phone .like-cell { white-space: nowrap; text-align: right; }
+body.phone .loose tr.row td:nth-child(4) { width: 113px; border-radius: 0 12px 12px 0; }
+body.phone .loose tr.row td:last-child { display: none; }
+@media (hover: none) {
+  .row-like { opacity: 1; padding: 9px; }
+  .toast .btn { padding: 10px 16px; }
+}
 
 body.phone .plugin-grid, body.phone .stat-cards.wide { grid-template-columns: minmax(0, 1fr); }
 body.phone .stat-cards { gap: 8px; }
