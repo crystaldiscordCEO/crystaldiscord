@@ -15,17 +15,17 @@
     if (!store.set("playlists", saved)) toast("Не хватает места, плейлист пропадет после перезапуска");
   };
 
-  const squareImage = file => new Promise((resolve, reject) => {
+  const squareImage = (file, { size: most = SIZE, type = "image/webp" } = {}) => new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
       const side = Math.min(img.naturalWidth, img.naturalHeight);
-      const size = Math.min(SIZE, side);
+      const size = Math.min(most, side);
       const c = document.createElement("canvas");
       c.width = c.height = size;
       c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
       URL.revokeObjectURL(url);
-      resolve(c.toDataURL("image/webp", 0.84));
+      resolve(c.toDataURL(type, 0.84));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image")); };
     img.src = url;
@@ -148,7 +148,7 @@
           toast(`Добавлено в «${p.name}»`);
         }
       };
-    }), ...(Crystal.showcase?.offer(track) || [])];
+    }), ...(Crystal.showcase?.offer(track) || []), ...(Crystal.uploads?.offer(track, anchor) || [])];
     ui.popover(anchor, items, "В плейлист");
   };
 
