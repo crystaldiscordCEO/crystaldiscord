@@ -1,13 +1,14 @@
 "use strict";
 
 Crystal.explore = (() => {
-  const { store, registry, state, player, ui, lib, icons } = Crystal;
+  const { store, registry, state, player, ui, lib, icons, lang } = Crystal;
   const { esc } = ui;
   const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>';
   const BACK = '<svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5L16 17l-5-5 5-5z"/></svg>';
   const KINDS = [["all", "Все"], ["tracks", "Треки"], ["artists", "Артисты"], ["albums", "Альбомы"], ["playlists", "Плейлисты"], ["versions", "Ремиксы"]];
   const NAMES = { artist: "Артист", album: "Альбом", playlist: "Плейлист" };
   const TOP = 4;
+  const RETRY = 5000;
   const norm = s => Crystal.artists.norm(s);
   const catalog = () => Crystal.services?.catalog;
   const empty = () => ({ artists: [], albums: [], playlists: [] });
@@ -17,6 +18,9 @@ Crystal.explore = (() => {
   let recent = store.get("recentSearches", []);
   const cards = new Map();
   const pages = new Map();
+  const places = new Map();
+  const addPlace = (type, place) => { places.set(type, place); };
+  let origin = { view: "search", top: 0 };
 
   const plural = (n, one, few, many) => `${n.toLocaleString(Crystal.lang.locale)} ${n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many}`;
 
@@ -38,10 +42,21 @@ Crystal.explore = (() => {
     store.set("recentSearches", recent);
   };
 
+  const paper = (x, size) => {
+    const art = x.arts?.length === 4 ? "" : x.art || x.arts?.[0];
+    const cover = art ? `${lib.artCss(art, size)} no-repeat, ` : x.arts?.length === 4 ? `${lib.collage(x.arts)}, ` : "";
+    return cover + (x.tone || "var(--surface-2)");
+  };
+  const label = x => (x.label ? `<em>${esc(x.label)}</em>` : "");
+  const foreign = x => (x.type === "mix" ? "" : ' translate="no"');
+  const nameOf = x => (x.type === "mix" ? lang.say(x.title).replace(/[\u2068\u2069]/g, "") : x.title);
+  const tone = x => (x.tone ? `;--tone:${x.tone}` : "");
+
   const card = x => {
     const key = `${x.type}:${x.id}`;
     cards.set(key, x);
-    return `<button class="card ${x.type === "artist" ? "round" : ""}" data-open="${esc(key)}"><div class="cover" style="background:${esc(lib.artCss(x.art, "tile"))} no-repeat, var(--surface-2)"></div><b translate="no">${esc(x.title)}</b><span>${esc(x.sub)}</span><span class="fab" title="Слушать">${PLAY}</span></button>`;
+    if (cards.size > 600) cards.delete(cards.keys().next().value);
+    return `<button class="card ${x.type === "artist" ? "round" : ""}" data-open="${esc(key)}"><div class="cover ${x.label ? "mix-cover" : ""}" style="background:${esc(paper(x, "tile") + tone(x))}">${label(x)}</div><b${foreign(x)}>${esc(x.title)}</b><span>${esc(x.sub)}</span><span class="fab" title="Слушать">${PLAY}</span></button>`;
   };
 
   const shelf = (title, list, all) => list.length ? `<div class="rec-row"><div class="rec-head"><h3>${title}</h3>${all ? `<button class="chip" data-kind="${all}">Показать все</button>` : ""}</div><div class="rec-scroll">${list.map(card).join("")}</div></div>` : "";
@@ -88,16 +103,16 @@ Crystal.explore = (() => {
 
   const pageOf = key => {
     const known = pages.get(key);
-    if (known) return known;
+    if (known && !(known.failed && Date.now() - known.failed > RETRY)) return known;
     const [type, id] = key.split(":");
+    const place = places.get(type);
     const page = { status: "loading", type, id, info: cards.get(key) || { type, id, title: "", sub: "", art: "" }, tracks: [], albums: [], artists: [], source: "top", extra: new Map() };
     if (pages.size > 30) pages.delete(pages.keys().next().value);
     pages.set(key, page);
-    page.job = (catalog() ? catalog().open(type, id) : Promise.reject(new Error("Включи плагин «Deezer: каталог», из него берутся страницы артистов и альбомов"))).then(data => {
+    page.job = (place ? place.open(id) : catalog() ? catalog().open(type, id) : Promise.reject(new Error("Включи плагин «Deezer: каталог», из него берутся страницы артистов и альбомов"))).then(data => {
       Object.assign(page, data, { status: "ok", info: { ...page.info, ...data.info }, tracks: data.tracks.map(lib.makeTrack) });
     }, e => {
-      Object.assign(page, { status: "error", error: e.message });
-      pages.delete(key);
+      Object.assign(page, { status: "error", error: e.message, failed: Date.now() });
     }).finally(() => refresh(key));
     return page;
   };
@@ -129,12 +144,12 @@ Crystal.explore = (() => {
     const from = page.source === "top" ? "auto" : page.source;
     const busy = page.status === "loading" || page.source !== "top" && page.extra.get(page.source)?.status === "loading";
     ui.setList(tracks, from);
-    const places = type === "artist" ? [["top", "Популярное"], ...["soundcloud", "youtube", "yandex"].filter(id => registry.search.has(id)).map(id => [id, registry.search.get(id).name])] : [];
-    el.innerHTML = `<button class="chip back" data-explore-back>${BACK}${state.query ? `Поиск: ${esc(state.query)}` : "Поиск"}</button>
-      <div class="pl-hero ${type === "artist" ? "round" : ""}"><canvas class="hero-bg" data-soft="${esc(lib.artCss(info.art))}"></canvas><div class="pl-cover big" style="background:${esc(lib.artCss(info.art))} no-repeat, var(--surface-2)"></div>
-      <div><small>${NAMES[type]}</small><h2 class="${info.title.length > 32 ? "long" : ""}" translate="no">${esc(info.title)}</h2><p>${esc(info.about || info.sub)}</p>
+    const sources = type === "artist" ? [["top", "Популярное"], ...["soundcloud", "youtube", "yandex"].filter(id => registry.search.has(id)).map(id => [id, registry.search.get(id).name])] : [];
+    el.innerHTML = `<button class="chip back" data-explore-back>${BACK}${origin.view === "home" ? "Главная" : state.query ? `Поиск: ${esc(state.query)}` : "Поиск"}</button>
+      <div class="pl-hero ${type === "artist" ? "round" : ""}"><canvas class="hero-bg" data-soft="${esc(paper({ ...info, arts: [] }))}"></canvas><div class="pl-cover big ${info.label ? "mix-cover" : ""}" style="background:${esc(paper(info) + tone(info))}">${label(info)}</div>
+      <div><small>${places.get(type)?.name || NAMES[type]}</small><h2 class="${info.title.length > 32 ? "long" : ""}"${foreign(info)}>${esc(info.title)}</h2><p>${esc(info.about || info.sub)}</p>
       <div class="pl-actions">${tracks.length ? `<button class="btn" data-play-list="1">${PLAY}Слушать</button><button class="btn ghost" data-play-shuffle>${icons.shuffle}Перемешать</button><button class="btn ghost" data-explore-keep>${icons.plus}В мои плейлисты</button>` : ""}</div></div></div>
-      ${places.length ? `<div class="chips">${places.map(([id, name]) => `<button class="chip ${id === page.source ? "active" : ""}" data-explore-from="${id}">${esc(name)}</button>`).join("")}</div>` : ""}
+      ${sources.length ? `<div class="chips">${sources.map(([id, name]) => `<button class="chip ${id === page.source ? "active" : ""}" data-explore-from="${id}">${esc(name)}</button>`).join("")}</div>` : ""}
       ${page.status === "error" ? `<div class="empty">${esc(page.error)}</div>` : tracks.length ? ui.trackTable(tracks, "explore", { source: from }) : busy ? `<div class="skel-list" role="status" aria-label="Загружаю">${"<i></i>".repeat(7)}</div>` : '<div class="empty">Здесь ничего не нашлось</div>'}
       ${shelf("Альбомы и синглы", page.albums)}
       ${shelf("Похожие артисты", page.artists)}`;
@@ -159,6 +174,7 @@ Crystal.explore = (() => {
     const open = at("open");
     if (open) {
       if (state.view === "search") remember(state.query);
+      if (state.view !== "explore") origin = { view: state.view === "home" ? "home" : "search", top: ui.$("#view").scrollTop };
       if (e.target.closest(".fab")) listen(open.dataset.open);
       else ui.navigate("explore", open.dataset.open);
       return;
@@ -185,14 +201,18 @@ Crystal.explore = (() => {
     }
     const from = at("explore-from");
     if (from) { pickFrom(state.param, from.dataset.exploreFrom); return; }
-    if (at("explore-back")) { ui.navigate("search"); return; }
+    if (at("explore-back")) {
+      const { view, top } = origin;
+      ui.navigate(view).then(() => { ui.$("#view").scrollTop = top; });
+      return;
+    }
     if (at("explore-keep")) {
       const page = pages.get(state.param);
-      Crystal.myPlaylists.keep(page.info.title, page.info.art, shownTracks(page));
+      Crystal.myPlaylists.keep(nameOf(page.info), page.info.art || "", shownTracks(page));
       return;
     }
     if (state.view === "search" && e.target.closest("#onlineResults tr.row")) remember(state.query);
   });
 
-  return { look, type, remember, everything, total, history, view, plural, reset: () => { kind = "all"; } };
+  return { card, addPlace, from: () => origin.view, look, type, remember, everything, total, history, view, plural, reset: () => { kind = "all"; } };
 })();

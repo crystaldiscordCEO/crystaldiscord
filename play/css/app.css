@@ -124,7 +124,7 @@ h3 { font-size: 21px; margin: 32px 0 14px; letter-spacing: -.4px; }
 .card .cover { width: 100%; aspect-ratio: 1; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 12px 28px -10px #000b; }
 .card b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card span { color: var(--muted); font-size: 12px; }
-.card .fab { position: absolute; right: 20px; top: calc(100% - 100px); width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; opacity: 0; transform: translateY(10px) scale(.9); transition: .35s var(--spring); box-shadow: 0 10px 24px -6px var(--accent); }
+.card .fab { position: absolute; right: 20px; top: 0; margin-top: calc(100% - 66px); width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; opacity: 0; transform: translateY(10px) scale(.9); transition: .35s var(--spring); box-shadow: 0 10px 24px -6px var(--accent); }
 .card:hover .fab { opacity: 1; transform: none; }
 
 .cover { background: var(--surface-2); position: relative; overflow: hidden; flex: none; }
@@ -533,9 +533,9 @@ body.eco .lyrics p.active { color: var(--lit); background: none; }
 .rec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .rec-head h3 { margin: 0; }
 .rec-head small { color: var(--muted); }
-.rec-scroll { display: grid; grid-auto-flow: column; grid-auto-columns: 168px; gap: 14px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.rec-scroll { display: grid; grid-auto-flow: column; grid-auto-columns: 168px; gap: 14px; overflow-x: auto; margin-top: -6px; padding: 6px 0 8px; scroll-snap-type: x proximity; }
 .rec-scroll .card { scroll-snap-align: start; }
-.rec-skel { height: 220px; border-radius: 18px; background: linear-gradient(90deg, var(--surface), var(--surface-2), var(--surface)); background-size: 200% 100%; animation: skel 1.4s linear infinite; }
+.rec-skel { padding-top: calc(100% + 50px); border-radius: 18px; background: linear-gradient(90deg, var(--surface), var(--surface-2), var(--surface)); background-size: 200% 100%; animation: skel 1.4s linear infinite; }
 @keyframes skel { to { background-position: -200% 0; } }
 
 .onb { width: min(760px, 94vw); padding: 28px; max-height: 86vh; overflow-y: auto; }
@@ -1552,3 +1552,21 @@ body.video .gift-stage { padding-right: 364px; }
 .community-preference label{display:flex;align-items:center;gap:8px;cursor:pointer}
 .community-preference input{accent-color:var(--accent)}
 .community-preference .hint{margin:10px 0 0}
+
+.card .mix-cover, .pl-cover.mix-cover { position: relative; overflow: hidden; }
+.card .cover.mix-cover::before, .pl-cover.mix-cover::before { content: ""; display: block; position: absolute; inset: 0; background: linear-gradient(transparent 35%, #0009 90%), linear-gradient(200deg, transparent 30%, var(--tone) 100%), #0002; }
+.mix-cover em { position: absolute; left: 0; right: 0; bottom: 0; padding: 11px; font-style: normal; font-weight: 800; font-size: 17px; line-height: 1.08; letter-spacing: -.4px; color: #fff; text-align: left; overflow-wrap: anywhere; text-shadow: 0 2px 10px #0009; transition: transform .35s var(--spring); }
+@media (hover: hover) { .card:hover .mix-cover em { transform: translateY(-46px); } }
+.mix-cover em::before { content: ""; display: block; width: 22px; height: 4px; margin-bottom: 8px; border-radius: 2px; background: #fff; }
+.pl-cover.big.mix-cover em { padding: 16px; font-size: 26px; }
+.share-plays { color: var(--muted); font-size: 13px; }
+[data-share-list].on { border-color: var(--accent); }
+.rec-scroll .card { display: flex; flex-direction: column; justify-content: flex-start; }
+.rec-scroll .card .cover { flex: none; }
+.rec-scroll .card span:not(.fab) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rec-tools { display: flex; align-items: center; gap: 2px; flex: none; }
+.rec-tools .chip { margin-right: 6px; }
+.rec-tools .icon svg { width: 20px; height: 20px; }
+.rec-tools [data-shelf-go="-1"] svg { transform: scaleX(-1); }
+.rec-row.short [data-shelf-go] { display: none; }
+@media (hover: none) { [data-shelf-go] { display: none; } }

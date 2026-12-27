@@ -75,7 +75,61 @@ Crystal.plugin({
     const playable = list => (list || []).filter(t => t.title && t.artist).map(t => ({ ...toTrack(t), src: t.preview || "" }));
     const rows = path => jsonp(path).then(r => r.data || []);
     const soft = path => rows(path).catch(() => []);
+    const PACE = 150;
+    const LISTS = 18;
+    const FAMOUS = 10000;
+    let free = 0;
+    const calmly = async path => {
+      const at = Math.max(Date.now(), free);
+      free = at + PACE;
+      await new Promise(done => setTimeout(done, at - Date.now()));
+      return jsonp(path);
+    };
+    const calmRows = path => calmly(path).then(r => r.data || []);
+    const kept = (most, make) => {
+      const jobs = new Map();
+      return key => {
+        if (!jobs.has(key)) {
+          if (jobs.size >= most) jobs.delete(jobs.keys().next().value);
+          const job = make(key);
+          jobs.set(key, job);
+          job.catch(() => jobs.delete(key));
+        }
+        return jobs.get(key);
+      };
+    };
+    const knownArtist = kept(300, async name => {
+      const { norm, latin } = Crystal.artists;
+      const found = (await rows(`search/artist?q=${encodeURIComponent(name)}&limit=6`)).sort((a, b) => b.nb_fan - a.nb_fan);
+      const wanted = norm(name);
+      return found.find(a => norm(a.name) === wanted) || found.find(a => latin(a.name) === latin(name))
+        || found.find(a => wanted.length > 4 && a.nb_fan > FAMOUS && norm(a.name).endsWith(` ${wanted}`)) || null;
+    });
+    const artistOf = name => knownArtist(Crystal.artists.lead(name));
+    const about = async (name, path, ask = rows) => {
+      const a = await artistOf(name);
+      return a ? ask(`artist/${a.id}/${path}`) : [];
+    };
+    const toRelease = (a, by = "") => ({ id: a.id, title: a.title, artist: a.artist?.name || by, date: a.release_date || "", kind: a.record_type || "album", fans: a.fans || 0, art: a.cover_big || "" });
+    const releases = kept(60, async name => {
+      const a = await artistOf(name);
+      return a ? (await calmRows(`artist/${a.id}/albums?limit=60`)).map(x => toRelease(x, a.name)) : [];
+    });
+
     Crystal.services.catalog = {
+      artist: async name => { const a = await artistOf(name); return a && { ...toArtist(a), art: a.picture_big || "" }; },
+      albumsBy: releases,
+      near: async name => (await about(name, "related?limit=12")).map(a => a.name),
+      top: async (name, n) => playable(await about(name, `top?limit=${n}`)),
+      chart: async () => (await calmRows("chart/0/albums?limit=20")).map(a => toRelease(a)),
+      listsWith: async names => {
+        const all = await Promise.all(names.map(name => about(name, "playlists?limit=12", calmRows).catch(() => [])));
+        const longest = Math.max(0, ...all.map(x => x.length));
+        const mixed = Array.from({ length: longest }, (_, i) => all.map(x => x[i]).filter(Boolean)).flat();
+        const found = [...new Map(mixed.map(p => [p.id, p])).values()].slice(0, LISTS);
+        const full = await Promise.all(found.map(p => calmly(`playlist/${p.id}?limit=1`).catch(() => null)));
+        return unique(full.filter(p => p && p.nb_tracks >= 15 && p.nb_tracks <= 400).sort((a, b) => b.fans - a.fans).map(p => ({ ...toList(p), art: p.picture_big || "", sub: p.fans ? fans(p.fans) : songs(p.nb_tracks) })));
+      },
       find: async (name, q) => {
         const text = encodeURIComponent(q);
         const [artists, albums, lists] = await Promise.all([soft(`search/artist?q=${encodeURIComponent(name)}&limit=20`), soft(`search/album?q=${text}&limit=30`), soft(`search/playlist?q=${text}&limit=20`)]);

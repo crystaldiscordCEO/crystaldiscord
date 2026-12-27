@@ -57,7 +57,7 @@ Crystal.plugin({
       save();
       const after = top(profile.genres, 1)[0]?.[0];
       if (after && before && after !== before) {
-        recCache.clear();
+        shelves.forget();
         api.ui.toast(`Твой вкус сместился: теперь больше ${byId[after].name.toLowerCase()}`);
       }
     };
@@ -83,117 +83,53 @@ Crystal.plugin({
     api.on("ended", t => { if (t) { t.ended = true; bump(t, 2); } });
     api.on("like", ({ track, liked }) => bump(track, liked ? 6 : -4));
 
-    const providers = () => [...Crystal.registry.search.values()].filter(p => p.id !== "youtube" && !p.solo && !p.slow?.());
-    const recCache = new Map();
-    const LS_TTL = 6 * 3600 * 1000;
-    const MIN_ROW = 4;
+    const { shelves, explore } = Crystal;
+    const SKELETONS = '<div class="rec-skel"></div>'.repeat(6);
+    const ARROW = '<svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5L8 17l5-5-5-5z"/></svg>';
+    const ARROWS = `<button class="icon" data-shelf-go="-1" title="Листать влево">${ARROW}</button><button class="icon" data-shelf-go="1" title="Листать вправо">${ARROW}</button>`;
+    const places = new Map();
+    let watch = null;
+    api.onDispose(() => watch?.disconnect());
 
-    const norm = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const isCyrillic = s => /[а-яёіїєґ]/i.test(s);
-    const isBy = name => t => {
-      if (isCyrillic(name)) return true;
-      const wanted = norm(name);
-      const raw = String(t.artist || "");
-      return norm(raw) === wanted
-        || raw.split(/\s*(?:,|&|\/|\bfeat\.?|\bft\.?)\s*/i).some(part => norm(part) === wanted)
-        || norm(raw.slice(0, name.length)) === wanted && /^\s*[,&]/.test(raw.slice(name.length));
+    const fill = (el, box, row, cards) => {
+      const seen = new Set([...el.querySelectorAll("[data-open]")].map(x => x.dataset.open));
+      const fresh = (cards || []).filter(x => !seen.has(`${x.type}:${x.id}`));
+      const line = box.querySelector(".rec-scroll");
+      if (fresh.length) line.innerHTML = fresh.map(explore.card).join("");
+      else if (cards && row.none?.()) line.outerHTML = `<div class="empty">${row.none()}</div>`;
+      else box.remove();
+      if (!el.querySelector(".rec-row")) el.innerHTML = '<div class="rec-row"><div class="empty">Каталог сейчас не отвечает<br><br><button class="btn ghost" data-taste-refresh>Обновить</button></div></div>';
     };
-
-    const interleave = lists => {
-      const out = [];
-      const max = Math.max(0, ...lists.map(l => l.length));
-      for (let i = 0; i < max; i++) lists.forEach(l => { if (l[i]) out.push(l[i]); });
-      return out;
+    const settle = box => {
+      const line = box.querySelector(".rec-scroll");
+      box.classList.toggle("short", !line || line.scrollWidth <= line.clientWidth);
+      if (line) line.scrollLeft = places.get(box.dataset.shelf) || 0;
     };
-
-    const find = async (q, { from = providers(), keep = () => true } = {}) => {
-      let failed = 0;
-      const res = await Promise.all(from.map(p => Promise.resolve().then(() => p.search(q)).then(found => found.filter(keep).slice(0, 10).map(t => ({ ...t, provider: p.id }))).catch(() => { failed++; return []; })));
-      const items = interleave(res);
-      if (!items.length && failed) throw new Error("Каталог не отвечает");
-      return items;
-    };
-
-    const genreTracks = async r => {
-      const open = providers();
-      const jobs = [
-        ...r.artists.map(a => find(a, { keep: isBy(a) }).then(list => list.slice(0, 5))),
-        ...(open.length ? [find(r.q, { from: open }).then(list => list.slice(0, 5))] : [])
-      ];
-      const done = await Promise.allSettled(jobs);
-      const items = interleave(done.map(d => d.value || []));
-      if (items.length >= MIN_ROW) return items;
-      return [...items, ...await find(r.q)];
-    };
-
-    const rowTracks = r => {
-      const key = [r.q, ...(r.artists || [])].join("|");
-      if (!recCache.has(key)) recCache.set(key, loadRow(key, r).catch(e => { recCache.delete(key); throw e; }));
-      return recCache.get(key);
-    };
-
-    const loadRow = async (key, r) => {
-      const stored = api.storage.get("rc." + key, null);
-      let items;
-      if (stored && Date.now() - stored.at < LS_TTL && !stored.items.some(t => t.source === "apple")) items = stored.items;
-      else {
-        items = r.artists ? await genreTracks(r) : await find(r.q, { keep: isBy(r.q) });
-        const seen = new Set();
-        items = items.filter(t => { const k = norm(t.artist + " " + t.title); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 14);
-        if (items.length >= MIN_ROW) api.storage.set("rc." + key, { at: Date.now(), items });
-      }
-      return items.map(t => api.lib.makeTrack({ ...t, tasteGenre: r.genre }));
-    };
-
-    const rotate = (list, n, seed) => Array.from({ length: Math.min(n, list.length) }, (_, i) => list[(seed + i) % list.length]);
-
-    const rows = () => {
-      const out = [];
-      const gs = top(profile.genres, 3);
-      const as = top(profile.artists, 3);
-      const daySeed = new Date().getDate();
-      if (gs[0]) { const g = byId[gs[0][0]]; out.push({ title: `${g.emoji} ${g.name} для тебя`, hint: "Твой главный жанр", q: g.q[daySeed % g.q.length], artists: rotate(g.artists, 3, daySeed), genre: g.id }); }
-      if (as[0]) out.push({ title: `Потому что ты слушаешь ${as[0][0]}`, hint: "Похожее и лучшее", q: as[0][0], genre: null });
-      if (gs[1]) { const g = byId[gs[1][0]]; out.push({ title: `${g.emoji} Микс: ${g.name}`, hint: "Второй любимый жанр", q: g.q[(daySeed + 1) % g.q.length], artists: rotate(g.artists, 3, daySeed), genre: g.id }); }
-      if (as[1]) out.push({ title: `Еще от ${as[1][0]}`, hint: "Из твоих артистов", q: as[1][0], genre: null });
-      if (gs[0]) {
-        const g = byId[gs[0][0]];
-        const fresh = g.artists.filter(a => !(a in profile.artists));
-        if (fresh.length) { const a = fresh[daySeed % fresh.length]; out.push({ title: `Открытие дня: ${a}`, hint: `Еще не слушал, но в духе ${g.name.toLowerCase()}`, q: a, genre: g.id }); }
-      }
-      if (gs[2]) { const g = byId[gs[2][0]]; out.push({ title: `${g.emoji} Немного ${g.name.toLowerCase()}`, hint: "Для разнообразия", q: g.q[0], artists: rotate(g.artists, 3, daySeed), genre: g.id }); }
-      return out;
-    };
-
-    const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>';
-    const lists = new Map();
 
     const renderHome = el => {
+      watch?.disconnect();
       if (!profile?.done) {
         el.innerHTML = `<div class="rec-row"><div class="empty"><b>Расскажи, что ты любишь</b><br>Подберу музыку под твой вкус<br><br><button class="btn" data-taste-start>Выбрать вкус</button></div></div>`;
         return;
       }
-      if (!providers().length) { el.innerHTML = ""; return; }
-      const rs = rows();
-      el.innerHTML = rs.map((r, i) => `<div class="rec-row"><div class="rec-head"><div><h3>${esc(r.title)}</h3><small>${esc(r.hint)}</small></div>${i === 0 ? '<button class="chip" data-taste-refresh>Обновить</button>' : ""}</div>
-        <div class="rec-scroll" data-rec="${i}">${'<div class="rec-skel"></div>'.repeat(6)}</div></div>`).join("");
-      rs.forEach(async (r, i) => {
-        const tracks = await rowTracks(r).catch(() => null);
-        const box = el.querySelector(`[data-rec="${i}"]`);
-        if (!box) return;
-        if (!tracks) {
-          box.outerHTML = '<div class="empty">Каталог сейчас не отвечает. Нажми «Обновить» чуть позже</div>';
-          return;
-        }
-        if (!tracks.length) {
-          box.closest(".rec-row").remove();
-          return;
-        }
-        lists.set(String(i), tracks);
-        box.innerHTML = tracks.map((t, j) => `<button class="card" data-rec-play="${i}:${j}"><div class="cover" style="background:${t.cover.tile}"></div><b translate="no">${esc(t.title)}</b><span translate="no">${esc(t.artist)}</span><span class="fab">${PLAY}</span></button>`).join("");
-      });
+      const rows = new Map(shelves.rows().map(row => [row.id, row]));
+      el.innerHTML = [...rows.values()].map((r, i) => `<div class="rec-row" data-shelf="${r.id}"><div class="rec-head"><div><h3>${esc(r.title)}</h3><small>${esc(r.hint)}</small></div><div class="rec-tools">${i ? "" : '<button class="chip" data-taste-refresh>Обновить</button>'}${ARROWS}</div></div><div class="rec-scroll">${SKELETONS}</div></div>`).join("");
+      watch = new IntersectionObserver(list => list.filter(x => x.isIntersecting).forEach(async ({ target: box }) => {
+        watch.unobserve(box);
+        const row = rows.get(box.dataset.shelf);
+        const cards = await row.load().catch(e => { console.warn(`[shelf ${row.id}]`, e.message); return null; });
+        if (!box.isConnected) return;
+        fill(el, box, row, cards);
+        settle(box);
+      }), { root: api.ui.$("#view"), rootMargin: "500px 0px" });
+      const boxes = [...el.querySelectorAll("[data-shelf]")].map(box => [box, rows.get(box.dataset.shelf)]);
+      const known = boxes.filter(([, row]) => row.cards);
+      known.forEach(([box, row]) => fill(el, box, row, row.cards));
+      known.forEach(([box]) => settle(box));
+      boxes.filter(([, row]) => !row.cards).forEach(([box]) => watch.observe(box));
     };
 
+    Object.keys(localStorage).filter(k => k.startsWith("cf.plugin.taste.rc.")).forEach(k => localStorage.removeItem(k));
     api.on("home", renderHome);
 
     Crystal.services = Crystal.services || {};
@@ -201,20 +137,24 @@ Crystal.plugin({
     api.onDispose(() => { delete Crystal.services.taste; });
 
     const onClick = e => {
-      const p = e.target.closest("[data-rec-play]");
-      if (p) {
-        const [i, j] = p.dataset.recPlay.split(":");
-        const list = lists.get(i);
-        if (list) api.player.playList(list, +j);
-        return;
-      }
       if (e.target.closest("[data-taste-start]")) { onboarding(); return; }
       if (e.target.closest("[data-taste-refresh]")) {
-        recCache.clear();
-        Object.keys(localStorage).filter(k => k.startsWith("cf.plugin.taste.rc.")).forEach(k => localStorage.removeItem(k));
+        shelves.forget(1);
+        places.clear();
         api.ui.render();
+        return;
       }
+      const go = e.target.closest("[data-shelf-go]");
+      if (!go) return;
+      const line = go.closest(".rec-row").querySelector(".rec-scroll");
+      line.scrollBy({ left: go.dataset.shelfGo * line.clientWidth * 0.85, behavior: api.state.eco ? "auto" : "smooth" });
     };
+    const onSlide = e => {
+      const shelf = e.target.closest?.("[data-shelf]");
+      if (shelf) places.set(shelf.dataset.shelf, e.target.scrollLeft);
+    };
+    api.ui.$("#view").addEventListener("scroll", onSlide, { capture: true, passive: true });
+    api.onDispose(() => api.ui.$("#view").removeEventListener("scroll", onSlide, { capture: true }));
     document.addEventListener("click", onClick);
     api.onDispose(() => document.removeEventListener("click", onClick));
 
@@ -261,7 +201,7 @@ Crystal.plugin({
           picked.forEach(gid => { profile.genres[gid] = Math.max(10, old.genres[gid] || 0); });
           artists.forEach(a => { profile.artists[a] = Math.max(8, old.artists[a] || 0); });
           save();
-          recCache.clear();
+          shelves.forget();
           close();
           api.ui.toast("Готово! Рекомендации на главной");
           api.ui.navigate("home");
@@ -289,7 +229,7 @@ Crystal.plugin({
             <div><h3>Жанры</h3><div class="taste-bars">${gs.map(([g, v]) => `<div class="stat"><small>${byId[g].emoji} ${esc(byId[g].name)}</small>${bar(v, mg)}</div>`).join("")}</div></div>
             <div><h3>Артисты</h3><div class="taste-bars">${as.map(([a, v]) => `<div class="stat"><small>${esc(a)}</small>${bar(v, ma)}</div>`).join("") || '<div class="empty">Послушай что-нибудь</div>'}</div></div>
           </div>`;
-        view.querySelector("[data-taste-reset]").onclick = () => { profile = null; api.storage.set("profile", null); recCache.clear(); onboarding(); };
+        view.querySelector("[data-taste-reset]").onclick = () => { profile = null; api.storage.set("profile", null); shelves.forget(); onboarding(); };
       }
     });
 
@@ -297,8 +237,8 @@ Crystal.plugin({
 
     if (!profile?.done) api.timeout(onboarding, 600);
     api.storage.watch("profile", next => {
+      if (!profile?.done) shelves.forget();
       profile = next;
-      recCache.clear();
       if (profile?.done) close();
     });
   }

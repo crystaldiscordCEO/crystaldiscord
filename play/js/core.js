@@ -313,10 +313,12 @@ const ICONS = {
   trash: '<svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z"/></svg>'
 };
 
+const collage = arts => arts.map((art, i) => `${artUrl(art, "row")} ${["left top", "right top", "left bottom", "right bottom"][i]}/50% 50% no-repeat`).join(", ");
+
 function playlistCover(p, tracks) {
   if (p.art) return artCss(p.art, "tile");
   const arts = tracks.filter(t => t.art).slice(0, 4);
-  if (!p.icon && arts.length >= 4) return arts.map((t, i) => `${artUrl(t.art, "row")} ${["left top", "right top", "left bottom", "right bottom"][i]}/50% 50% no-repeat`).join(", ");
+  if (!p.icon && arts.length >= 4) return collage(arts.map(t => t.art));
   if (!p.icon && arts.length) return arts[0].cover.tile;
   return p.color;
 }
@@ -332,8 +334,9 @@ function playlists() {
   });
 }
 
+const TILES = 6;
 const ownName = p => (p.mine ? ' translate="no"' : "");
-const quickLists = () => `<div class="quick" style="margin-top:0">${playlists().map(p => `<button class="quick-item" data-pl="${p.id}"${ownName(p)}>${plCover(p)}${esc(p.name)}</button>`).join("")}</div>`;
+const quickLists = (most = Infinity) => `<div class="quick" style="margin-top:0">${playlists().slice(0, most).map(p => `<button class="quick-item" data-pl="${p.id}"${ownName(p)}>${plCover(p)}${esc(p.name)}</button>`).join("")}</div>`;
 const plCover = (p, cls = "") => `<span class="pl-cover ${cls}" style="background:${esc(p.coverCss)}">${p.icon && !p.art ? p.icon : ""}</span>`;
 
 function shuffleArr(a) {
@@ -1373,20 +1376,14 @@ const coreViews = {
     const hour = new Date().getHours();
     const hi = hour < 6 ? "Доброй ночи" : hour < 12 ? "Доброе утро" : hour < 18 ? "Добрый день" : "Добрый вечер";
     albums = albumsOf(state.tracks);
-    const pick = current() || state.tracks[hash(new Date().toDateString()) % state.tracks.length];
     currentList = tracksFor("all");
-    const hero = pick ? `<div class="hero"><canvas class="hero-bg" data-soft="${esc(pick.cover.css)}"></canvas>
-        <div class="cover" style="background:${pick.cover.tile}"></div>
-        <div><small>${current() ? "Сейчас играет" : "Трек дня"}</small><h2 translate="no">${esc(pick.title)}</h2><p translate="no">${esc([pick.artist, pick.album].filter(Boolean).join(" · "))}</p>
-        <button class="btn" data-play-id="${pick.id}">${PLAY_SVG}Слушать</button> <button class="btn ghost" data-view-go="plugins">Плагины</button></div></div>` : "";
-    view.innerHTML = `<h1>${hi}</h1><div class="sub">${currentList.length ? "Подборка на сегодня собрана из твоей медиатеки" : "Найди трек в поиске или включи волну. Лайкнутое появится здесь"}</div>
-      ${hero}
+    const lists = playlists().length;
+    view.innerHTML = `<h1>${hi}</h1><div class="sub">Миксы, альбомы и плейлисты под твой вкус</div>
+      <div id="homeTop"></div>
+      <div class="rec-row"><div class="rec-head"><h3>Твои плейлисты</h3>${lists > TILES ? `<button class="chip" data-lists-all>Показать все: ${lists}</button>` : ""}</div>${quickLists(TILES)}</div>
       <div id="homeExtra"></div>
-      <h3>Твои плейлисты</h3>
-      ${quickLists()}
-      ${albums.length ? `<h3>Альбомы для тебя</h3>
-      <div class="cards">${albumCards(0, ALBUMS)}</div>${albums.length > ALBUMS ? `<button class="btn ghost more-albums" data-albums-more="${ALBUMS}">${albumsLeft(ALBUMS)}</button>` : ""}` : ""}
-      ${currentList.length ? `<h3>Все треки</h3>${trackTable(currentList)}` : ""}`;
+      ${albums.length ? `<h3>Альбомы из твоей медиатеки</h3>
+      <div class="cards">${albumCards(0, ALBUMS)}</div>${albums.length > ALBUMS ? `<button class="btn ghost more-albums" data-albums-more="${ALBUMS}">${albumsLeft(ALBUMS)}</button>` : ""}` : ""}`;
   },
   search(view) {
     const q = state.query.trim().toLowerCase();
@@ -1409,7 +1406,7 @@ const coreViews = {
     view.innerHTML = `<div class="pl-hero"><canvas class="hero-bg" data-soft="${esc(p.coverCss)}"></canvas>${pr?.edit ? `<button class="pl-change" data-pl-edit="${esc(p.id)}" title="Изменить название и аватарку">${plCover(p, "big")}<span>${ICONS.edit}Изменить</span></button>` : plCover(p, "big")}
       <div><small>${esc(p.source ? "Плейлист · из " + p.source : p.kind || "Плейлист")}</small><h2 class="${p.name.length > 32 ? "long" : ""}"${ownName(p)}>${esc(p.name)}</h2>
       <p>${countSongs(p.n)}${mins ? ` · ${mins >= 60 ? Math.floor(mins / 60) + " ч " + (mins % 60) + " мин" : mins + " мин"}` : ""}</p>
-      <div class="pl-actions">${p.n ? `<button class="btn" data-play-list="1">${PLAY_SVG}Слушать</button><button class="btn ghost" data-play-shuffle>${ICONS.shuffle}Перемешать</button>` : ""}${pr?.edit ? `<button class="btn ghost" data-pl-edit="${esc(p.id)}">${ICONS.edit}Изменить</button>` : ""}${pr?.onDelete ? `<button class="icon" data-pl-delete="${esc(p.id)}" title="Удалить плейлист">${ICONS.trash}</button>` : ""}</div><div class="pl-full" id="plFull" role="status" hidden></div></div></div>
+      <div class="pl-actions">${p.n ? `<button class="btn" data-play-list="1">${PLAY_SVG}Слушать</button><button class="btn ghost" data-play-shuffle>${ICONS.shuffle}Перемешать</button>` : ""}${pr?.edit ? `<button class="btn ghost" data-pl-edit="${esc(p.id)}">${ICONS.edit}Изменить</button>` : ""}${pr?.onDelete ? `<button class="icon" data-pl-delete="${esc(p.id)}" title="Удалить плейлист">${ICONS.trash}</button>` : ""}${Crystal.shared?.button(p.id) || ""}</div><div class="pl-full" id="plFull" role="status" hidden></div></div></div>
       ${trackTable(currentList, "main", { drop: pr?.remove ? p.id : "" })}`;
     paintFull();
     if (currentList.some(t => worthMatching(t))) sweep(p.id);
@@ -1801,7 +1798,7 @@ function settingRow(key, title, hint) {
 
 function renderSide() {
   document.body.classList.toggle("searching", state.view === "search");
-  $$(".nav-item[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === (state.view === "explore" ? "search" : state.view)));
+  $$(".nav-item[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === (state.view === "explore" ? Crystal.explore.from() : state.view)));
   $$(".nav-item[data-page]").forEach(b => b.classList.toggle("active", state.view === "page" && b.dataset.page === state.param));
   $("#playlists").innerHTML = playlists().map(p => `<button class="pl-item ${state.view === "playlist" && state.param === p.id ? "active" : ""}" data-pl="${p.id}">${plCover(p)}<span><bdi${ownName(p)}>${esc(p.name)}</bdi><small>${p.source ? esc(p.source) + " · " : "Плейлист · "}${p.n}</small></span></button>`).join("");
   const pages = [...registry.pages].filter(([, p]) => !p.hidden);
@@ -2102,6 +2099,12 @@ function bindCore() {
       else Crystal.myPlaylists.editor({ id: pe.dataset.plEdit });
       return;
     }
+    const rest = t.closest("[data-lists-all]");
+    if (rest) {
+      rest.closest(".rec-row").querySelector(".quick").outerHTML = quickLists();
+      rest.remove();
+      return;
+    }
     const more = t.closest("[data-albums-more]");
     if (more) {
       const from = +more.dataset.albumsMore;
@@ -2285,7 +2288,7 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.2.9",
+  version: "1.3.0",
   lang, state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {
@@ -2305,7 +2308,7 @@ window.Crystal = {
   player: { toggleLike, play, pause, toggle, next: () => next(false), prev, seek, louder, current, playing, outside, deaf, passTo, park, playList, enqueue, dequeue, reorder, arrange, relay, setShuffle, restore, queue: queueInfo, isLiked, load, setFeeder: fn => { feeder = fn; return () => { if (feeder === fn) feeder = null; }; }, setPauseHook: fn => { pauseHook = fn; return () => { if (pauseHook === fn) pauseHook = null; }; } },
   icons: ICONS,
   ui: { trackTable, countSongs, setList, searchAgain, confirmInline, pasteLyrics, shiftLyrics, refreshLyrics: () => { state.lyricIndex = -1; if (state.tab === "lyrics") renderPanel(); renderFsLyrics(); syncLyrics(true); }, renderOnline, render, renderSide, navigate, toast, popover, closePopover, renderPanel, openPanel, syncLyrics, drawWave, setTheme, setSetting, openFullscreen: () => Crystal.card.open(), paintSource, sourceName, addCommand, $, $$, esc, fmt },
-  lib: { netFetch, searchIn, aliasOf, makeTrack, reuse, parseLrc, byId, saveRemoteLibrary, isMono, isThemed, tracksFor, playlists, trackKey, sameTrack, packTrack, songOf, songNames, untwin, matchTrack, findVersions, aliases: ALIASES, coverFor, artCss, addFiles, accentFor },
+  lib: { netFetch, searchIn, aliasOf, makeTrack, reuse, parseLrc, byId, saveRemoteLibrary, isMono, isThemed, tracksFor, playlists, trackKey, sameTrack, packTrack, songOf, songNames, untwin, matchTrack, findVersions, aliases: ALIASES, coverFor, artCss, collage, addFiles, accentFor },
   THEMES,
   _boot() {
     restoreRemoteLibrary();

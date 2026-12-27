@@ -91,8 +91,8 @@ Crystal.plugin({
 
     card.addEventListener("click", () => { chosen() ? api.player.toggle() : api.player.playList([song], 0); });
     ["play", "pause", "trackchange"].forEach(name => api.on(name, paint));
-    api.on("home", list => {
-      queueMicrotask(() => (list.parentNode?.querySelector(":scope > .hero") || list).before(card));
+    api.on("home", () => {
+      api.ui.$("#homeTop").append(card);
       ask();
     });
     api.onDispose(() => card.remove());

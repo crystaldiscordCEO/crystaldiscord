@@ -260,10 +260,9 @@ Crystal.plugin({
       sized.disconnect();
     });
 
-    api.on("home", el => {
+    api.on("home", () => {
       card.hidden = false;
-      const hero = el.parentNode.querySelector(":scope > .hero");
-      (hero || el).before(card);
+      api.ui.$("#homeTop").prepend(card);
       paint();
     });
 
