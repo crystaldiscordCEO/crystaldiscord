@@ -1743,6 +1743,8 @@ CRYSTALFY_LANG.learn({
 
     "Язык": "Language",
     "Меню и кнопки. Песни, тексты и сообщения остаются как есть": "Menus and buttons. Songs, lyrics and messages stay as they are",
+    "Песни с YouTube снова включаются": "YouTube songs start again",
+    "На iPhone они могли не начаться совсем. Теперь это исправлено": "On iPhone they could fail to start at all. That is fixed now",
     "Лишнее из плейлиста одним нажатием": "Clean up a playlist in one click",
     "Корзина рядом с песней убирает ее из плейлиста. Если поспешил, внизу есть кнопка «Вернуть»": "The bin next to a song removes it from the playlist. If that was too quick, there is a “Restore” button below",
     "Crystalfy на английском": "Crystalfy in English",

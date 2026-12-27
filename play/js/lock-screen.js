@@ -17,6 +17,7 @@
   let told = { at: 0, time: 0, duration: 0 };
   let resting = 0;
   let turning = 0;
+  let free = false;
 
   const wanted = () => !media.paused && player.playing()?.engine !== "youtube";
   const length = () => media.duration || player.playing()?.duration || 0;
@@ -92,7 +93,8 @@
   }
 
   document.addEventListener("click", () => {
-    silences.forEach(x => { if (!x.readyState) x.load(); });
+    silences.forEach(x => { if (!free || !x.readyState) x.load(); });
+    free = true;
     [300, 600, 900].forEach(ms => setTimeout(() => sound(wanted() || !hush.paused), ms));
   }, true);
 

@@ -20,19 +20,32 @@ Crystal.plugin({
     api.ui.css(".sc-holder { position: fixed; left: 0; top: 0; width: 300px; height: 166px; opacity: 0; pointer-events: none; z-index: -1; }");
 
     const SERVER_WAIT = 60;
-    let serverRests = 0;
-    const askServer = async body => {
-      const { supabaseUrl, supabaseKey } = window.CRYSTALFY_CONFIG || {};
-      if (!supabaseUrl || Date.now() < serverRests) return null;
+    const OLD_SERVER_WAIT = 86400;
+    const SECOND_TRY = 1500;
+    const rests = { search: 0, play: 0 };
+    const resting = what => !window.CRYSTALFY_CONFIG?.supabaseUrl || Date.now() < rests[what];
+    const callServer = async (what, body, tries = 1) => {
+      if (resting(what)) return null;
+      const { supabaseUrl, supabaseKey } = window.CRYSTALFY_CONFIG;
       let wait = SERVER_WAIT;
       try {
         const r = await api.lib.netFetch(`${supabaseUrl}/functions/v1/soundcloud`, { method: "POST", headers: { apikey: supabaseKey, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(9000) });
         const answer = await r.json();
-        if (r.ok) return { list: answer.tracks.map(mapTrack), next: answer.next };
-        wait = answer.wait || SERVER_WAIT;
-      } catch (e) { console.warn("[soundcloud]", e.message); }
-      serverRests = Date.now() + wait * 1000;
+        if (r.ok) return answer;
+        wait = answer.wait || (what === "play" && r.status === 400 ? OLD_SERVER_WAIT : SERVER_WAIT);
+      } catch (e) {
+        console.warn("[soundcloud]", e.message);
+        if (tries > 1) {
+          await new Promise(done => setTimeout(done, SECOND_TRY));
+          return callServer(what, body, tries - 1);
+        }
+      }
+      rests[what] = Date.now() + wait * 1000;
       return null;
+    };
+    const askServer = async body => {
+      const answer = await callServer("search", body);
+      return answer && { list: answer.tracks.map(mapTrack), next: answer.next };
     };
 
     const mapTrack = x => ({
@@ -419,10 +432,14 @@ Crystal.plugin({
       const PATIENCE = 2500;
       const SILENCE = 15000;
       const QUIET = 10000;
+      const FRESH = 30000;
       const windows = new Map();
+      const barred = new Set();
+      const speaker = new Audio();
       const ask = api.ui.element('<button class="btn sc-ask" hidden>Нажми, чтобы включить</button>');
       let now = null;
       let tap = false;
+      let turns = 0;
       api.ui.css(`
         .sc-ask { position: fixed; left: 50%; bottom: calc(var(--dock, 0px) + var(--mini, 96px) + var(--low, 0px) + 22px); transform: translateX(-50%); z-index: 58; white-space: nowrap; background: var(--accent); box-shadow: 0 14px 40px -10px #000; }
         .sc-ask[hidden], body.card-open .sc-ask { display: none; }
@@ -483,7 +500,7 @@ Crystal.plugin({
         const next = refs(index + 1, index + 1 + AHEAD * 2).slice(0, AHEAD);
         const keep = [...refs(index - 1, index), ...next];
         [...windows.keys()].filter(ref => windows.get(ref) !== now && !keep.includes(ref)).forEach(close);
-        next.forEach(open);
+        if (resting("play")) next.forEach(open);
       };
 
       const invite = async () => {
@@ -513,9 +530,45 @@ Crystal.plugin({
         now.widget.pause();
       };
 
+      const own = {
+        ready: true,
+        free: true,
+        widget: {
+          play: () => speaker.play().catch(e => { if (own === now && e.name === "NotAllowedError") refuse(own); }),
+          pause: () => speaker.pause(),
+          seekTo: ms => { speaker.currentTime = ms / 1000; },
+          setVolume: v => { speaker.volume = Math.min(1, v / 100); }
+        }
+      };
+
+      const again = async () => {
+        const { song, at } = own;
+        const turn = turns + 1;
+        await engine.load(song);
+        if (turn !== turns || !now) return;
+        if (at) engine.currentTime = at;
+        engine.play();
+      };
+
+      const hear = (name, fn) => speaker.addEventListener(name, () => { if (own === now) fn(); });
+      hear("play", () => { own.paused = false; emit("play"); });
+      hear("pause", () => { own.paused = true; emit("pause"); });
+      hear("loadedmetadata", () => { own.length = speaker.duration; emit("loadedmetadata"); });
+      hear("timeupdate", () => { own.at = speaker.currentTime; emit("timeupdate"); });
+      hear("ended", () => { own.paused = true; emit("ended"); });
+      hear("error", () => {
+        if (Date.now() - own.since < FRESH) {
+          barred.add(own.song.ref);
+          rests.play = Date.now() + SERVER_WAIT * 1000;
+        }
+        if (speaker.paused) own.since = 0;
+        else again();
+      });
+
       const touch = () => {
         tap = true;
         setTimeout(() => { tap = false; });
+        if (!speaker.src) speaker.load();
         windows.forEach(w => {
           if (w === now || w.free || !w.ready) return;
           w.free = true;
@@ -523,7 +576,9 @@ Crystal.plugin({
         });
       };
 
-      const prepare = () => loadScript().then(arrange, e => console.warn("[soundcloud]", e.message));
+      const prepare = () => {
+        if (own !== now && resting("play")) loadScript().then(arrange, e => console.warn("[soundcloud]", e.message));
+      };
 
       ask.addEventListener("click", () => api.player.play());
       document.addEventListener("click", touch, true);
@@ -531,7 +586,7 @@ Crystal.plugin({
       api.on("trackchange", prepare);
       api.on("matched", prepare);
 
-      return {
+      const engine = {
         get currentTime() { return now?.at || 0; },
         set currentTime(v) { if (now) { now.at = v; now.widget.seekTo(v * 1000); } },
         get duration() { return now?.length || 0; },
@@ -541,7 +596,17 @@ Crystal.plugin({
         async load(t) {
           halt();
           now = null;
+          const turn = ++turns;
+          const known = barred.has(t.ref) || windows.get(t.ref)?.free ? null : await callServer("play", { play: t.ref }, 2);
+          if (turn !== turns) return;
+          if (known?.url) {
+            now = Object.assign(own, { song: t, since: Date.now(), at: 0, paused: true, length: t.duration });
+            speaker.src = known.url;
+            arrange();
+            return;
+          }
           await loadScript();
+          if (turn !== turns) return;
           const w = now = open(t.ref);
           if (w.at) w.widget.seekTo(0);
           Object.assign(w, { at: 0, paused: true, length: t.duration || w.length });
@@ -555,13 +620,15 @@ Crystal.plugin({
           const w = now;
           ask.hidden = true;
           w.free = w.starting = true;
+          if (w === own && Date.now() - own.since > Math.max(FRESH, own.length * 1000)) { again(); return; }
           w.widget.play();
-          expect(w);
+          if (w !== own) expect(w);
         },
         pause: halt,
-        stop() { halt(); now = null; },
+        stop() { turns++; halt(); now = null; },
         rest() { [...windows.keys()].forEach(close); }
       };
+      return engine;
     };
 
     const widgetEngine = {
