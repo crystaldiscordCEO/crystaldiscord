@@ -2,7 +2,7 @@ Crystal.plugin({
   id: "wave",
   name: "Моя волна",
   icon: "🌊",
-  description: "Бесконечное радио по твоему вкусу. Само подбирает следующие треки, учится на лайках и пропусках, а ты выбираешь, откуда брать музыку и какой у волны характер",
+  description: "Бесконечное радио по твоему вкусу. Смотрит на лайки, плейлисты и прослушанное из аккаунта, сразу замечает пропуски и объясняет, почему выбрала песню",
   inspired: "Моя волна в Яндекс Музыке и Spotify Radio",
   tags: ["Поиск", "Удобство"],
   defaultEnabled: true,
@@ -27,12 +27,24 @@ Crystal.plugin({
       { id: "discover", name: "Незнакомое" },
       { id: "popular", name: "Популярное" }
     ];
-    const FALLBACK_GENRES = ["pop", "rap", "electronic"];
+    const COMMON = ["pop", "rap", "electronic"];
+    const WHY = { song: "похоже на", artist: "ты любишь", near: "рядом с" };
+    const BATCH = 9;
+    const PATIENCE = 4000;
+    const DEADLINE = 12000;
+    const JUST = 60;
+    const TOP = 40;
+    const FANS = 300;
+    const PLAYS = 100000;
 
     const sources = () => api.storage.get("sources", ["soundcloud", "audius", "deezer"]);
     const mood = () => api.storage.get("mood", "mix");
     const picks = Crystal.picks;
-    const waveIds = new Set();
+    const { learn, session, seedsOf, choose, favorites, blend, spread, opener, draw: sample, whoOf } = Crystal.myWave;
+    const { nameOf } = Crystal.mixing;
+    const { norm, lead } = Crystal.artists;
+    const whys = new Map();
+    let now = session();
     let active = false;
     let loading = false;
     let filling = null;
@@ -40,135 +52,153 @@ Crystal.plugin({
     let banBtn = null;
 
     const taste = () => Crystal.services?.taste;
-    const keyOf = t => api.lib.trackKey(t);
+    const shop = () => Crystal.services?.catalog;
+    const cloud = () => Crystal.services?.soundcloud;
+    const has = id => sources().includes(id);
     const pick = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+    const wait = ms => new Promise(done => setTimeout(done, ms));
 
-    const jsonp = url => new Promise((resolve, reject) => {
-      const cb = "cfwv" + Math.random().toString(36).slice(2);
-      const s = document.createElement("script");
-      const cleanup = () => { clearTimeout(timer); delete window[cb]; s.remove(); };
-      const timer = setTimeout(() => { cleanup(); reject(new Error("нет ответа")); }, 9000);
-      window[cb] = d => { cleanup(); resolve(d); };
-      s.onerror = () => { cleanup(); reject(new Error("сеть недоступна")); };
-      s.src = url + (url.includes("?") ? "&" : "?") + "output=jsonp&callback=" + cb;
-      document.head.appendChild(s);
-    });
-
-    const deezerTrack = t => ({
-      id: "dz_" + t.id,
-      title: t.title_short || t.title,
-      artist: t.artist?.name || "",
-      album: t.album?.title || "",
-      art: t.album?.cover_xl || t.album?.cover_big || "",
-      duration: t.duration || 0,
-      src: t.preview || null,
-      preview: true,
-      link: t.link,
-      provider: "deezer",
-      source: "deezer"
-    });
-
-    const deezer = async (seed, discover) => {
-      const base = "https://api.deezer.com";
-      if (seed.kind === "query") {
-        const d = await jsonp(`${base}/search?q=${encodeURIComponent(seed.value)}&limit=25`);
-        return pick(d.data || [], 4).map(deezerTrack);
-      }
-      const a = await jsonp(`${base}/search/artist?q=${encodeURIComponent(seed.value)}&limit=1`);
-      const artist = a.data?.[0];
-      if (!artist) return [];
-      let ids = [artist.id];
-      if (discover) {
-        const rel = await jsonp(`${base}/artist/${artist.id}/related?limit=12`);
-        ids = pick((rel.data || []).map(r => r.id), 2);
-      }
-      const tops = await Promise.all(ids.map(id => jsonp(`${base}/artist/${id}/top?limit=10`).catch(() => ({ data: [] }))));
-      return tops.flatMap(d => pick(d.data || [], 2)).map(deezerTrack);
-    };
-
-    const lastfm = async seed => {
+    const lastfm = async (method, about) => {
       const key = api.storage.get("lastfmKey", "");
-      if (!key || seed.kind !== "artist") return [];
-      const base = `https://ws.audioscrobbler.com/2.0/?format=json&api_key=${encodeURIComponent(key)}`;
-      const sim = await (await fetch(`${base}&method=artist.getsimilar&limit=15&artist=${encodeURIComponent(seed.value)}`)).json();
-      const names = pick((sim.similarartists?.artist || []).map(a => a.name), 2);
-      const tops = await Promise.all(names.map(n => fetch(`${base}&method=artist.gettoptracks&limit=10&artist=${encodeURIComponent(n)}`).then(r => r.json()).catch(() => ({}))));
-      return tops.flatMap(d => pick(d.toptracks?.track || [], 2)).map(t => ({
-        id: "lf_" + (t.mbid || (t.artist?.name + "_" + t.name)).replace(/\W+/g, "_"),
-        title: t.name,
-        artist: t.artist?.name || "",
-        needsMatch: true,
-        link: t.url,
-        source: "lastfm"
-      }));
+      if (!key) return {};
+      const query = new URLSearchParams({ format: "json", api_key: key, method, autocorrect: 1, limit: 25, ...about });
+      return (await fetch(`https://ws.audioscrobbler.com/2.0/?${query}`)).json();
     };
+    const lastfmTracks = list => (list || []).map(t => ({
+      id: "lf_" + `${t.artist?.name}_${t.name}`.replace(/[^\p{L}\p{N}]+/gu, "_"),
+      title: t.name,
+      artist: t.artist?.name || "",
+      needsMatch: true,
+      link: t.url,
+      source: "lastfm"
+    }));
 
-    const catalog = async (id, seed) => {
-      const p = Crystal.registry.search.get(id);
-      if (!p) return [];
-      const list = p.suggest ? await p.suggest(seed.value) : await p.search(seed.value);
-      return pick(list.slice(0, 12), seed.kind === "artist" ? 3 : 4).map(t => ({ ...t, provider: id }));
-    };
-
-    const seeds = () => {
-      const tz = taste();
-      const prof = tz?.profile() || { genres: {}, artists: {} };
-      const gs = tz ? tz.top(prof.genres, 4).map(([g]) => g) : [];
-      const genres = (gs.length ? gs : FALLBACK_GENRES).filter(g => tz?.byId[g]);
-      const known = tz ? tz.top(prof.artists, 15).map(([a]) => a) : [];
-      const fresh = genres.flatMap(g => tz.byId[g].artists).filter(a => !(a in (prof.artists || {})));
-      const queries = genres.flatMap(g => tz.byId[g].q);
-      const A = list => list.map(value => ({ kind: "artist", value }));
-      const Q = list => list.map(value => ({ kind: "query", value }));
-      const m = mood();
-      if (m === "favorite") return pick(A(known.length ? known : fresh), 4);
-      if (m === "discover") return [...pick(A(fresh), 3), ...pick(A(known), 1).map(s => ({ ...s, related: true }))];
-      if (m === "popular") return pick(Q(queries), 3);
-      return [...pick(A(known), 2), ...pick(A(fresh), 2), ...pick(Q(queries), 1)];
-    };
-
-    const candidates = async (relaxed = false) => {
-      const on = sources();
-      const list = relaxed ? [...seeds(), ...pick(seeds(), 2)] : seeds();
-      const jobs = list.flatMap(seed => on.map(src => {
-        if (src === "deezer") return deezer(seed, seed.related || mood() === "discover");
-        if (src === "lastfm") return lastfm(seed);
-        return catalog(src, seed);
-      }));
-      const lists = await Promise.all(jobs.map(j => j.catch(() => [])));
-      const perArtist = {};
-      const seen = new Set();
-      const out = [];
-      for (const raw of pick(lists.flat(), 999)) {
-        if (!raw?.title) continue;
-        const t = api.lib.makeTrack(raw);
-        const k = keyOf(t);
-        const a = (t.artist || "").toLowerCase();
-        if (seen.has(k) || picks.banned(t) || (!relaxed && picks.heard(t))) continue;
-        if (relaxed && picks.heard(t) && Math.random() < 0.5) continue;
-        if ((perArtist[a] = (perArtist[a] || 0) + 1) > 2) continue;
-        seen.add(k);
-        out.push(t);
+    const songsBy = async (source, name) => {
+      if (source === "deezer") {
+        if (!shop()) return [];
+        if (mood() === "popular") return shop().top(name, 8);
+        const best = (await shop().top(name, TOP)).map((track, i) => ({ track, i }));
+        return sample(best, TOP >> 1, x => 1 / (1 + x.i / 10), Math.random).map(x => x.track);
       }
-      if (!out.length && !relaxed) return candidates(true);
-      return out.slice(0, 10);
+      if (source === "soundcloud" && shop() && has("deezer")) return [];
+      if (source === "lastfm") return lastfmTracks((await lastfm("artist.gettoptracks", { artist: name })).toptracks?.track);
+      const place = Crystal.registry.search.get(source);
+      if (!place) return [];
+      const list = place.suggest ? await place.suggest(name) : (await place.search(name)).filter(t => t.verified && norm(lead(t.artist)) === norm(name));
+      return list.map(t => ({ ...t, provider: t.provider || source }));
+    };
+
+    const songsLike = async t => {
+      if (!cloud()) return [];
+      const ref = t.engine === "soundcloud" ? t.ref : (await cloud().twin({ ...t, duration: t.preview && t.full || t.duration }))?.ref;
+      return ref ? (await cloud().like(ref)).filter(t => !(t.plays < PLAYS)) : [];
+    };
+
+    const QUICK = "soundcloud-all";
+    const findQuickly = async t => {
+      const hit = await Crystal.registry.upgraders.find(u => u.id === QUICK)?.find(t);
+      if (hit) Object.assign(t, hit, { preview: false, needsMatch: false, home: t.home || t.link, upgradedFrom: t.provider || t.source, matchedBy: QUICK });
+      return !!hit;
+    };
+
+    const genuine = async ({ track, why }) => {
+      if (track.source !== "soundcloud" || !shop()) return { track, why };
+      const { performer, title, who } = nameOf(track);
+      const star = await shop().artist(performer).catch(() => null);
+      if (!star || star.fans < FANS) return null;
+      return { why, track: who === norm(lead(track.artist)) ? track : { ...track, artist: star.title, title } };
+    };
+
+    const neighbours = async (name, mine) => {
+      const known = [...await shop()?.near(name).catch(() => []) || []];
+      if (!known.length && has("lastfm")) known.push(...((await lastfm("artist.getsimilar", { artist: name })).similarartists?.artist || []).map(a => a.name));
+      return pick(known.filter(near => { const love = mine.love({ title: "", artist: near }); return mood() === "discover" ? love === 0 : love >= 0; }), 2);
+    };
+
+    const jobsOf = (seed, mine) => {
+      const list = (job, share = 1) => ({ job, weight: seed.weight * share, why: seed.why });
+      const radio = name => (has("deezer") ? [list(() => Crystal.services?.similar?.radio(name) || [], .7)] : []);
+      if (seed.kind === "song") {
+        const { artist, title } = seed.value;
+        return [
+          ...(has("soundcloud") ? [list(() => songsLike(seed.value))] : []),
+          ...(has("lastfm") ? [list(async () => lastfmTracks((await lastfm("track.getsimilar", { artist: lead(artist), track: title })).similartracks?.track))] : []),
+          ...radio(artist)
+        ];
+      }
+      if (seed.kind !== "near") return sources().map(source => list(() => songsBy(source, seed.value)));
+      const names = neighbours(seed.value, mine);
+      return [...radio(seed.value), ...sources().flatMap(source => [0, 1].map(i => list(async () => { const name = (await names)[i]; return name ? songsBy(source, name) : []; })))];
+    };
+
+    const gather = async (seeds, mine) => {
+      const lists = [];
+      const jobs = seeds.flatMap(seed => jobsOf(seed, mine)).map(async ({ job, weight, why }) => {
+        try {
+          const tracks = await job();
+          if (tracks?.length) lists.push({ weight, why, tracks });
+        } catch (e) { console.warn("[wave]", e.message); }
+      });
+      const all = Promise.all(jobs);
+      await Promise.race([all, wait(PATIENCE)]);
+      if (new Set(lists.map(x => x.why)).size < 2) await Promise.race([all, wait(DEADLINE - PATIENCE)]);
+      return [...lists];
+    };
+
+    const known = () => learn({
+      liked: api.lib.tracksFor("liked"),
+      lists: [...Crystal.store.get("playlists", []), ...Crystal.store.get("plugin.playlist-import.playlists", [])].map(p => (p?.tracks || []).filter(t => t?.title && t.artist)),
+      stats: Crystal.store.get("plugin.stats.data", {}),
+      profile: taste()?.profile()
+    });
+
+    const candidates = async () => {
+      const mine = known();
+      const tz = taste();
+      const genres = tz ? tz.top(tz.profile()?.genres, 4) : [];
+      const most = genres[0]?.[1] || 1;
+      const idols = (genres.length ? genres.map(([id]) => id) : COMMON).flatMap(id => tz?.byId[id]?.artists || []);
+      const history = Crystal.store.get("plugin.history.list", []).filter(t => t?.title && t.artist);
+      const past = [...history.map(t => nameOf(t).key).reverse(), ...picks.past().map(t => nameOf(t).key)];
+      const queued = new Set(api.player.queue().ids.map(id => api.lib.byId(id)).filter(Boolean).map(t => nameOf(t).key));
+      const line = { taste: mine, mood: mood(), now, banned: picks.banned, queued, genre: t => (tz?.profile()?.genres?.[tz.genreOf(t)] || 0) / most };
+      let fresh = [];
+      for (const heard of [new Set(past), new Set(past.slice(-JUST))]) {
+        const lists = await gather(seedsOf(mine, mood(), now, { idols }), mine);
+        fresh = (await Promise.all(choose(lists, { ...line, heard, limit: BATCH * 2 }).map(genuine))).filter(Boolean).slice(0, BATCH);
+        fresh.forEach(x => queued.add(nameOf(x.track).key));
+        if (fresh.length > 3) break;
+      }
+      const own = favorites(mine, { ...line, recent: new Set(past.slice(-Math.min(JUST, mine.songs.length >> 1))) });
+      return spread(blend(fresh, own, mood()), upcoming().slice(-2)).slice(0, BATCH + 3).map(({ track, why }) => ({ track: api.lib.makeTrack({ ...track }), why }));
     };
 
     const upcoming = () => {
       const { ids, index } = api.player.queue();
-      return ids.slice(index + 1).filter(id => waveIds.has(id)).map(id => api.lib.byId(id)).filter(Boolean);
+      return ids.slice(index + 1).filter(id => whys.has(id)).map(id => api.lib.byId(id)).filter(Boolean);
     };
 
     const refill = async () => {
       if (filling || upcoming().length > 3) return filling;
-      filling = candidates().then(list => {
+      const mine = now;
+      const job = candidates().then(list => {
+        if (mine !== now || filling !== job || !active) return;
         const queued = new Set(api.player.queue().ids);
-        list = list.filter(t => !queued.has(t.id));
-        list.forEach(t => waveIds.add(t.id));
-        api.player.enqueue(list);
+        list = list.filter(x => !queued.has(x.track.id) && !now.unfit(x.track, x.why));
+        list.forEach(x => whys.set(x.track.id, x.why));
+        api.player.enqueue(list.map(x => x.track));
+      }).catch(e => console.warn("[wave]", e.message)).finally(() => {
+        if (filling === job) filling = null;
         paint();
-      }).finally(() => { filling = null; });
-      return filling;
+      });
+      filling = job;
+      return job;
+    };
+
+    const turn = () => {
+      const gone = upcoming().filter(t => now.unfit(t, whys.get(t.id))).map(t => t.id);
+      gone.forEach(id => whys.delete(id));
+      if (gone.length) api.player.dequeue(gone);
     };
 
     const start = async () => {
@@ -178,12 +208,14 @@ Crystal.plugin({
       loading = true;
       paint();
       try {
-        const list = await candidates();
+        now = session();
+        filling = null;
+        const list = await opener(await candidates(), findQuickly);
         if (!list.length) { api.ui.toast("Не нашлось треков. Добавь источник или проверь интернет"); return; }
-        waveIds.clear();
-        list.forEach(t => waveIds.add(t.id));
+        whys.clear();
+        list.forEach(x => whys.set(x.track.id, x.why));
         active = true;
-        await api.player.playList(list, 0, { mix: "off" });
+        await api.player.playList(list.map(x => x.track), 0, { mix: "off" });
       } finally {
         loading = false;
         paint();
@@ -199,13 +231,19 @@ Crystal.plugin({
       <button class="wave-gear" data-wave-gear title="Настроить волну">${ICON.gear}</button>
       <div class="wave-core">
         <button class="wave-play" data-wave-play></button>
-        <div class="wave-title"><h2>Моя волна</h2><p data-wave-sub></p></div>
+        <div class="wave-title"><h2>Моя волна</h2><p data-wave-sub></p><small class="wave-why" data-wave-why hidden></small></div>
       </div>
       <div class="wave-settings" data-wave-settings></div>
       <div class="wave-list" data-wave-list></div>
     </section>`);
     const canvas = card.querySelector("canvas");
     const ctx = canvas.getContext("2d");
+
+    const says = t => {
+      const [kind, ...name] = (whys.get(t.id) || "own|").split("|");
+      if (kind === "near" && whoOf(t) === norm(lead(name.join("|")))) return `${WHY.artist} ${name.join("|")}`;
+      return WHY[kind] ? `${WHY[kind]} ${name.join("|")}` : kind === "genre" ? "твой жанр" : "из твоих любимых";
+    };
 
     const paint = () => {
       kick();
@@ -216,6 +254,9 @@ Crystal.plugin({
       card.querySelector("[data-wave-play]").innerHTML = playing ? ICON.pause : ICON.play;
       const cur = active && api.player.current();
       card.querySelector("[data-wave-sub]").textContent = loading ? "Подбираю музыку под тебя…" : cur ? `${cur.artist} · ${cur.title}` : "Музыка по твоему вкусу без конца";
+      const why = card.querySelector("[data-wave-why]");
+      why.hidden = !cur || !whys.has(cur.id) || loading;
+      why.textContent = why.hidden ? "" : says(cur);
       const set = card.querySelector("[data-wave-settings]");
       set.classList.toggle("open", settingsOpen);
       set.innerHTML = `<div><div class="wave-label">Характер</div>
@@ -226,7 +267,7 @@ Crystal.plugin({
       const ups = active ? upcoming().slice(0, 5) : [];
       card.querySelector("[data-wave-list]").innerHTML = ups.length ? `<div class="wave-label">В волне</div>${ups.map(t => `<div class="wave-row" data-wave-go="${esc(t.id)}">
           <div class="cover" style="background:${t.cover.row}"></div>
-          <div class="wave-meta"><b translate="no">${esc(t.title)}</b><span translate="no">${esc(t.artist)}</span></div>
+          <div class="wave-meta"><b translate="no">${esc(t.title)}</b><span translate="no">${esc(t.artist)}</span><small class="wave-why">${esc(says(t))}</small></div>
           <button class="icon ${api.player.isLiked(t) ? "on" : ""}" data-wave-like="${esc(t.id)}" title="Нравится">${api.player.isLiked(t) ? Crystal.icons.heart : Crystal.icons.heartLine}</button>
           <button class="icon" data-wave-ban="${esc(t.id)}" title="Не предлагать">${ICON.ban}</button>
         </div>`).join("")}` : "";
@@ -266,19 +307,43 @@ Crystal.plugin({
       paint();
     });
 
+    let listened = 0;
+    let clock = null;
+    let last = null;
+    api.on("time", at => {
+      if (!api.audio.paused && clock !== null && at > clock && at - clock < 2) listened += at - clock;
+      clock = at;
+    });
+    api.on("ended", t => {
+      if (!t || !whys.has(t.id)) return;
+      now.good(t, whys.get(t.id));
+      last = null;
+    });
     api.on("trackchange", t => {
       if (!t) return;
-      if (waveIds.has(t.id)) {
-        active = true;
+      const { index } = api.player.queue();
+      const inside = whys.has(t.id);
+      if (inside && last && last.t !== t && listened < 15 && index > last.index) {
+        now.skip(last.t, whys.get(last.t.id));
+        turn();
+      }
+      listened = 0;
+      clock = null;
+      last = inside ? { t, index } : null;
+      active = inside;
+      if (inside) {
         picks.hear(t);
         refill();
-      } else active = false;
+      }
       paint();
     });
     api.on("play", paint);
     api.on("pause", paint);
     api.on("matched", paint);
-    api.on("like", paint);
+    api.on("like", ({ track, liked }) => {
+      if (active && liked && whys.has(track.id)) now.good(track, whys.get(track.id), true);
+      paint();
+    });
 
     const onClick = e => {
       const el = e.target;
@@ -290,7 +355,8 @@ Crystal.plugin({
         api.storage.set("mood", m.dataset.waveMood);
         if (active) {
           const ids = upcoming().map(t => t.id);
-          ids.forEach(id => waveIds.delete(id));
+          ids.forEach(id => whys.delete(id));
+          filling = null;
           api.player.dequeue(ids);
           refill();
         }
@@ -312,8 +378,10 @@ Crystal.plugin({
         const t = api.lib.byId(ban.dataset.waveBan);
         if (!t) return;
         picks.ban(t);
-        waveIds.delete(t.id);
+        now.skip(t, whys.get(t.id));
+        whys.delete(t.id);
         api.player.dequeue([t.id]);
+        turn();
         api.ui.toast("Больше не предложу этот трек");
         refill().then(paint);
         paint();
@@ -344,6 +412,9 @@ Crystal.plugin({
         const t = api.player.current();
         if (!t || !active) return;
         picks.ban(t);
+        now.skip(t, whys.get(t.id));
+        last = null;
+        turn();
         api.player.next();
       }
     });

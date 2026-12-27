@@ -48,7 +48,8 @@ Crystal.plugin({
     };
 
     const bump = (t, amount) => {
-      if (!profile || !t) return;
+      if (!t) return;
+      profile ||= { done: false, created: Date.now(), genres: {}, artists: {} };
       const before = top(profile.genres, 1)[0]?.[0];
       profile.artists[t.artist] = Math.max(-20, (profile.artists[t.artist] || 0) + amount);
       const g = genreOf(t);
@@ -56,7 +57,7 @@ Crystal.plugin({
       profile.updated = Date.now();
       save();
       const after = top(profile.genres, 1)[0]?.[0];
-      if (after && before && after !== before) {
+      if (profile.done && after && before && after !== before) {
         shelves.forget();
         api.ui.toast(`Твой вкус сместился: теперь больше ${byId[after].name.toLowerCase()}`);
       }
@@ -169,7 +170,7 @@ Crystal.plugin({
       const draw = () => {
         if (step === 1) {
           card.innerHTML = `<img src="assets/crystal.png" alt="" style="width:46px;margin-bottom:8px"><h2>Что ты слушаешь?</h2><div class="sub">Выбери хотя бы один жанр. Потом вкус будет подстраиваться сам</div>
-            ${profile || Crystal.store.raw("auth") || !Crystal.registry.pages.has("account") ? "" : '<button class="onb-enter" data-enter>У меня уже есть аккаунт</button>'}
+            ${profile?.done || Crystal.store.raw("auth") || !Crystal.registry.pages.has("account") ? "" : '<button class="onb-enter" data-enter>У меня уже есть аккаунт</button>'}
             <div class="genre-grid">${GENRES.map(g => `<button class="genre ${picked.has(g.id) ? "on" : ""}" data-g="${g.id}" style="background:linear-gradient(135deg, ${g.color}, #111)">${g.name}<span>${g.emoji}</span></button>`).join("")}</div>
             <div class="onb-foot"><span class="hint">Выбрано: ${picked.size}</span><button class="btn" data-next ${picked.size ? "" : "disabled style=\"opacity:.4\""}>Дальше</button></div>`;
         } else {

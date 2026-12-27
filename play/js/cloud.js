@@ -10,7 +10,7 @@ Crystal.cloud = (() => {
   const LATER = 10 * 60000;
   const RETRY = [30000, 120000, 600000];
   const SLOW = new Set(["plugin.stats.data", "plugin.history.list", "plugin.taste.profile"]);
-  const FREE = ["saved", "likedIds", "playlists", "plugin.playlist-import.playlists"];
+  const FREE = ["saved", "likedIds", "playlists", "plugin.playlist-import.playlists", "plugin.taste.profile", "plugin.wave.banned"];
   const watched = new Set(keys);
   const tight = new Set();
   const CLOUD = '<svg viewBox="0 0 24 24"><path d="M7 19a5 5 0 0 1-.6-10A6 6 0 0 1 18 8.5a5.3 5.3 0 0 1-.5 10.5zm5-9.5-4 4 1.4 1.4 1.6-1.6V17h2v-3.7l1.6 1.6 1.4-1.4z"/></svg>';
@@ -374,7 +374,7 @@ Crystal.cloud = (() => {
     root.innerHTML = `<div class="cloud-page"><h1>Облако</h1><div class="sub">Одна медиатека на всех твоих устройствах</div>
       <div class="soc-card cloud-main"><div class="cloud-state" data-cloud-state role="status"></div>
         <label class="row-toggle cloud-switch"><span>Хранить медиатеку в аккаунте</span><span class="switch"><input type="checkbox" data-cloud-on><i></i></span></label>
-        <p class="hint">${Crystal.plus.active() ? "Хранятся лайки, плейлисты, темы, история, статистика и настройки плагинов. Ключи и пароли остаются на устройстве." : "Хранятся лайки и плейлисты. С Plus еще темы, история, статистика, настройки плагинов и копии по дням."} Видишь это только ты.</p></div>
+        <p class="hint">${Crystal.plus.active() ? "Хранятся лайки, плейлисты, темы, история, статистика и настройки плагинов. Ключи и пароли остаются на устройстве." : "Хранятся лайки, плейлисты и твой вкус. С Plus еще темы, история, статистика, настройки плагинов и копии по дням."} Видишь это только ты.</p></div>
       <div data-copies></div>
       <h3>Копия в файл</h3><p class="hint">Бесплатно и без аккаунта</p>
       <div class="cloud-files"><button class="btn ghost" data-file-save>Сохранить файл</button><label class="btn ghost">Восстановить из файла<input type="file" accept=".json" hidden data-file-open></label></div></div>`;

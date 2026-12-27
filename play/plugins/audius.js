@@ -25,6 +25,7 @@ Crystal.plugin({
       artist: t.user?.name || "Audius",
       album: t.genre || "Audius",
       genre: t.genre || "",
+      verified: !!t.user?.is_verified,
       mood: t.mood || "",
       art: t.artwork?.["480x480"] || t.artwork?.["150x150"] || "",
       duration: t.duration || 0,

@@ -671,13 +671,15 @@ body.native .app { padding-top: 34px; }
 
 .wave-hero { --wave: var(--text); position: relative; margin: 4px 0 8px; padding: 26px 26px 22px; border-radius: 26px; border: 1px solid var(--line); background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--surface); overflow: hidden; isolation: isolate; }
 .wave-canvas { position: absolute; inset: 0 0 auto 0; width: 100%; height: 230px; z-index: -1; pointer-events: none; opacity: .9; }
-.wave-core { height: 178px; display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; }
+.wave-core { height: 178px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center; gap: 14px; text-align: center; }
 .wave-play { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); box-shadow: 0 0 0 10px color-mix(in srgb, var(--text) 8%, transparent), 0 20px 60px -10px color-mix(in srgb, var(--text) 50%, transparent); transition: transform .45s var(--spring), box-shadow .5s var(--ease); }
 .wave-play svg { width: 30px; height: 30px; fill: currentColor; }
 .wave-play:hover { transform: scale(1.07); }
 .wave-play:active { transform: scale(.95); }
 .wave-hero.loading .wave-play { animation: wave-load 1s linear infinite; }
 @keyframes wave-load { 50% { transform: scale(.92); opacity: .7; } }
+.wave-title { max-width: 100%; }
+.wave-title p, .wave-title .wave-why { margin-inline: auto; }
 .wave-title h2 { font-size: 26px; letter-spacing: -.8px; }
 .wave-title p { color: var(--muted); font-size: 13px; margin-top: 4px; max-width: 460px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wave-gear { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); background: var(--surface-2); transition: color .2s, transform .5s var(--spring); }
@@ -685,13 +687,13 @@ body.native .app { padding-top: 34px; }
 .wave-gear:hover { color: var(--text); transform: rotate(60deg); }
 .wave-settings { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease), margin .5s var(--ease); }
 .wave-settings.open { grid-template-rows: 1fr; margin-top: 10px; }
-.wave-settings > div { overflow: hidden; display: grid; gap: 10px; justify-items: center; }
+.wave-settings > div { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center; }
 .wave-label { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 .wave-src { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .wave-src .chip { display: inline-flex; align-items: center; gap: 7px; }
 .wave-src .chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .5; }
 .wave-src .chip.active i { opacity: 1; }
-.wave-settings .key-field { width: 320px; }
+.wave-settings .key-field { width: min(320px, 100%); }
 .wave-list { display: grid; gap: 2px; margin-top: 8px; }
 .wave-list .wave-label { margin: 6px 0 6px 10px; }
 .wave-row { display: grid; grid-template-columns: 42px 1fr auto auto; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 12px; cursor: pointer; transition: background .2s; animation: rise .45s var(--ease) both; }
@@ -700,6 +702,9 @@ body.native .app { padding-top: 34px; }
 .wave-meta { min-width: 0; display: grid; }
 .wave-meta b, .wave-meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wave-meta span { color: var(--muted); font-size: 12px; }
+.wave-why { color: var(--muted); font-size: 11px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wave-title .wave-why { display: block; margin-top: 6px; max-width: 460px; }
+.wave-title .wave-why[hidden] { display: none; }
 .wave-row .icon { opacity: 0; transition: opacity .2s; }
 .wave-row:hover .icon, .wave-row .icon.on { opacity: 1; }
 
@@ -1632,66 +1637,7 @@ body.video .gift-stage { padding-right: 364px; }
 .rec-tools [data-shelf-go="-1"] svg { transform: scaleX(-1); }
 .rec-row.short [data-shelf-go] { display: none; }
 @media (hover: none) { [data-shelf-go] { display: none; } }
-.gems-page, .bridge-page, .games-page { container-type: inline-size; }
-.gem-hero { display: grid; grid-template-columns: minmax(200px, 340px) minmax(0, 1fr); align-items: center; gap: 28px; padding: 12px 28px 12px 12px; margin-bottom: 18px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); }
-.gem-hero canvas { display: block; width: 100%; aspect-ratio: 1; }
-.gem-about { min-width: 0; }
-.gem-about h2 { margin: 6px 0 2px; font-size: 32px; line-height: 1.12; letter-spacing: -.8px; overflow-wrap: anywhere; }
-.gem-about p, .gem-kind { color: var(--muted); }
-.gem-kind { font-weight: 700; }
-.gem-grow { margin: 20px 0; }
-.gem-grow .bar { height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin-bottom: 8px; }
-.gem-grow .bar i { display: block; height: 100%; border-radius: 6px; background: var(--text); }
-.gem-grow small { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
-.gem-tools, .bridge-tools, .game-tools { display: flex; flex-wrap: wrap; gap: 10px; }
-.gem-kinds .chip:disabled { opacity: .4; cursor: default; }
-.gem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
-.gem { min-width: 0; padding: 8px 10px 12px; border-radius: 18px; border: 1px solid transparent; text-align: center; transition: background .2s, border-color .2s; }
-.gem:hover { background: var(--surface); }
-.gem.active { background: var(--surface); border-color: var(--line); }
-.gem canvas { display: block; width: 100%; aspect-ratio: 1; }
-.gem b, .gem small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gem small { color: var(--muted); font-size: 12px; }
-.gem-more { margin: 18px auto 0; display: flex; }
-@container (max-width: 560px) {
-  .gem-hero { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 8px 18px 20px; }
-  .gem-hero canvas { width: min(100%, 260px); margin: 0 auto; }
-  .gem-about h2 { font-size: 25px; }
-  .gem-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-}
-
-.bridge-form { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-bottom: 14px; }
-.bridge-form label { display: grid; gap: 6px; min-width: 0; }
-.bridge-form label small { color: var(--muted); font-weight: 600; }
-.bridge-form .field { width: 100%; font: inherit; font-weight: 600; }
-.bridge-form .icon { height: 42px; }
-.bridge-form .btn:disabled { opacity: .45; }
-.bridge-look { display: flex; align-items: flex-start; gap: 14px; padding: 22px; min-height: 104px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
-.bridge-look > i { flex: none; margin-top: 3px; }
-.bridge-look p { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--muted); }
-.bridge-road { display: flex; align-items: flex-start; overflow-x: auto; padding: 22px 16px 14px; margin-bottom: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); }
-.bridge-stop { flex: none; width: 104px; display: grid; justify-items: center; gap: 10px; text-align: center; animation: rise .45s var(--ease) both; }
-.bridge-stop .cover { width: 76px; height: 76px; border-radius: 50%; }
-.bridge-stop.end .cover { outline: 3px solid var(--text); outline-offset: 3px; }
-.bridge-stop b { max-width: 100%; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
-.bridge-link { position: relative; flex: 1 0 104px; height: 76px; display: grid; align-content: center; justify-items: center; }
-.bridge-link i { position: absolute; left: -6px; right: -6px; top: 37px; height: 2px; background: var(--line); }
-.bridge-link small { position: absolute; top: 44px; max-width: 100%; padding: 0 2px; color: var(--muted); font-size: 11px; line-height: 1.25; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
-.bridge-tools { margin-bottom: 14px; }
-@container (max-width: 560px) {
-  .bridge-form { grid-template-columns: minmax(0, 1fr) auto; }
-  .bridge-form label { grid-column: 1; }
-  .bridge-form .icon { grid-column: 2; grid-row: 1 / 3; align-self: center; }
-  .bridge-form .btn { grid-column: 1 / -1; justify-content: center; }
-  .bridge-road { flex-direction: column; padding: 16px; }
-  .bridge-stop { width: 100%; grid-template-columns: 56px minmax(0, 1fr); align-items: center; justify-items: start; gap: 14px; text-align: left; }
-  .bridge-stop .cover { width: 48px; height: 48px; margin: 4px; }
-  .bridge-stop b { font-size: 15px; }
-  .bridge-link { flex: none; width: 100%; height: auto; min-height: 34px; padding: 6px 0 6px 70px; justify-items: start; }
-  .bridge-link i { left: 27px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; }
-  .bridge-link small { position: static; text-align: left; font-size: 12px; -webkit-line-clamp: 2; }
-}
-
+.games-page { container-type: inline-size; }
 .game-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 12px; }
 .game-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); }
 .game-card h2 { font-size: 26px; letter-spacing: -.6px; }
@@ -1732,7 +1678,7 @@ body.video .gift-stage { padding-right: 364px; }
 .game-end > small, .game-end p { color: var(--muted); font-weight: 600; }
 .game-end > b { font-size: 68px; line-height: 1; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
 .game-end .cover { width: 200px; height: 200px; border-radius: 24px; margin: 6px 0; }
-.game-tools { justify-content: center; margin-top: 14px; }
+.game-tools { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
 .duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; max-width: 780px; margin: 22px auto 0; }
 .duel em { font-style: normal; font-size: 22px; font-weight: 800; color: var(--muted); }
 .duel-side { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; min-width: 0; }
@@ -1754,8 +1700,8 @@ body.video .gift-stage { padding-right: 364px; }
   .duel em { font-size: 14px; }
   .duel-side > button:first-child { padding: 8px; border-radius: 20px; }
 }
-body.eco .quiz-stage.live .quiz-bars i, body.eco .bridge-stop { animation: none; transform: none; }
-@media (prefers-reduced-motion: reduce) { .quiz-stage.live .quiz-bars i, .bridge-stop { animation: none; transform: none; } }
+body.eco .quiz-stage.live .quiz-bars i { animation: none; transform: none; }
+@media (prefers-reduced-motion: reduce) { .quiz-stage.live .quiz-bars i { animation: none; transform: none; } }
 .dock, .mini-line, .phone-only { display: none; }
 
 body.shell { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior: none; }
@@ -1861,8 +1807,15 @@ body.phone .row-like { opacity: 1; padding: 9px; }
 body.phone .like-cell { white-space: nowrap; text-align: right; }
 body.phone .loose tr.row td:nth-child(4) { width: 113px; border-radius: 0 12px 12px 0; }
 body.phone .loose tr.row td:last-child { display: none; }
+body.phone .wave-hero { padding-inline: 14px; }
+body.phone .wave-row { grid-template-columns: 42px minmax(0, 1fr) auto auto; gap: 6px; padding: 7px 0 7px 4px; }
+body.phone .wave-row .icon { opacity: 1; }
+body.phone .wave-meta { padding: 0 4px; }
+body.phone .wave-list .wave-label { margin-left: 4px; }
+body.phone .wave-settings .seg button { padding: 10px 12px; }
 @media (hover: none) {
   .row-like { opacity: 1; padding: 9px; }
+  .wave-row .icon { opacity: 1; }
   .toast .btn { padding: 10px 16px; }
 }
 
@@ -2057,7 +2010,7 @@ body.phone .imp-line .imp-ico { display: none; }
 body.phone .imp-line textarea { flex: none; font-size: 16px; }
 body.phone .imp-line .btn { justify-content: center; }
 </style>
-<script src="js/lang.js?v=eab1932"></script>
+<script src="js/lang.js?v=093298f"></script>
 <div class="backdrop" id="backdrop"></div>
 <div class="titlebar" id="titlebar" hidden>
   <div class="tb-drag" data-tauri-drag-region></div>
@@ -2180,111 +2133,108 @@ body.phone .imp-line .btn { justify-content: center; }
 <div class="toasts" id="toasts"></div>
 <div class="drop" id="drop"><div><img src="assets/crystal.png" alt=""><b>Отпусти, чтобы добавить</b><span>Плагин, тема, .lrc с текстом или файл плейлиста</span></div></div>
 
-<script src="js/config.js?v=eab1932"></script>
-<script src="js/shell.js?v=eab1932"></script>
-<script src="js/art.js?v=eab1932"></script>
-<script src="js/loudness.js?v=eab1932"></script>
-<script src="js/core.js?v=eab1932"></script>
-<script src="js/community.js?v=eab1932"></script>
-<script src="js/pace.js?v=eab1932"></script>
-<script src="js/theme-catalog.js?v=eab1932"></script>
-<script src="js/themes.js?v=eab1932"></script>
-<script src="js/waves.js?v=eab1932"></script>
-<script src="js/drop.js?v=eab1932"></script>
-<script src="js/playlists.js?v=eab1932"></script>
-<script src="js/card.js?v=eab1932"></script>
-<script src="js/panel.js?v=eab1932"></script>
-<script src="js/trail.js?v=eab1932"></script>
-<script src="js/phone.js?v=eab1932"></script>
-<script src="js/gestures.js?v=eab1932"></script>
-<script src="js/keyboard.js?v=eab1932"></script>
-<script src="js/lock-screen.js?v=eab1932"></script>
-<script src="js/plugin-host.js?v=eab1932"></script>
-<script src="js/pulse.js?v=eab1932"></script>
-<script src="js/scenes.js?v=eab1932"></script>
-<script src="js/plus.js?v=eab1932"></script>
-<script src="js/chime.js?v=eab1932"></script>
-<script src="js/live-themes.js?v=eab1932"></script>
-<script src="js/app-icon.js?v=eab1932"></script>
-<script src="js/motion.js?v=eab1932"></script>
-<script src="js/cropper.js?v=eab1932"></script>
-<script src="js/decor.js?v=eab1932"></script>
-<script src="js/entrance.js?v=eab1932"></script>
-<script src="js/sparks.js?v=eab1932"></script>
-<script src="js/looks.js?v=eab1932"></script>
-<script src="js/badges.js?v=eab1932"></script>
-<script src="js/tips.js?v=eab1932"></script>
-<script src="js/people.js?v=eab1932"></script>
-<script src="js/profile.js?v=eab1932"></script>
-<script src="js/showcase.js?v=eab1932"></script>
-<script src="js/chime-page.js?v=eab1932"></script>
-<script src="js/knock.js?v=eab1932"></script>
-<script src="js/friends-view.js?v=eab1932"></script>
-<script src="js/friends.js?v=eab1932"></script>
-<script src="js/gift.js?v=eab1932"></script>
-<script src="js/profile-editor.js?v=eab1932"></script>
-<script src="js/smart-lists.js?v=eab1932"></script>
-<script src="js/files.js?v=eab1932"></script>
-<script src="js/recap.js?v=eab1932"></script>
-<script src="js/merge.js?v=eab1932"></script>
-<script src="js/cloud.js?v=eab1932"></script>
-<script src="js/news.js?v=eab1932"></script>
-<script src="js/artists.js?v=eab1932"></script>
-<script src="js/explore.js?v=eab1932"></script>
-<script src="js/picks.js?v=eab1932"></script>
-<script src="js/smart-mix.js?v=eab1932"></script>
-<script src="js/uploads.js?v=eab1932"></script>
-<script src="js/shared-lists.js?v=eab1932"></script>
-<script src="js/shelves.js?v=eab1932"></script>
-<script src="js/gems.js?v=eab1932"></script>
-<script src="js/bridge.js?v=eab1932"></script>
-<script src="js/games.js?v=eab1932"></script>
-<script src="plugins/soundcloud.js?v=eab1932"></script>
-<script src="js/youtube-frame.js?v=eab1932"></script>
-<script src="plugins/youtube.js?v=eab1932"></script>
-<script src="plugins/spotify.js?v=eab1932"></script>
-<script src="plugins/yandex.js?v=eab1932"></script>
-<script src="plugins/audius.js?v=eab1932"></script>
-<script src="plugins/deezer.js?v=eab1932"></script>
-<script src="plugins/lyrics-online.js?v=eab1932"></script>
-<script src="plugins/taste.js?v=eab1932"></script>
-<script src="plugins/wave.js?v=eab1932"></script>
-<script src="plugins/advice.js?v=eab1932"></script>
-<script src="plugins/playlist-import.js?v=eab1932"></script>
-<script src="plugins/command-palette.js?v=eab1932"></script>
-<script src="plugins/equalizer.js?v=eab1932"></script>
-<script src="plugins/sleep-timer.js?v=eab1932"></script>
-<script src="plugins/speed.js?v=eab1932"></script>
-<script src="plugins/ab-loop.js?v=eab1932"></script>
-<script src="plugins/soft-pause.js?v=eab1932"></script>
-<script src="plugins/stats.js?v=eab1932"></script>
-<script src="plugins/crystals.js?v=eab1932"></script>
-<script src="plugins/bridge.js?v=eab1932"></script>
-<script src="plugins/games.js?v=eab1932"></script>
-<script src="plugins/live-background.js?v=eab1932"></script>
-<script src="plugins/mini-player.js?v=eab1932"></script>
-<script src="plugins/snowfall.js?v=eab1932"></script>
-<script src="plugins/shortcuts-help.js?v=eab1932"></script>
-<script src="plugins/discord.js?v=eab1932"></script>
-<script src="plugins/tray.js?v=eab1932"></script>
-<script src="plugins/together.js?v=eab1932"></script>
-<script src="plugins/shuffle-plus.js?v=eab1932"></script>
-<script src="plugins/trash.js?v=eab1932"></script>
-<script src="plugins/skip-words.js?v=eab1932"></script>
-<script src="plugins/bookmarks.js?v=eab1932"></script>
-<script src="plugins/queue-time.js?v=eab1932"></script>
-<script src="plugins/smart-mix.js?v=eab1932"></script>
-<script src="plugins/history.js?v=eab1932"></script>
-<script src="plugins/vinyl.js?v=eab1932"></script>
-<script src="plugins/beat-ring.js?v=eab1932"></script>
-<script src="plugins/copy-song.js?v=eab1932"></script>
-<script src="plugins/resume.js?v=eab1932"></script>
-<script src="plugins/zen.js?v=eab1932"></script>
-<script src="plugins/volume-percent.js?v=eab1932"></script>
-<script src="js/native.js?v=eab1932"></script>
-<script src="js/updater.js?v=eab1932"></script>
-<script src="js/renew.js?v=eab1932"></script>
-<script src="js/home-screen.js?v=eab1932"></script>
-<script src="js/boot.js?v=eab1932"></script>
+<script src="js/config.js?v=093298f"></script>
+<script src="js/shell.js?v=093298f"></script>
+<script src="js/art.js?v=093298f"></script>
+<script src="js/loudness.js?v=093298f"></script>
+<script src="js/core.js?v=093298f"></script>
+<script src="js/community.js?v=093298f"></script>
+<script src="js/pace.js?v=093298f"></script>
+<script src="js/theme-catalog.js?v=093298f"></script>
+<script src="js/themes.js?v=093298f"></script>
+<script src="js/waves.js?v=093298f"></script>
+<script src="js/drop.js?v=093298f"></script>
+<script src="js/playlists.js?v=093298f"></script>
+<script src="js/card.js?v=093298f"></script>
+<script src="js/panel.js?v=093298f"></script>
+<script src="js/trail.js?v=093298f"></script>
+<script src="js/phone.js?v=093298f"></script>
+<script src="js/gestures.js?v=093298f"></script>
+<script src="js/keyboard.js?v=093298f"></script>
+<script src="js/lock-screen.js?v=093298f"></script>
+<script src="js/plugin-host.js?v=093298f"></script>
+<script src="js/pulse.js?v=093298f"></script>
+<script src="js/scenes.js?v=093298f"></script>
+<script src="js/plus.js?v=093298f"></script>
+<script src="js/chime.js?v=093298f"></script>
+<script src="js/live-themes.js?v=093298f"></script>
+<script src="js/app-icon.js?v=093298f"></script>
+<script src="js/motion.js?v=093298f"></script>
+<script src="js/cropper.js?v=093298f"></script>
+<script src="js/decor.js?v=093298f"></script>
+<script src="js/entrance.js?v=093298f"></script>
+<script src="js/sparks.js?v=093298f"></script>
+<script src="js/looks.js?v=093298f"></script>
+<script src="js/badges.js?v=093298f"></script>
+<script src="js/tips.js?v=093298f"></script>
+<script src="js/people.js?v=093298f"></script>
+<script src="js/profile.js?v=093298f"></script>
+<script src="js/showcase.js?v=093298f"></script>
+<script src="js/chime-page.js?v=093298f"></script>
+<script src="js/knock.js?v=093298f"></script>
+<script src="js/friends-view.js?v=093298f"></script>
+<script src="js/friends.js?v=093298f"></script>
+<script src="js/gift.js?v=093298f"></script>
+<script src="js/profile-editor.js?v=093298f"></script>
+<script src="js/smart-lists.js?v=093298f"></script>
+<script src="js/files.js?v=093298f"></script>
+<script src="js/recap.js?v=093298f"></script>
+<script src="js/merge.js?v=093298f"></script>
+<script src="js/cloud.js?v=093298f"></script>
+<script src="js/news.js?v=093298f"></script>
+<script src="js/artists.js?v=093298f"></script>
+<script src="js/explore.js?v=093298f"></script>
+<script src="js/picks.js?v=093298f"></script>
+<script src="js/smart-mix.js?v=093298f"></script>
+<script src="js/my-wave.js?v=093298f"></script>
+<script src="js/uploads.js?v=093298f"></script>
+<script src="js/shared-lists.js?v=093298f"></script>
+<script src="js/shelves.js?v=093298f"></script>
+<script src="js/games.js?v=093298f"></script>
+<script src="plugins/soundcloud.js?v=093298f"></script>
+<script src="js/youtube-frame.js?v=093298f"></script>
+<script src="plugins/youtube.js?v=093298f"></script>
+<script src="plugins/spotify.js?v=093298f"></script>
+<script src="plugins/yandex.js?v=093298f"></script>
+<script src="plugins/audius.js?v=093298f"></script>
+<script src="plugins/deezer.js?v=093298f"></script>
+<script src="plugins/lyrics-online.js?v=093298f"></script>
+<script src="plugins/taste.js?v=093298f"></script>
+<script src="plugins/wave.js?v=093298f"></script>
+<script src="plugins/advice.js?v=093298f"></script>
+<script src="plugins/playlist-import.js?v=093298f"></script>
+<script src="plugins/command-palette.js?v=093298f"></script>
+<script src="plugins/equalizer.js?v=093298f"></script>
+<script src="plugins/sleep-timer.js?v=093298f"></script>
+<script src="plugins/speed.js?v=093298f"></script>
+<script src="plugins/ab-loop.js?v=093298f"></script>
+<script src="plugins/soft-pause.js?v=093298f"></script>
+<script src="plugins/stats.js?v=093298f"></script>
+<script src="plugins/games.js?v=093298f"></script>
+<script src="plugins/live-background.js?v=093298f"></script>
+<script src="plugins/mini-player.js?v=093298f"></script>
+<script src="plugins/snowfall.js?v=093298f"></script>
+<script src="plugins/shortcuts-help.js?v=093298f"></script>
+<script src="plugins/discord.js?v=093298f"></script>
+<script src="plugins/tray.js?v=093298f"></script>
+<script src="plugins/together.js?v=093298f"></script>
+<script src="plugins/shuffle-plus.js?v=093298f"></script>
+<script src="plugins/trash.js?v=093298f"></script>
+<script src="plugins/skip-words.js?v=093298f"></script>
+<script src="plugins/bookmarks.js?v=093298f"></script>
+<script src="plugins/queue-time.js?v=093298f"></script>
+<script src="plugins/smart-mix.js?v=093298f"></script>
+<script src="plugins/history.js?v=093298f"></script>
+<script src="plugins/vinyl.js?v=093298f"></script>
+<script src="plugins/beat-ring.js?v=093298f"></script>
+<script src="plugins/copy-song.js?v=093298f"></script>
+<script src="plugins/resume.js?v=093298f"></script>
+<script src="plugins/zen.js?v=093298f"></script>
+<script src="plugins/volume-percent.js?v=093298f"></script>
+<script src="js/native.js?v=093298f"></script>
+<script src="js/updater.js?v=093298f"></script>
+<script src="js/renew.js?v=093298f"></script>
+<script src="js/home-screen.js?v=093298f"></script>
+<script src="js/boot.js?v=093298f"></script>
 </body>
 </html>

@@ -332,12 +332,22 @@ Crystal.plugin({
       page: nextPage
     });
 
-    const copiesOf = async t => {
+    const COPIES = 200;
+    const copies = new Map();
+    const copiesOf = t => {
       const artist = lead(t.artist);
-      const found = await askServer({ q: `${artist} ${t.title}`.slice(0, 200) });
-      if (!found) throw new Error("поиск не отвечает");
       const who = norm(artist);
-      return found.list.filter(x => ` ${norm(x.artist)} ${norm(x.title)} `.includes(` ${who} `)).sort((a, b) => (norm(b.artist) === who) - (norm(a.artist) === who));
+      const q = `${artist} ${t.title}`.slice(0, 200);
+      if (!copies.has(q)) {
+        if (copies.size >= COPIES) copies.delete(copies.keys().next().value);
+        const job = askServer({ q }).then(found => {
+          if (!found) throw new Error("поиск не отвечает");
+          return found.list.filter(x => ` ${norm(x.artist)} ${norm(x.title)} `.includes(` ${who} `)).sort((a, b) => (norm(b.artist) === who) - (norm(a.artist) === who));
+        });
+        copies.set(q, job);
+        job.catch(() => copies.delete(q));
+      }
+      return copies.get(q);
     };
 
     Crystal.services.soundcloud.like = async ref => {

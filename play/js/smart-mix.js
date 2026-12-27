@@ -11,7 +11,7 @@ Crystal.mixing = (() => {
   const UPLOADS = ["soundcloud", "youtube", "audius"];
   const TAIL = /\s+[-–—]\s+(\d{4}\s+)?(remaster(ed)?|single version|radio edit|album version|from\b).*$/i;
   const GUESTS = /\s+(feat|ft|prod)\.?\s.*$/i;
-  const ALTERED = /slowed|sped|speed ?up|nightcore|найткор|reverb|\b8d\b|bass ?boost|karaoke|караоке|instrumental|инструментал|\bcover\b|кавер|type ?beat|тайп ?бит|mash ?up|мэшап/i;
+  const ALTERED = /slowed|sped|speed ?up|nightcore|найткор|reverb|\b8d\b|bass ?boost|karaoke|караоке|instrumental|инструментал|\bcover\b|кавер|type ?beat|тайп ?бит|mash ?up|мэшап|tik ?tok|re-?record|tribute|432 ?hz/i;
 
   const split = t => {
     const clean = t.title.replace(TAIL, "").replace(/\s*[([][^)\]]*[)\]]/g, " ").replace(GUESTS, "").replace(/\s+/g, " ").trim() || t.title;
@@ -29,7 +29,7 @@ Crystal.mixing = (() => {
       const { performer, title } = split(t);
       const who = norm(performer);
       const plain = norm(title);
-      names.set(t, { who, title, plain, key: `${who}|${plain}`, altered: ALTERED.test(t.title) });
+      names.set(t, { who, performer, title, plain, key: `${who}|${plain}`, altered: ALTERED.test(t.title) });
     }
     return names.get(t);
   };

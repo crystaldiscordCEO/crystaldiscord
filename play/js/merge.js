@@ -89,6 +89,9 @@ Crystal.merge = (() => {
   const sum = (b, m, t) => Math.max(0, (+t || 0) + (+m || 0) - (+b || 0));
   const most = (b, m, t) => Math.max(+m || 0, +t || 0);
   const least = (b, m, t) => Math.min(+m || Infinity, +t || Infinity);
+  const widest = (b, m, t) => (Math.abs(+t || 0) > Math.abs(+m || 0) ? +t || 0 : +m || 0);
+  const drift = (b, m, t) => Math.max(-20, (+t || 0) + (+m || 0) - (+b || 0));
+  const tasteBy = add => (b, m, t) => (m && t ? { ...t, ...m, done: !!(m.done || t.done), updated: Math.max(m.updated || 0, t.updated || 0), genres: maps(add)(b?.genres, m.genres, t.genres), artists: maps(add)(b?.artists, m.artists, t.artists) } : one(b, m, t));
   const badges = (b, m, t) => ({ earned: maps(least)(null, m.earned, t.earned), marks: maps(most)(null, m.marks, t.marks) });
 
   const some = good => v => (!Array.isArray(v) ? undefined : v.every(good) ? v : v.filter(good));
@@ -98,6 +101,7 @@ Crystal.merge = (() => {
   const boxes = v => (Array.isArray(v) && v.every(x => isBox(x) && x.tracks.every(isItem)) ? v : some(isBox)(v)?.map(x => ({ ...x, tracks: x.tracks.filter(isItem) })));
   const dict = v => (isMap(v) ? v : undefined);
   const numbers = v => (!isMap(v) || [v.tracks, v.artists, v.days].every(isMap) ? dict(v) : { ...v, tracks: dict(v.tracks) || {}, artists: dict(v.artists) || {}, days: dict(v.days) || {} });
+  const profile = v => (v === null || isMap(v) && isMap(v.genres) && isMap(v.artists) ? v : undefined);
   const any = v => v;
   const RULES = {
     saved: [songs, tracks],
@@ -112,12 +116,13 @@ Crystal.merge = (() => {
     "plugins.enabled": [dict, named],
     "plugin.history.list": [songs, history],
     "plugin.stats.data": [numbers, statsBy(sum), statsBy(most)],
+    "plugin.taste.profile": [profile, tasteBy(drift), tasteBy(widest)],
     "plugin.trash.data": [dict, maps(named)],
     "plugin.bookmarks.marks": [some(x => isId(x?.track?.id)), marks],
     "plugin.wave.banned": [plain, picks],
     badges: [dict, badges]
   };
-  ["theme", "calmTheme", "dynAccent", "viz", "recapLook", "plugin.taste.profile", "plugin.wave.mood", "plugin.wave.sources", "plugin.skip-words.words", "plugin.equalizer.gains", "plugin.equalizer.preset", "plugin.discord.enabled", "plugin.discord.showLyrics", "plugin.discord.showJoin", "plugin.discord.showLink", "plugin.discord.joinText", "plugin.discord.joinUrl"].forEach(key => { RULES[key] = [any, one]; });
+  ["theme", "calmTheme", "dynAccent", "viz", "recapLook", "plugin.wave.mood", "plugin.wave.sources", "plugin.skip-words.words", "plugin.equalizer.gains", "plugin.equalizer.preset", "plugin.discord.enabled", "plugin.discord.showLyrics", "plugin.discord.showJoin", "plugin.discord.showLink", "plugin.discord.joinText", "plugin.discord.joinUrl"].forEach(key => { RULES[key] = [any, one]; });
 
   const merge = (base, mine, theirs, { copy = false } = {}) => {
     const out = {};

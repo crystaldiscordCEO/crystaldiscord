@@ -110,8 +110,6 @@ Crystal.plugin({
       const a = await artistOf(name);
       return a ? ask(`artist/${a.id}/${path}`) : [];
     };
-    const CROWDS = /^(various artists|разные артисты|разные исполнители)$/i;
-    const person = a => ({ id: a.id, name: a.name, art: a.picture_big || (a.id ? `https://api.deezer.com/artist/${a.id}/image?size=big` : ""), fans: a.nb_fan || 0 });
     const toRelease = (a, by = "") => ({ id: a.id, title: a.title, artist: a.artist?.name || by, date: a.release_date || "", kind: a.record_type || "album", fans: a.fans || 0, art: a.cover_big || "" });
     const releases = kept(60, async name => {
       const a = await artistOf(name);
@@ -123,11 +121,6 @@ Crystal.plugin({
       albumsBy: releases,
       near: async name => (await about(name, "related?limit=12")).map(a => a.name),
       top: async (name, n) => playable(await about(name, `top?limit=${n}`)),
-      who: async name => { const a = await artistOf(name); return a && person(a); },
-      kin: async id => (await calmRows(`artist/${id}/related?limit=25`)).map(person),
-      listsOf: async (id, n) => (await calmRows(`artist/${id}/playlists?limit=${n}`)).map(p => ({ id: p.id, title: p.title })),
-      castOf: async id => (await calmRows(`playlist/${id}/tracks?limit=100`)).map(t => t.artist).filter(a => a?.id && a.name && !CROWDS.test(a.name)).map(person),
-      topOf: async (id, n) => playable(await calmRows(`artist/${id}/top?limit=${n}`)),
       chart: async () => (await calmRows("chart/0/albums?limit=20")).map(a => toRelease(a)),
       listsWith: async names => {
         const all = await Promise.all(names.map(name => about(name, "playlists?limit=12", calmRows).catch(() => [])));
