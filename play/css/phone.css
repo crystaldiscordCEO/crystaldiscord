@@ -118,6 +118,7 @@ body.phone .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 body.phone .row-set { flex-wrap: wrap; }
 body.phone .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 16px; padding: 0 16px; scrollbar-width: none; }
 body.phone .chips .chip { flex: none; }
+body.phone .game-card .chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 body.phone .pro-page { grid-template-columns: minmax(0, 1fr); }
 body.phone .pro-page > .seg { flex-wrap: nowrap; justify-self: stretch; overflow-x: auto; scrollbar-width: none; }
 body.phone .pro-page > .seg button { flex: none; }
