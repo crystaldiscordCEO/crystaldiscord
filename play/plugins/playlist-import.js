@@ -2,7 +2,7 @@ Crystal.plugin({
   id: "playlist-import",
   name: "Перенос плейлистов",
   icon: "📥",
-  description: "Переносит плейлисты, альбомы и лайки из Spotify, SoundCloud, Apple Music и Яндекс Музыки просто по ссылке, без ключей и входа в аккаунт",
+  description: "Переносит списки треков и поддерживаемые ссылки. Яндекс Музыка: копирование треков, CSV/TXT или ссылка на оригинальную коллекцию.",
   inspired: "Soundiiz и TuneMyMusic",
   tags: ["Поиск", "Удобство"],
   defaultEnabled: true,
@@ -115,7 +115,7 @@ Crystal.plugin({
       });
       const hidden = all.length - tracks.length;
       const before = new Map((old?.tracks || []).map((t, i) => [songKey(t), t.id || `im_${old.id}_${i}`]));
-      const stamp = Date.now().toString(36);
+      const stamp = Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,9);
       let count = 0;
       const keyOf = t => {
         const known = before.get(songKey(t));
@@ -123,20 +123,20 @@ Crystal.plugin({
         return known || `im_${stamp}_${count++}`;
       };
       const p = {
-        id: old?.id || "pl_" + Date.now().toString(36),
+        id: old?.id || "pl_" + stamp,
         name: old?.touched ? old.name : name || old?.name || "Плейлист",
         touched: old?.touched,
         source,
         art: old?.touched ? old.art : art || old?.art || tracks.find(t => t.art)?.art || "",
         from: extra.from || old?.from || "",
-        total: extra.total || all.length,
+        total: extra.total || all.length, externalOnly: extra.externalOnly === true,
         gone,
         tracks: tracks.map(t => ({ needsMatch: !t.engine && !t.src, ...t, id: keyOf(t), source: t.source || source }))
       };
       saved = old ? saved.map(x => x === old ? p : x) : [...saved, p];
       if (!api.storage.set("playlists", saved)) api.ui.toast("Не хватает места, плейлист пропадет после перезапуска");
       register(p);
-      api.ui.toast(`${old ? "Обновлено" : "Перенесено"}: «${p.name}», треков: ${p.tracks.length}`, "", hidden ? {
+      api.ui.toast(p.externalOnly ? `Сохранена ссылка: «${p.name}». Треки не импортированы.` : `${old ? "Обновлено" : "Перенесено"}: «${p.name}», треков: ${p.tracks.length}`, "", hidden ? {
         label: `Вернуть убранные: ${hidden}`,
         run: () => create(name, source, all, art, { ...extra, whole: true })
       } : null);
@@ -166,20 +166,110 @@ Crystal.plugin({
 
     const pickCol = (head, names) => head.findIndex(h => names.includes(h.trim().toLowerCase()));
 
+
+    const ymParse=raw=>Crystal.services?.yandexPlayback?.parse(raw)||null;
+    const cleanLabel=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,250);
+    const ymTrack=(link,title="",artist="")=>({
+      title:cleanLabel(title)||("Трек Яндекс Музыки #"+link.trackId),
+      artist:cleanLabel(artist)||"Яндекс Музыка",album:"",
+      link:link.url,ref:link.trackId,source:"yandex",provider:"yandex",needsMatch:false
+    });
+    const textTrack=line=>{
+      const text=line.replace(/^\s*\d+[.)]\s*/,"").trim();
+      const p=text.split(/\s+[-–—]\s+|\t/);
+      return p.length>1?{artist:cleanLabel(p[0]),title:cleanLabel(p.slice(1).join(" - ")),album:""}:{artist:"",title:cleanLabel(text),album:""};
+    };
+    const ymRows=text=>{
+      if(typeof text!=="string"||text.length>1_000_000)throw new Error("Список слишком большой: переноси частями");
+      const tracks=[],seen=new Set();let collection=null;
+      const add=t=>{if(!t.title)return;const key=t.link||"text:"+t.artist+"|"+t.title;if(seen.has(key))return;seen.add(key);tracks.push(t);};
+      for(const row of text.split(/\r?\n/)){
+        const line=row.trim();if(!line)continue;
+        const urls=[...line.matchAll(/(?:https:\/\/)?music\.yandex\.[a-z]+\/[^\s<>"'|]+/gi)];
+        let valid=0;
+        for(const m of urls){
+          const raw=m[0].replace(/[),.;]+$/,""),p=ymParse(raw);if(!p)continue;
+          valid++;
+          if(p.kind==="track"){
+            const label=urls.length===1?line.slice(0,m.index).replace(/[|\t\s]+$/,"").trim():"";
+            const fields=textTrack(label);add(ymTrack(p,fields.title,fields.artist));
+          }else if(!collection)collection=p;
+        }
+        if(!valid&&!urls.length&&!/https?:\/\//i.test(line)&&!/^<iframe\b/i.test(line)){
+          const p=textTrack(line);if(p.title)add({...p,artist:p.artist||"Неизвестный артист",source:"text",needsMatch:true});
+        }
+        if(tracks.length>2500)throw new Error("За один раз можно перенести до 2500 треков. Вставь оставшиеся позже с той же ссылкой плейлиста.");
+      }
+      return {tracks,collection};
+    };
+    const ymClipboard=(html,hint="")=>{
+      let origin="";
+      for(const row of String(hint).slice(0,20000).split(/\r?\n/)){const p=ymParse(row);if(p){origin=new URL(p.url).origin;break;}}
+      if(typeof html!=="string"||html.length>2_000_000||(!origin&&!html.includes("music.yandex.")))return "";
+      const verified=raw=>{try{return origin?new URL(raw,origin).href:raw;}catch{return "";}};
+      // Parse only explicitly pasted HTML in an inert template. Do not mount
+      // elements, execute scripts, load URLs or read the clipboard in background.
+      const template=document.createElement("template");template.innerHTML=html;
+      const rows=[],seen=new Set();
+      for(const a of template.content.querySelectorAll("a[href]")){
+        const p=ymParse(verified(a.getAttribute("href")));if(p?.kind!=="track"||seen.has(p.url))continue;
+        seen.add(p.url);
+        const title=cleanLabel(a.textContent||a.getAttribute("aria-label"));
+        const parent=a.closest("li,tr,[role=row],[role=listitem]")||a.parentElement?.parentElement;
+        let artist="";
+        if(parent){for(const x of parent.querySelectorAll("a[href]")){try{const u=new URL(verified(x.getAttribute("href")));if(u.origin===new URL(p.url).origin&&/^\/artist\/\d+\/?$/.test(u.pathname)){artist=cleanLabel(x.textContent);if(artist)break;}}catch{}}}
+        const label=[artist,title].filter(Boolean).join(" - ");
+        rows.push((label?label+" | ":"")+p.url);
+        if(rows.length>=2500)break;
+      }
+      return rows.join("\n");
+    };
+    function createYandexCopy(input,name=""){
+      settle();
+      const {tracks,collection}=ymRows(input);
+      const from=collection?"ym-copy:"+collection.url:"";
+      const old=from?saved.find(p=>p.from===from):null;
+      if(tracks.length){
+        // Re-importing a collection appends new rows, never replaces an existing
+        // imported set with a single link or drops previously pasted songs.
+        const combined=new Map(),existing=old&&!old.externalOnly?old.tracks:[];
+        const previousByKey=new Map(existing.map(t=>[songKey(t),t]));
+        const incoming=new Set(tracks.map(songKey));
+        if(!existing.every(t=>incoming.has(songKey(t))))existing.forEach(t=>combined.set(songKey(t),t));
+        tracks.forEach(t=>{const key=songKey(t),previous=previousByKey.get(key);if(previous&&t.source==="yandex"&&t.title===`Трек Яндекс Музыки #${t.ref}`){combined.set(key,{...t,title:previous.title,artist:previous.artist||t.artist});}else combined.set(key,t);});
+        return create(name||old?.name||"Яндекс Музыка","yandex",[...combined.values()],"",{from,whole:old?.externalOnly===true,externalOnly:false});
+      }
+      if(collection){
+        if(old){api.ui.navigate("playlist",old.id);api.ui.toast(old.externalOnly?"Открывается сохранённая ссылка. Треки нужно скопировать отдельно.":"Этот плейлист уже сохранён");return old;}
+        return create(name||"Яндекс Музыка · ссылка","yandex",[{title:"Открыть оригинальный "+(collection.kind==="album"?"альбом":"плейлист"),artist:"Список треков не импортирован",link:collection.url,source:"yandex",provider:"yandex",needsMatch:false}],"",{from,externalOnly:true});
+      }
+      throw new Error("Яндекс не разрешает импорт по этой ссылке. Вставь скопированный список треков или CSV с официальными ссылками.");
+    }
+    function createFileRows(name,source,tracks){
+      if(tracks.some(t=>t.source==="yandex")){
+        const unique=new Map();tracks.forEach(t=>{if(t.title)unique.set(songKey(t),t.source==="yandex"?t:{...t,source:"text",needsMatch:true});});
+        return create(name,"yandex",[...unique.values()]);
+      }
+      return create(name,source,tracks);
+    }
+
     const fromTable = rows => {
-      const head = rows[0].map(h => h.toLowerCase());
+      if(!Array.isArray(rows)||!rows[0]?.length)throw new Error("Файл списка пуст"); const head = rows[0].map(h => String(h||"").toLowerCase());
       const ti = pickCol(head, ["track name", "track_name", "title", "name", "song", "track", "song name", "название"]);
       const ai = pickCol(head, ["artist name(s)", "artist name", "artist", "artists", "artist_name", "исполнитель"]);
       const al = pickCol(head, ["album name", "album", "album_name", "альбом"]);
       const di = pickCol(head, ["duration (ms)", "track duration (ms)", "duration_ms"]);
       const tm = pickCol(head, ["time", "duration", "длительность"]);
       const im = pickCol(head, ["album image url", "artwork url", "image"]);
-      if (ti < 0) throw new Error("Не нашел колонку с названием трека");
+      const li=pickCol(head,["url","link","track url","track_url","track link","ссылка","ссылка на трек","yandex url","yandex_url"]);
+      if (ti<0&&li<0) throw new Error("Не нашел колонку с названием или ссылкой на трек");
       return rows.slice(1).map(r => {
-        const artists = (ai >= 0 ? r[ai] : "").split(/\s*[,;]\s*/).filter(Boolean);
+        const artists = String(ai >= 0 ? r[ai] || "" : "").split(/\s*[,;]\s*/).filter(Boolean);
         const time = tm >= 0 ? r[tm] : "";
         const secs = di >= 0 ? +r[di] / 1000 : /^\d+:\d+$/.test(time) ? +time.split(":")[0] * 60 + +time.split(":")[1] : +time || 0;
-        return { title: (r[ti] || "").trim(), artist: artists.slice(0, 2).join(", ") || "Неизвестный артист", album: al >= 0 ? r[al] || "" : "", duration: secs || 0, art: im >= 0 ? r[im] || "" : "" };
+        const track={title:(r[ti]||"").trim(),artist:artists.slice(0,2).join(", ")||"Неизвестный артист",album:al>=0?r[al]||"":"",duration:secs||0,art:im>=0?r[im]||"":""};
+        const link=li>=0?ymParse(r[li]):null;
+        return link?.kind==="track"?{...track,...ymTrack(link,track.title,artists.slice(0,2).join(", ")),duration:track.duration,art:""}:track;
       }).filter(t => t.title);
     };
 
@@ -229,10 +319,10 @@ Crystal.plugin({
         return create(r.name || base, "apple", r.tracks);
       }
       if (/\.txt$/i.test(file.name) && text.split(/\r?\n/)[0].includes("\t")) {
-        return create(base, "apple", fromTable(text.split(/\r?\n/).filter(Boolean).map(l => l.split("\t"))));
+        return createFileRows(base, "apple", fromTable(text.split(/\r?\n/).filter(Boolean).map(l => l.split("\t"))));
       }
-      if (/\.csv$/i.test(file.name)) return create(base, "spotify", fromTable(parseCsv(text)));
-      return create(base, "text", fromText(text));
+      if (/\.csv$/i.test(file.name)) return createFileRows(base, "spotify", fromTable(parseCsv(text)));
+      if (/music\.yandex\.[a-z]+\//i.test(text)) return createYandexCopy(text,base); return create(base, "text", fromText(text));
     };
 
     api.on("playlist-file", f => importFile(f).catch(e => api.ui.toast(e.message)));
@@ -251,15 +341,27 @@ Crystal.plugin({
       return out;
     };
 
+    const readBody = async (job, deadline) => {
+      let timer;
+      const limit = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error("Источник не ответил вовремя"), { kind: "timeout" })), Math.max(1, deadline - performance.now()));
+      });
+      try { return await Promise.race([job, limit]); } finally { clearTimeout(timer); }
+    };
     const getPage = async url => {
-      for (let attempt = 0; ; attempt++) {
-        const r = await api.lib.netFetch(url);
-        if ((r.status === 429 || r.status >= 500) && attempt < 3) {
-          await pause(1500 * 2 ** attempt);
-          continue;
+      const deadline = performance.now() + 15000;
+      let r;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const remaining = deadline - performance.now();
+        if (remaining <= 0) throw Object.assign(new Error("Источник не ответил вовремя"), { kind: "timeout" });
+        r = await api.lib.netFetch(url, { timeoutMs: remaining });
+        if ((r.status === 429 || r.status >= 500) && attempt < 2) {
+          const delay = retryDelay(r.headers?.get?.("Retry-After"), attempt);
+          if (delay <= 2000 && delay < deadline - performance.now()) { await pause(delay); continue; }
         }
-        return { ok: r.ok, status: r.status, url: r.finalUrl || url, html: await r.text() };
+        break;
       }
+      return { ok: r.ok, status: r.status, url: r.finalUrl || url, html: await readBody(r.text(), deadline) };
     };
 
     const pageDoc = html => new DOMParser().parseFromString(html, "text/html");
@@ -405,68 +507,6 @@ Crystal.plugin({
     };
 
     const YANDEX = /music\.yandex\.[a-z]{2,3}\//i;
-    const yandexApi = async (path, opts) => {
-      const r = await api.lib.netFetch(`https://api.music.yandex.net/${path}`, opts);
-      if (r.status === 451) throw Object.assign(new Error("Яндекс Музыка не пускает из твоей страны. Перенос сработает, если она открыта для всего компьютера: расширения в браузере не хватит. Или вставь сюда список строками «Артист - Название»"), { closed: true });
-      if (r.status === 401 || r.status === 403) throw new Error("Этот плейлист закрыт. Открой его в Яндекс Музыке, включи доступ по ссылке и попробуй еще раз");
-      if (r.status === 404) throw new Error("Яндекс Музыка не нашла такой плейлист. Проверь ссылку и что доступ по ссылке открыт");
-      if (!r.ok) throw new Error(`Яндекс Музыка ответила ошибкой ${r.status}, попробуй чуть позже`);
-      return (await r.json()).result;
-    };
-
-    const yandexImage = uri => uri ? "https://" + uri.replace(/^(https?:)?\/\//, "").replace("%%", "400x400") : "";
-
-    const yandexTrack = t => ({
-      title: t.version ? `${t.title} (${t.version})` : t.title,
-      artist: (t.artists || []).map(a => a.name).filter(Boolean).slice(0, 2).join(", ") || "Неизвестный артист",
-      album: t.albums?.[0]?.title || "",
-      art: yandexImage(t.coverUri || t.ogImage),
-      duration: (t.durationMs || 0) / 1000,
-      link: t.albums?.[0]?.id ? `https://music.yandex.ru/album/${t.albums[0].id}/track/${t.id}` : `https://music.yandex.ru/track/${t.id}`
-    });
-
-    const yandexItem = t => ({ ...yandexTrack(t), id: "ya_" + t.id, ref: String(t.id), genre: t.albums?.[0]?.genre || "", needsMatch: true, source: "yandex", provider: "yandex" });
-    Crystal.services.yandex = {
-      search: async (q, n = 0) => ((await yandexApi(`search?type=track&page=${n}&nocorrect=false&text=${encodeURIComponent(q)}`))?.tracks?.results || []).filter(t => t?.title).map(yandexItem),
-      similar: async id => ((await yandexApi(`tracks/${id}/similar`))?.similarTracks || []).filter(t => t?.title).map(yandexItem)
-    };
-    api.onDispose(() => { delete Crystal.services.yandex; });
-
-    const yandexByIds = async ids => {
-      const parts = Array.from({ length: Math.ceil(ids.length / 200) }, (_, i) => ids.slice(i * 200, i * 200 + 200));
-      let done = 0;
-      const lists = await pool(parts, 3, async part => {
-        const list = await yandexApi("tracks", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: `track-ids=${encodeURIComponent(part.join(","))}` });
-        done += part.length;
-        status(`Яндекс Музыка: ${done} из ${ids.length}`, done / ids.length);
-        return list;
-      });
-      return new Map(lists.flat().filter(t => t?.title).map(t => [String(t.id), t]));
-    };
-
-    const importYandex = async url => {
-      status("Читаю Яндекс Музыку");
-      const { pathname } = new URL(url);
-      const album = /^\/album\/(\d+)\/?$/.exec(pathname);
-      if (album) {
-        const a = await yandexApi(`albums/${album[1]}/with-tracks`);
-        const tracks = (a?.volumes || []).flat().filter(t => t?.title).map(yandexTrack);
-        if (!tracks.length) throw new Error("Яндекс Музыка не отдала треки этого альбома");
-        return create(a.title, "yandex", tracks, yandexImage(a.coverUri), { from: `yandex:album:${album[1]}`, total: Math.max(a.trackCount || 0, tracks.length) });
-      }
-      const old = /^\/(?:users|iframe\/playlist)\/([^/]+)(?:\/playlists)?\/(\d+)/.exec(pathname);
-      const fresh = /^\/playlists?\/([\w.-]{8,})/.exec(pathname);
-      if (!old && !fresh) throw new Error("Нужна ссылка на плейлист или альбом. В Яндекс Музыке нажми у плейлиста «Поделиться», затем «Скопировать ссылку»");
-      const p = await yandexApi(old ? `users/${old[1]}/playlists/${old[2]}` : `playlist/${fresh[1]}`);
-      const rows = p?.tracks || [];
-      if (!rows.length) throw new Error("В этом плейлисте Яндекс Музыки нет треков или он закрыт");
-      const missing = rows.filter(r => !r.track?.title).map(r => String(r.id));
-      const extra = missing.length ? await yandexByIds(missing) : new Map();
-      const tracks = rows.map(r => r.track?.title ? r.track : extra.get(String(r.id))).filter(Boolean).map(yandexTrack);
-      const art = yandexImage(p.cover?.uri || p.cover?.itemsUri?.[0] || p.ogImage);
-      return create(p.title, "yandex", tracks, art, { from: `yandex:${p.playlistUuid || `${p.owner?.uid || old?.[1]}:${p.kind}`}`, total: Math.max(p.trackCount || 0, rows.length) });
-    };
-
     const LINK = /https?:\/\/[^\s<>"]+/g;
 
     const serviceOf = text => {
@@ -503,7 +543,7 @@ Crystal.plugin({
         if (!/\/(playlist|album)\//.test(first)) throw new Error("Нужна ссылка на плейлист или альбом Apple Music");
         return importApple(first);
       }
-      if (service === "yandex") return importYandex(first);
+      if (service === "yandex") return createYandexCopy(text,name);
       if (first) throw new Error("Понимаю ссылки Spotify, SoundCloud, Apple Music и Яндекс Музыки");
       return create(name || Crystal.lang.say("Мой плейлист"), "text", fromText(text));
     };
@@ -563,7 +603,7 @@ Crystal.plugin({
       title: "Перенос плейлистов",
       icon: '<svg viewBox="0 0 24 24"><path d="M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z"/></svg>',
       render(view) {
-        view.innerHTML = `<h1>Перенос плейлистов</h1><div class="sub">${Crystal.phone.safari ? "Safari не дает читать плейлисты по ссылке. Перенеси их в Crystalfy на компьютере или Android, там открой «Облако», нажми «Сохранить файл», а здесь в том же разделе открой этот файл" : "Вставь ссылку, остальное сделаю сам. Входить в аккаунт не нужно"}</div>
+        view.innerHTML = `<h1>Перенос плейлистов</h1><div class="sub">${Crystal.phone?.safari ? "Safari не дает читать плейлисты по ссылке. Перенеси их в Crystalfy на компьютере или Android, там открой «Облако», нажми «Сохранить файл», а здесь в том же разделе открой этот файл" : "Вставь ссылку, список треков или файл. Для воспроизведения применяются правила музыкальных сервисов."}</div>
           <div class="imp-box">
             <div class="imp-line">
               <span class="imp-ico idle"></span>
@@ -571,15 +611,16 @@ Crystal.plugin({
               <button class="btn" data-go>Перенести</button>
             </div>
             <input class="field" data-name placeholder="Название плейлиста" hidden>
+            <div data-ym-import-help hidden><a class="chip" target="_blank" rel="noopener noreferrer" data-ym-open>Открыть плейлист на Яндексе ↗</a><p class="sub" style="font-size:12px;margin:6px 0 0">Выдели только строки треков на официальном сайте, скопируй и вставь после ссылки выше. Если скопировались ссылки, они сохранятся вместе с песнями.</p></div>
             <div class="imp-bar" hidden><i></i></div>
             <div class="imp-note" role="status" hidden></div>
           </div>
           <h2 class="imp-title">Где взять ссылку и как забрать лайки</h2>
           <div class="imp-hows">
-            ${how("spotify", `Плейлист: «Поделиться», затем «Копировать ссылку». ${Crystal.phone.any() ? "Любимые треки перенеси в Crystalfy на компьютере." : "Любимые треки: открой их в Spotify на компьютере, нажми Ctrl+A, Ctrl+C и вставь сюда."}`)}
+            ${how("spotify", `Плейлист: «Поделиться», затем «Копировать ссылку». ${Crystal.phone?.any() ? "Любимые треки перенеси в Crystalfy на компьютере." : "Любимые треки: открой их в Spotify на компьютере, нажми Ctrl+A, Ctrl+C и вставь сюда."}`)}
             ${how("soundcloud", "Плейлист: скопируй его адрес. Лайки: вставь ссылку на свой профиль, заберу все открытые лайки. Играть будут сразу целиком.")}
             ${how("apple", "Плейлист: «Поделиться», затем «Скопировать ссылку». Любимые песни: добавь их в обычный плейлист и поделись им.")}
-            ${how("yandex", "Плейлист: «Поделиться», затем «Скопировать ссылку». Так же переносится «Мне нравится», если открыть к нему доступ. Если Яндекс Музыка не работает в твоей стране, ссылка не откроется.")}
+            ${how("yandex", "Ссылка на плейлист сохраняется как доступ к оригиналу. Чтобы перенести сами треки, скопируй выделенный список из Яндекс Музыки и вставь сюда, или загрузи CSV с названием, исполнителем и ссылкой (url). API каталога недоступен.")}
             ${how("text", 'Можно вставить и простой список строками «Артист - Название» или <button class="imp-file" data-file>загрузить файл</button> .csv, .txt, .xml.')}
           </div>
           <input type="file" id="impFile" accept=".csv,.txt,.xml" hidden>`;
@@ -596,7 +637,10 @@ Crystal.plugin({
           ico.classList.toggle("idle", !id);
           ico.style.background = src.color;
           ico.innerHTML = src.icon;
-          title.hidden = id !== "text" || !draft.includes("\n");
+          title.hidden = !(id === "yandex" || (id === "text" && draft.includes("\n")));
+          const help=view.querySelector("[data-ym-import-help]"),collection=ymParse(draft.split(/\r?\n/,1)[0]);
+          help.hidden=!(collection&&collection.kind!=="track");
+          if(!help.hidden)help.querySelector("[data-ym-open]").href=collection.url;
           area.style.height = "auto";
           area.style.height = Math.min(220, area.scrollHeight + 2) + "px";
         };
@@ -612,9 +656,13 @@ Crystal.plugin({
         sync();
         status(note || "");
         area.oninput = sync;
+        area.onpaste = e => {
+          const copied=ymClipboard(e.clipboardData?.getData("text/html")||"",area.value);
+          if(copied){e.preventDefault();const before=area.value.slice(0,area.selectionStart),after=area.value.slice(area.selectionEnd);area.setRangeText((before&&!before.endsWith("\n")?"\n":"")+copied+(after&&!after.startsWith("\n")?"\n":""),area.selectionStart,area.selectionEnd,"end");sync();status("Ссылки из скопированного списка готовы. Нажми «Перенести».");}
+        };
         area.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go.click(); } };
         go.onclick = () => run(area.value, title.value.trim());
-        if (!Crystal.phone.any()) area.focus();
+        if (!Crystal.phone?.any()) area.focus();
         view.querySelector("[data-file]").onclick = () => view.querySelector("#impFile").click();
         view.querySelector("#impFile").onchange = e => { const f = e.target.files[0]; if (f) importFile(f).catch(err => api.ui.toast(err.message)); };
       }
@@ -622,11 +670,11 @@ Crystal.plugin({
 
     const onPaste = e => {
       if (busy || e.target.closest?.("input, textarea, [contenteditable]")) return;
-      const text = e.clipboardData?.getData("text/plain") || "";
+      const text = ymClipboard(e.clipboardData?.getData("text/html")||"") || e.clipboardData?.getData("text/plain") || "";
       if (!["spotify", "soundcloud", "apple", "yandex"].includes(serviceOf(text))) return;
       draft = text;
       api.ui.navigate("page", "import");
-      run(text);
+      if(serviceOf(text)!=="yandex")run(text);
     };
     document.addEventListener("paste", onPaste);
     api.onDispose(() => document.removeEventListener("paste", onPaste));

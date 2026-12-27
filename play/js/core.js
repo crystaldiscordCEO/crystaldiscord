@@ -202,29 +202,74 @@ function makeTrack(data) {
   return { lyrics: [], src: null, duration: 0, album: "", ...data, id, cover };
 }
 
-const PROXY_HOSTS = ["api.soundcloud.com", "secure.soundcloud.com", "soundcloud.com", "on.soundcloud.com", "open.spotify.com", "spotify.link", "music.apple.com", "api.music.yandex.net", "musicbrainz.org", "www.youtube.com"];
+const PROXY_HOSTS = ["api.soundcloud.com", "secure.soundcloud.com", "soundcloud.com", "on.soundcloud.com", "open.spotify.com", "spotify.link", "music.apple.com", "musicbrainz.org", "www.youtube.com"];
 const native = window.__TAURI__?.core;
+const netFault = (kind, message, status = null) => Object.assign(new Error(message), { kind, status });
+const faultKind = e => {
+  if ([401, 403, 451].includes(e?.status)) return "access";
+  if (e?.status === 429) return "rate-limit";
+  if (e?.kind && ["timeout", "network", "access", "rate-limit", "invalid-response", "cancelled", "playback"].includes(e.kind)) return e.kind;
+  return e?.name === "AbortError" ? "cancelled" : e?.name === "TimeoutError" ? "timeout" : "playback";
+};
+function playbackDiagnostic(stage, provider, e, started = null) {
+  const item = {
+    stage, provider: /^[a-z0-9_-]+$/i.test(provider || "") ? provider : "unknown",
+    kind: e ? faultKind(e) : "ok", status: Number.isInteger(e?.status) ? e.status : null,
+    ms: started === null ? null : Math.max(0, Math.round(performance.now() - started))
+  };
+  state.lastPlaybackDiagnostic = item;
+  events.emit("playbackdiagnostic", item);
+  if (e) console.warn("[playback]", item);
+  return item;
+}
 async function nativeFetch(url, opts) {
   const headers = Object.fromEntries(new Headers(opts.headers || {}));
-  const r = await native.invoke("net_fetch", { req: { url, method: opts.method || "GET", headers, body: opts.body ? String(opts.body) : "" } });
-  const res = new Response(r.status === 204 ? null : r.body, { status: r.status, headers: { "Content-Type": r.contentType || "text/plain" } });
+  let r;
+  try { r = await native.invoke("net_fetch", { req: { url, method: opts.method || "GET", headers, body: opts.body ? String(opts.body) : "" } }); }
+  catch { throw netFault("network", "Сервис не отвечает, проверь интернет"); }
+  const h = { "Content-Type": r.contentType || "text/plain" };
+  if (r.retryAfter) h["Retry-After"] = r.retryAfter;
+  const res = new Response([204, 205, 304].includes(r.status) ? null : r.body, { status: r.status, headers: h });
   return Object.assign(res, { finalUrl: r.url || url });
 }
-const within = (job, ms, text = "Сервис не отвечает, проверь интернет") => {
-  let timer;
-  const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(text)), ms); });
-  return Promise.race([job, limit]).finally(() => clearTimeout(timer));
+const within = (job, ms, message = "Сервис не отвечает, проверь интернет", signal = null) => {
+  if (signal?.aborted) { Promise.resolve(job).catch(() => {}); return Promise.reject(netFault("cancelled", "Запрос отменён")); }
+  let timer, abort;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(netFault("timeout", message)), Math.max(1, ms));
+    abort = () => reject(netFault("cancelled", "Запрос отменён"));
+    signal?.addEventListener("abort", abort, { once: true });
+  });
+  return Promise.race([job, limit]).finally(() => { clearTimeout(timer); signal?.removeEventListener("abort", abort); });
 };
 async function netFetch(url, opts = {}) {
-  const proxied = PROXY_HOSTS.includes(new URL(url).host);
-  if (native && proxied) return within(nativeFetch(url, opts), 15000);
-  try { return await fetch(url, { signal: AbortSignal.timeout(15000), ...opts }); }
-  catch (e) {
-    if (!location.protocol.startsWith("http") || !proxied) throw new Error("Сервис не отвечает, проверь интернет");
-    const r = await fetch("/proxy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, method: opts.method || "GET", headers: opts.headers || {}, body: opts.body || "" }) });
-    if (r.status === 404 || r.status === 405) throw new Error(Crystal.phone?.safari ? "Safari сюда не пускает. Сделай это в Crystalfy на компьютере или Android" : "Запусти Crystalfy как приложение");
-    return r;
-  }
+  const host = new URL(url).host;
+  if (host === "api.music.yandex.net") throw netFault("access", "Закрытый API Яндекс Музыки недоступен. Используй официальный плеер.", 403);
+  const proxied = PROXY_HOSTS.includes(host);
+  const { signal, timeoutMs = 15000, ...req } = opts;
+  const deadline = Math.min(15000, Math.max(1, timeoutMs));
+  const began = performance.now();
+  if (signal?.aborted) throw netFault("cancelled", "Запрос отменён");
+  if (native && proxied) return within(nativeFetch(url, req), deadline, undefined, signal);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, deadline);
+  try {
+    try { return await fetch(url, { ...req, signal: controller.signal }); }
+    catch {
+      if (signal?.aborted) throw netFault("cancelled", "Запрос отменён");
+      if (controller.signal.aborted) throw netFault("timeout", "Сервис не отвечает, проверь интернет");
+      const headers = new Headers(req.headers || {});
+      if (host === "api.music.yandex.net" || headers.has("Authorization") || headers.has("Cookie") || !location.protocol.startsWith("http") || !proxied)
+        throw netFault("network", "Сервис не отвечает, проверь интернет");
+      const remaining = deadline - (performance.now() - began);
+      if (remaining <= 0) throw netFault("timeout", "Сервис не отвечает, проверь интернет");
+      const r = await fetch("/proxy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, method: req.method || "GET", headers: req.headers || {}, body: req.body || "" }), signal: controller.signal });
+      if (r.status === 404 || r.status === 405) throw netFault("network", Crystal.phone?.safari ? "Safari сюда не пускает. Сделай это в Crystalfy на компьютере или Android" : "Запусти Crystalfy как приложение");
+      return r;
+    }
+  } finally { clearTimeout(timer); signal?.removeEventListener("abort", abort); }
 }
 
 const shelf = { list: null, size: 0, tracks: new Map() };
@@ -234,7 +279,19 @@ const byId = id => {
 };
 
 const SAVE_FIELDS = ["id", "title", "artist", "album", "art", "duration", "src", "engine", "ref", "source", "link", "preview", "genre", "provider", "needsMatch", "full", "home", "tried", "badRefs", "matchedBy", "upgradedFrom"];
-const packTrack = t => Object.fromEntries(SAVE_FIELDS.map(k => [k, t[k]]));
+const transientStream = src => {
+  if (!src || !/^https?:/.test(src)) return false;
+  try {
+    const u = new URL(src);
+    return !!(u.username || u.password) || [...u.searchParams.keys()].some(k =>
+      /^(?:token|access_token|auth|authorization|signature|sig|expires|expire|policy|key-pair-id|x-amz-.+|x-goog-.+)$/i.test(k));
+  } catch { return false; }
+};
+const packTrack = t => {
+  const packed = Object.fromEntries(SAVE_FIELDS.map(k => [k, t[k]]));
+  if (transientStream(packed.src)) Object.assign(packed, { src: null, engine: null, needsMatch: true, tried: null, matchedBy: null });
+  return packed;
+};
 const reuse = (list, old, more = {}) => {
   const known = new Map(old.map(t => [t.id, t]));
   return list.map(d => (known.has(d.id) ? Object.assign(known.get(d.id), d) : makeTrack({ ...d, ...more })));
@@ -247,7 +304,7 @@ function restoreRemoteLibrary() {
   store.get("saved", []).forEach(d => {
     if (seen.has(d.id)) return;
     seen.add(d.id);
-    state.tracks.push(makeTrack({ ...d, remote: true }));
+    state.tracks.push(makeTrack({ ...d, ...(transientStream(d.src) ? { src: null, engine: null, needsMatch: true, tried: null, matchedBy: null } : {}), remote: true }));
   });
   if (store.get("likedIds", null)) return;
   store.get("liked", []).forEach(key => {
@@ -401,7 +458,7 @@ function extendQueue() {
     const fresh = (items || []).map(x => makeTrack({ ...x, provider: x.provider || id })).filter(x => !(provider.pure && (x.preview || x.needsMatch)) && !names.has(songKey(x)) && names.add(songKey(x)));
     enqueue(fresh);
     matchAhead();
-  }).catch(e => console.warn(`[more ${id}]`, e.message)));
+  }).catch(e => playbackDiagnostic("more", id, e)));
 }
 
 async function playList(list, i = 0, { source = null, mix = "in", playlist = null } = {}) {
@@ -507,52 +564,67 @@ function restore(list, i, { source = null, mix, playlist = null } = {}) {
 const queueInfo = () => ({ ids: [...state.queue], index: state.index, ...origin });
 
 const FALLBACK = 8;
-const MATCH_LIMIT = 25000;
-const MATCH_PATIENCE = 8000;
-const RETRY_AFTER = 3 * 24 * 60 * 60 * 1000;
+const MATCH_LIMIT = 15000;
+const MATCH_ATTEMPT = 8000;
+const MATCH_PATIENCE = 2500;
+const RETRY_AFTER = 5 * 60 * 1000;
 const matching = new Map();
+const matchFailures = new WeakMap();
+const failedMatchers = new WeakMap();
 
+function failedProviders(t) {
+  const recent = failedMatchers.get(t);
+  return recent && Date.now() - recent.at < RETRY_AFTER ? recent.ids : new Set();
+}
 const matchers = (t, costly) => registry.upgraders
-  .filter(u => u.order < FALLBACK && (!u.costly || costly && u.ready()) && (!u.onPlay || costly))
+  .filter(u => u.order < FALLBACK && !failedProviders(t).has(u.id) && (!u.costly || costly && u.ready()) && (!u.onPlay || costly))
   .sort((a, b) => a.order - b.order);
 
+const officialOnly = t => t.source === "yandex" && !t.engine && !t.src && !!Crystal.services?.yandexPlayback?.link(t);
 const worthMatching = (t, costly = false) => {
-  if (!t.preview && !t.needsMatch) return false;
+  if (String(t.id).startsWith("ya_link_") || !t.preview && !t.needsMatch && !officialOnly(t)) return false;
   const list = matchers(t, costly);
   const fresh = t.tried && Date.now() - t.tried.at < RETRY_AFTER;
   return list.length > 0 && !(fresh && list.every(u => t.tried.by.includes(u.id)));
 };
 
-async function findFull(t, costly) {
+async function findFull(t, costly, signal = null) {
   const list = matchers(t, costly);
   const free = list.filter(u => !u.costly);
-  const hits = new Map();
   const tried = [];
+  const hits = new Map();
+  const began = performance.now(), deadline = began + MATCH_LIMIT;
+  const remain = () => deadline - performance.now();
   const look = async u => {
+    if (remain() <= 0 || signal?.aborted) return null;
+    const controller = new AbortController();
     try {
-      const found = await u.find(t);
+      const found = await within(Promise.resolve().then(() => u.find(t, { signal: controller.signal })), Math.min(MATCH_ATTEMPT, remain()), "Источник не ответил вовремя", signal);
       tried.push(u.id);
-      return found && !found.preview && !t.badRefs?.includes(found.ref) ? { ...found, matchedBy: u.id } : null;
-    } catch (e) {
-      console.warn(`[match ${u.id}]`, e.message);
+      if (found && !found.preview && !t.badRefs?.includes(found.ref)) return { ...found, matchedBy: u.id };
       return null;
-    }
+    } catch (e) {
+      if (signal?.aborted) return null;
+      matchFailures.set(t, faultKind(e));
+      playbackDiagnostic("match", u.id, e, began);
+      return null;
+    } finally { controller.abort(); }
   };
-  const began = Date.now();
   const jobs = free.map(u => look(u).then(hit => { hits.set(u.id, hit); return hit; }));
   for (const [i, job] of jobs.entries()) {
-    let poll = 0;
-    const late = new Promise(done => {
+    let poll;
+    const other = new Promise(done => {
       poll = setInterval(() => {
-        const spare = free.slice(i + 1).some(u => hits.get(u.id));
-        if (Date.now() - began > (spare ? MATCH_PATIENCE : costly ? MATCH_LIMIT : MATCH_LIMIT * 2)) done(null);
-      }, 200);
+        if (signal?.aborted || remain() <= 0 || performance.now() - began > MATCH_PATIENCE && free.slice(i + 1).some(u => hits.get(u.id))) done(null);
+      }, 100);
     });
-    const hit = await Promise.race([job, late]);
-    clearInterval(poll);
+    let hit;
+    try { hit = await Promise.race([job, other]); } finally { clearInterval(poll); }
     if (hit) return { hit, tried };
+    if (signal?.aborted || remain() <= 0) break;
   }
   for (const u of list.filter(u => u.costly)) {
+    if (signal?.aborted || remain() <= 0) break;
     const hit = await look(u);
     if (hit) return { hit, tried };
   }
@@ -569,10 +641,18 @@ function applyMatch(t, found) {
   events.emit("matched", t);
 }
 
-async function findPreview(t) {
-  for (const u of registry.upgraders.filter(u => u.order >= FALLBACK).sort((a, b) => a.order - b.order)) {
-    const found = await u.find(t).catch(() => null);
-    if (found) return applyMatch(t, found);
+async function findPreview(t, token, signal) {
+  const deadline = performance.now() + MATCH_ATTEMPT;
+  for (const u of registry.upgraders.filter(u => u.order >= FALLBACK && !failedProviders(t).has(u.id)).sort((a, b) => a.order - b.order)) {
+    const remaining = deadline - performance.now();
+    if (signal?.aborted || remaining <= 0 || token !== loadToken) return;
+    const controller = new AbortController();
+    try {
+      const found = await within(Promise.resolve().then(() => u.find(t, { signal: controller.signal })), remaining, "Источник не ответил вовремя", signal);
+      if (signal?.aborted || token !== loadToken) return;
+      if (found) return applyMatch(t, { ...found, matchedBy: u.id });
+    } catch (e) { if (!signal?.aborted) { matchFailures.set(t, faultKind(e)); playbackDiagnostic("preview", u.id, e); } }
+    finally { controller.abort(); }
   }
 }
 
@@ -582,7 +662,8 @@ function matchTrack(t, costly = false) {
   const job = findFull(t, costly).then(({ hit, tried }) => {
     if (hit) applyMatch(t, hit);
     else {
-      t.tried = { at: Date.now(), by: [...new Set([...(t.tried?.by || []), ...tried])] };
+      const previous = t.tried && Date.now() - t.tried.at < RETRY_AFTER ? t.tried.by : [];
+      if (tried.length) t.tried = { at: Date.now(), by: [...new Set([...previous, ...tried])] };
       if (t.remote) saveRemoteLibrary();
       events.emit("matched", t);
     }
@@ -594,9 +675,12 @@ function matchTrack(t, costly = false) {
 }
 
 function retryElsewhere(t) {
-  if (!t.matchedBy || !t.ref) return false;
+  if (!t.matchedBy) return false;
+  const ids = failedProviders(t);
+  if (ids.has(t.matchedBy) || ids.size >= 6) return false;
+  ids.add(t.matchedBy);
+  failedMatchers.set(t, { at: Date.now(), ids });
   media.engine?.stop();
-  t.badRefs = [...(t.badRefs || []), t.ref].slice(-12);
   Object.assign(t, { engine: null, ref: null, src: null, needsMatch: true, preview: false, tried: null, matchedBy: null, link: t.home || t.link, provider: t.upgradedFrom });
   if (t.remote) saveRemoteLibrary();
   events.emit("matched", t);
@@ -655,10 +739,81 @@ const deaf = () => { const engine = engines.get(playing()?.engine); return !!eng
 
 let loadToken = 0;
 let goal = 0;
+let playbackWatch = 0;
+let failedToken = -1;
+let skipTimer = 0;
+let playbackStarted = null;
+let playRequest = 0;
+let loadController = null;
+const stopPlaybackWatch = () => { clearInterval(playbackWatch); playbackWatch = 0; };
+const clearSkip = () => { clearTimeout(skipTimer); skipTimer = 0; };
+function skipFailed(token) {
+  clearSkip();
+  skipTimer = setTimeout(() => {
+    if (token !== loadToken) return;
+    if (state.index + 1 < state.queue.length) {
+      state.index++;
+      load(true);
+    } else if (state.repeat !== 1 && extendQueue()) awaitMore(true);
+  }, 1200);
+}
+const LOST = 3;
+let lost = 0;
+function noNetwork(token, kind, at) {
+  lost = kind === "timeout" || kind === "network" ? lost + 1 : 0;
+  const offline = navigator.onLine === false;
+  if (!offline && lost < LOST) return false;
+  lost = 0;
+  const again = () => { if (token === loadToken) load(true, at); };
+  if (offline) addEventListener("online", () => setTimeout(again, 1500), { once: true });
+  toast(offline ? "Нет интернета. Включу песню, когда он появится" : "Похоже, пропал интернет. Включи песню, когда он вернется");
+  return true;
+}
+function reportFailure(token, e, stage = "playback") {
+  if (token !== loadToken || failedToken === token) return;
+  const t = current();
+  if (!t) return;
+  failedToken = token;
+  stopPlaybackWatch();
+  playbackDiagnostic(stage, playing()?.provider || t.provider || t.source, e, playbackStarted);
+  const gone = noNetwork(token, faultKind(e), media.currentTime || goal);
+  if (!gone && faultKind(e) !== "access" && (leaveVia(t) || retryElsewhere(t))) return;
+  try { media.pause(); } catch {}
+  write("#npArtist", t.artist);
+  setPlayIcon();
+  if (gone) return;
+  toast(faultKind(e) === "access" ? "Источник не разрешает воспроизведение" :
+    faultKind(e) === "timeout" ? "Источник не ответил вовремя" : "Не удалось воспроизвести трек");
+  skipFailed(token);
+}
+const STALL = 10000;
+const LULL = 30000;
+const NAP = 2000;
+const patience = ms => (Crystal.phone?.any() ? ms * 2.5 : ms);
+function startPlaybackWatch(token) {
+  stopPlaybackWatch();
+  let last = media.currentTime, changed = performance.now(), seen = changed, sounded = false;
+  playbackWatch = setInterval(() => {
+    if (token !== loadToken) { stopPlaybackWatch(); return; }
+    const at = media.currentTime, now = performance.now();
+    const moved = Math.abs(at - last) > .04;
+    const asleep = now - seen > NAP || navigator.onLine === false;
+    seen = now;
+    if (moved) { sounded = true; lost = 0; }
+    if (media.paused || moved || asleep) { last = at; changed = now; }
+    else if (now - changed > (sounded ? LULL : patience(STALL))) reportFailure(token, netFault("timeout", "Источник не ответил вовремя"), "no-progress");
+  }, 250);
+}
 async function load(autoplay, at = 0) {
   const t = current();
   if (!t) return;
   const token = ++loadToken;
+  loadController?.abort();
+  const controller = loadController = new AbortController();
+  const request = ++playRequest;
+  stopPlaybackWatch(); clearSkip();
+  playbackStarted = performance.now();
+  matchFailures.delete(t);
   parked = null;
   state.via = null;
   state.lyricIndex = -1;
@@ -666,24 +821,45 @@ async function load(autoplay, at = 0) {
   updateNowPlaying();
   showTime(at);
   showLength(t.duration);
+  Crystal.services?.yandexPlayback?.close();
+  if (officialOnly(t) && worthMatching(t, true)) {
+    media.pause();
+    $("#npArtist").textContent = lang.say("Ищу полную версию...");
+    await matchTrack(t, true);
+    if (token !== loadToken) return;
+  }
+  if (officialOnly(t)) {
+    media.engine?.stop(); media.engine = null;
+    audio.pause(); audio.removeAttribute("src"); audio.load();
+    write("#npArtist", t.artist); setPlayIcon();
+    if (autoplay && request === playRequest) Crystal.services.yandexPlayback.open(t);
+    return;
+  }
   if (t.preview || t.needsMatch) {
     media.pause();
     if (worthMatching(t, true)) {
       $("#npArtist").textContent = lang.say("Ищу полную версию...");
       await matchTrack(t, true);
-      if (token !== loadToken) return;
+      if (controller.signal.aborted || token !== loadToken) return;
     }
-    if (t.preview || t.needsMatch) await findPreview(t);
-    if (token !== loadToken) return;
+    if (t.preview || t.needsMatch) await findPreview(t, token, controller.signal);
+    if (controller.signal.aborted || token !== loadToken) return;
   }
   if (t.needsMatch) {
+    failedToken = token;
+    media.engine?.stop(); media.engine = null;
+    audio.removeAttribute("src"); audio.load();
     write("#npArtist", t.artist);
-    toast(`Не нашел «${t.title}» ни на одной площадке, включаю следующий`);
-    if (state.queue.length > 1) setTimeout(() => { if (token === loadToken) next(true); }, 1200);
+    const kind = matchFailures.get(t);
+    if (noNetwork(token, kind, at)) return;
+    toast(kind === "timeout" ? "Источник не ответил вовремя" : kind === "access" ? "Источник не разрешает воспроизведение" : `Не нашел «${t.title}» ни на одной площадке, включаю следующий`);
+    skipFailed(token);
     return;
   }
   if (token !== loadToken) return;
-  const via = await engines.get(t.engine)?.instead?.(t);
+  let via = null;
+  try { via = await within(Promise.resolve(engines.get(t.engine)?.instead?.(t)), 2500, "Источник не ответил вовремя", controller.signal); }
+  catch (e) { if (!controller.signal.aborted) playbackDiagnostic("alternate", t.provider || t.source, e); }
   if (token !== loadToken) return;
   state.via = via || null;
   updateNowPlaying();
@@ -698,16 +874,12 @@ async function load(autoplay, at = 0) {
     audio.load();
     media.engine = engine;
     engine.volume = goal ? 0 : audio.volume;
-    try { await engine.load(from); } catch (e) {
-      console.error(e);
-      if (token !== loadToken || leaveVia(t) || retryElsewhere(t)) return;
-      toast("Не получилось загрузить трек из этого источника, включаю следующий");
-      if (state.queue.length > 1) setTimeout(() => { if (token === loadToken) next(true); }, 1500);
-      return;
-    }
+    try { await within(Promise.resolve().then(() => engine.load(from)), patience(12000), "Источник не ответил вовремя", controller.signal); }
+    catch (e) { if (!controller.signal.aborted) reportFailure(token, e, "engine-load"); return; }
     if (token !== loadToken) return;
   } else {
     media.engine = null;
+    if (!t.src) { reportFailure(token, netFault("playback", "Трек не содержит доступного источника"), "no-source"); return; }
     if (/^https?:/.test(t.src)) audio.crossOrigin = "anonymous";
     else audio.removeAttribute("crossorigin");
     audio.src = t.src;
@@ -715,7 +887,7 @@ async function load(autoplay, at = 0) {
   showTime(at);
   drawWave();
   events.emit("trackchange", t);
-  if (autoplay) await play();
+  if (autoplay && request === playRequest) await play();
   if (state.view === "home") refreshRows(); else render();
   if (token !== loadToken) return;
   extendQueue();
@@ -753,7 +925,7 @@ async function passTo(via) {
   next.volume = 0;
   try { await within(next.load(from), 9000); } catch { return drop(); }
   if (!mine()) return drop();
-  next.play();
+  try { await within(Promise.resolve().then(() => next.play()), 9000); } catch { return drop(); }
   for (let i = 0; i < 80 && mine() && !next.currentTime; i++) await wait(100);
   if (!mine() || !next.currentTime) return drop();
   for (let i = 0; i < 5; i++) {
@@ -777,25 +949,39 @@ const park = (at = 0) => { parked = { at }; };
 
 async function play() {
   if (parked) return load(true, parked.at);
+  if (failedToken === loadToken && current()) return load(true);
   if (!media.src) {
+    if (current()) return load(true);
     const all = tracksFor("all");
     if (all.length) return playList(all, 0);
     if (Crystal.services?.wave) return Crystal.services.wave.start();
     $("#search").focus();
     return toast("Сначала найди трек в поиске");
   }
+  const token = loadToken;
+  const request = ++playRequest;
+  clearSkip();
+  failedToken = -1;
+  playbackStarted = performance.now();
   if (!media.engine && Crystal.phone?.platform !== "ios") {
-    const ctx = graph.ensure();
-    if (ctx.state === "suspended") await ctx.resume();
+    try {
+      const ctx = graph.ensure();
+      if (ctx.state === "suspended") await within(ctx.resume(), 3000, "Аудиодвижок не ответил");
+    } catch (e) { if (request === playRequest) reportFailure(token, e, "audio-context"); return; }
   }
+  if (token !== loadToken || request !== playRequest) return;
   let allow = true;
   events.emit("beforeplay", { prevent: () => { allow = false; } });
   if (!allow) return;
-  try { await media.play(); } catch {}
+  startPlaybackWatch(token);
+  try { const result = await within(Promise.resolve().then(() => media.play()), patience(10000), "Источник не ответил вовремя"); if (result === "manual" && token === loadToken && request === playRequest) stopPlaybackWatch(); }
+  catch (e) { if (token === loadToken && request === playRequest) reportFailure(token, e, "play"); }
 }
 
 let pauseHook = null;
 function pause() {
+  ++playRequest;
+  stopPlaybackWatch(); clearSkip();
   if (pauseHook && !media.engine) return pauseHook();
   media.pause();
 }
@@ -1081,7 +1267,7 @@ let vizOn = false;
 const slim = matchMedia("(max-width: 1180px)");
 function drawViz(now) {
   const sound = state.viz && !slim.matches ? Crystal.pulse.read(now) : null;
-  if (!sound?.real) { clearViz(); return; }
+  if (!sound || media.paused) { clearViz(); return; }
   vizOn = true;
   const c = $("#viz");
   const g = c.getContext("2d");
@@ -1474,14 +1660,17 @@ function searchIn(id, q, onPart) {
   const known = searchMemo.get(key);
   if (known && Date.now() - known.at < 10 * 60 * 1000) return known.job;
   if (searchMemo.size > 120) searchMemo.delete(searchMemo.keys().next().value);
-  const job = Promise.resolve().then(() => provider.search(q, onPart));
+  const job = within(Promise.resolve().then(() => provider.search(q, onPart)), 15000, "Источник не ответил вовремя");
   searchMemo.set(key, { at: Date.now(), job });
   job.then(list => { if (!list.length) searchMemo.delete(key); }, () => searchMemo.delete(key));
   return job;
 }
 
 const shownSources = () => [...registry.search].filter(([id]) => !online.hidden.has(id)).sort((a, b) => (a[1].priority || 0) - (b[1].priority || 0));
-const activeSource = () => registry.search.has(online.filter) && !online.hidden.has(online.filter) ? online.filter : "all";
+const activeSource = () => {
+  if (registry.search.has("yandex") && !online.hidden.has("yandex") && Crystal.services?.yandexPlayback?.parse(online.q)) return "yandex";
+  return registry.search.has(online.filter) && !online.hidden.has(online.filter) ? online.filter : "all";
+};
 
 const SEARCH_LIMIT = 9000;
 
@@ -1542,7 +1731,7 @@ function growList() {
   renderOnline();
 }
 
-const LINKS = { soundcloud: /soundcloud\.com\//i, youtube: /youtu\.?be/i, spotify: /spotify\.com\//i };
+const LINKS = { yandex: /^(?:https:\/\/)?music\.yandex\.ru\//i, soundcloud: /soundcloud\.com\//i, youtube: /youtu\.?be/i, spotify: /spotify\.com\//i };
 const fits = (id, p) => /^https?:/i.test(online.q) ? !!LINKS[id]?.test(online.q) : !p.solo;
 
 function searchSources() {
@@ -1777,9 +1966,9 @@ function renderOnline() {
   const status = slow ? "Площадка отвечает долго. Песни появятся здесь, как только придут" : provider?.empty || "Ничего не нашлось";
   const problems = errors.length && (provider || !items.length) ? `<div class="sub" style="font-size:13px">${errors.join("<br>")}</div>` : "";
   box.innerHTML = !provider ? problems + Crystal.explore.everything({ q: online.q, items, loading, versions, status, rows: online.rows }) : `<div class="rec-head"><h3>${esc(provider.name)}</h3>${items.length ? `<small>${Crystal.explore.plural(items.length, "трек", "трека", "треков")}</small>` : ""}</div>${problems}
-    ${note ? `<div class="src-note">${esc(note)}</div>` : ""}
+    ${note ? `<div class="src-note">${esc(note)}</div>` : ""}${picked === "yandex" && outside && !items.length ? `<a class="chip cf-yandex-search-link" href="${esc(outside)}" target="_blank" rel="noopener noreferrer">Открыть официальный поиск Яндекс Музыки ↗</a>` : ""}
     ${items.length ? trackTable(items, "online", { to: online.rows }) : loading ? `<div class="skel-list" role="status" aria-label="Ищу">${"<i></i>".repeat(7)}</div>` : `<div class="empty">${esc(status)}</div>`}
-    ${outside ? `<a class="chip src-out" href="${esc(outside)}" target="_blank" rel="noopener">Открыть этот поиск на сайте ${esc(provider.name)} ↗</a>` : ""}`;
+    ${outside && (picked !== "yandex" || items.length) ? `<a class="chip src-out" href="${esc(outside)}" target="_blank" rel="noopener">Открыть этот поиск на сайте ${esc(provider.name)} ↗</a>` : ""}`;
   $$("canvas[data-soft]", box).forEach(c => softPaint(c, c.dataset.soft));
   let late = 0;
   $$("tr.row", box).forEach(row => {
@@ -2019,13 +2208,13 @@ const mediaHandlers = {
     const t = current();
     if (t && isFinite(media.duration) && (!t.duration || t.preview)) { t.duration = media.duration; render(); }
   },
-  play() { setPlayIcon(); replay($("#playBtn"), "beat"); startLive(); refreshRows(); events.emit("play"); },
+  play() { if (media.engine && !playbackWatch) startPlaybackWatch(loadToken); setPlayIcon(); replay($("#playBtn"), "beat"); startLive(); refreshRows(); events.emit("play"); },
   pause() { setPlayIcon(); settle(); refreshRows(); events.emit("pause"); },
   tonechange() { events.emit("tonechange"); },
-  ended() { events.emit("ended", current()); next(true); },
+  ended() { stopPlaybackWatch(); events.emit("ended", current()); next(true); },
   error() {
     const t = current();
-    if (!t) return;
+    if (!t || !media.engine && !audio.getAttribute("src")) return;
     if (!media.engine && audio.crossOrigin && !graph.ctx && /^https?:/.test(t.src || "") && !t.corsRetry) {
       t.corsRetry = true;
       audio.removeAttribute("crossorigin");
@@ -2033,10 +2222,7 @@ const mediaHandlers = {
       play();
       return;
     }
-    if (leaveVia(t) || retryElsewhere(t)) return;
-    toast(`Не получилось включить «${t.title}», включаю следующий`);
-    const token = loadToken;
-    if (state.queue.length > 1) setTimeout(() => { if (token === loadToken) next(true); }, 1500);
+    reportFailure(loadToken, netFault("playback", "Не удалось воспроизвести трек"), "media-error");
   }
 };
 
@@ -2203,18 +2389,7 @@ function bindCore() {
   wave.onpointerleave = () => { line.want = 0; settle(); };
 
   Object.entries(mediaHandlers).forEach(([name, fn]) => audio.addEventListener(name, () => { if (!media.engine) fn(); }));
-  audio.addEventListener("error", () => {
-    if (media.engine || !audio.getAttribute("src")) return;
-    if (audio.crossOrigin && !graph.ctx) {
-      const src = audio.src;
-      audio.removeAttribute("crossorigin");
-      audio.src = src;
-      play();
-      return;
-    }
-    toast("Этот трек не загрузился, пробую следующий");
-    setTimeout(() => next(true), 800);
-  });
+
 
   $("#newPlaylist").onclick = () => Crystal.myPlaylists.editor();
 
@@ -2288,7 +2463,7 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.6.0",
+  version: "1.7.0",
   lang, state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {

@@ -103,12 +103,15 @@ body.phone .row-like { opacity: 1; padding: 9px; }
 body.phone .like-cell { white-space: nowrap; text-align: right; }
 body.phone .loose tr.row td:nth-child(4) { width: 113px; border-radius: 0 12px 12px 0; }
 body.phone .loose tr.row td:last-child { display: none; }
-body.phone .wave-hero { padding-inline: 14px; }
+body.phone .wave-hero { padding-inline: 14px; overflow: clip; }
 body.phone .wave-row { grid-template-columns: 42px minmax(0, 1fr) auto auto; gap: 6px; padding: 7px 0 7px 4px; }
 body.phone .wave-row .icon { opacity: 1; }
 body.phone .wave-meta { padding: 0 4px; }
 body.phone .wave-list .wave-label { margin-left: 4px; }
-body.phone .wave-settings .seg button { padding: 10px 12px; }
+body.phone .wave-settings .seg button { padding: 10px clamp(8px, 3vw, 12px); }
+body.phone .sc-holder.sc-manual { right: 12px; bottom: calc(var(--dock, 0px) + var(--mini, 96px) + var(--low, 0px) + 12px); width: min(420px, 100vw - 24px); }
+body.phone .wave-moods { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); width: 100%; }
+body.phone .wave-moods button { padding: 11px 8px; }
 @media (hover: none) {
   .row-like { opacity: 1; padding: 9px; }
   .wave-row .icon { opacity: 1; }

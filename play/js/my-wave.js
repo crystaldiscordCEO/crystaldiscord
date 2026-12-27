@@ -11,9 +11,8 @@ Crystal.myWave = (() => {
   const COOL = -.6;
   const STRIKES = 2;
   const ENOUGH = 4;
-  const RACE = 3;
-  const STEP = 1500;
-  const PATIENCE = 10000;
+  const CROWD = 3;
+  const CYRILLIC = /[а-яёіїєґ]/i;
   const MOODS = {
     mix: { songs: 3, artists: 2, near: 1, own: 3 },
     favorite: { songs: 0, artists: 4, near: 0, own: 2 },
@@ -78,10 +77,25 @@ Crystal.myWave = (() => {
     const loved = [...artists.values()].filter(a => a.love > 0).sort((a, b) => b.love - a.love);
     const own = [...songs.values()].filter(x => (artists.get(whoOf(x.track))?.love ?? 0) > DISLIKE).sort((a, b) => b.weight - a.weight);
     const odd = own.slice(0, 60).filter(x => nameOf(x.track).altered).length;
-    return { artists, loved, songs: own, altered: own.length > 7 && odd / Math.min(60, own.length) > .3, love: t => artists.get(whoOf(t))?.love ?? 0 };
+    const locals = new Set([...songs.values()].filter(x => CYRILLIC.test(x.track.title + x.track.artist)).map(x => whoOf(x.track)));
+    return { artists, loved, songs: own, locals, altered: own.length > 7 && odd / Math.min(60, own.length) > .3, love: t => artists.get(whoOf(t))?.love ?? 0 };
   };
 
-  const session = () => {
+  const speaks = (taste, tongue, { title = "", artist = "", name = artist }, around = null) => {
+    if (!tongue || tongue === "any") return true;
+    const who = norm(lead(name));
+    const local = CYRILLIC.test(title + name) || !!taste.locals?.has(who) || !!around?.has(who);
+    return tongue === "ru" ? local : !local;
+  };
+
+  const narrow = (taste, tongue) => {
+    if (!tongue || tongue === "any") return taste;
+    const loved = taste.loved.filter(a => speaks(taste, tongue, { name: a.name }));
+    const songs = taste.songs.filter(x => speaks(taste, tongue, x.track));
+    return { ...taste, loved, songs };
+  };
+
+  const session = ({ home = null } = {}) => {
     const mood = new Map();
     const cold = new Map();
     const good = [];
@@ -89,6 +103,7 @@ Crystal.myWave = (() => {
     const warmth = t => mood.get(whoOf(t)) || 0;
     const tired = why => (cold.get(why) || 0) >= STRIKES;
     return {
+      home,
       good(t, why, strong = false) {
         shift(t, strong ? .5 : .2);
         cold.delete(why);
@@ -121,6 +136,14 @@ Crystal.myWave = (() => {
     const count = kind => seeds.filter(s => s.kind === kind).length;
     const some = (kind, list, n, put) => list.forEach(x => { if (count(kind) < n) put(x); });
     const song = (track, weight) => add("song", track, whoOf(track), weight, nameOf(track).title);
+    if (now.home) {
+      const { artist } = now.home;
+      song(now.home, 2.5);
+      if (now.anchor()) song(now.anchor(), 1.5);
+      add("near", lead(artist), whoOf(now.home), 1.2, lead(artist));
+      add("artist", lead(artist), whoOf(now.home), .8, lead(artist));
+      return seeds;
+    }
     const anchor = plan.songs ? now.anchor() : null;
     if (anchor) song(anchor, 2);
     some("song", draw(taste.songs, plan.songs * 4, x => x.weight, chance), plan.songs, x => song(x.track, 1.5));
@@ -130,7 +153,8 @@ Crystal.myWave = (() => {
     return seeds;
   };
 
-  const choose = (lists, { taste, mood, now, heard, banned, queued, genre = () => 0, chance = Math.random, limit = 24 }) => {
+  const choose = (lists, { taste, mood, now, tongue = "any", heard, banned, queued, genre = () => 0, chance = Math.random, limit = 24 }) => {
+    const locals = new Set(tongue === "any" ? [] : lists.flatMap(list => list.tracks).filter(t => CYRILLIC.test(t.title + t.artist)).map(whoOf));
     const mine = new Set(taste.songs.map(x => x.key));
     const titles = new Set(taste.songs.map(x => nameOf(x.track).plain));
     return rank(lists.filter(x => !now.tired(x.why)), {
@@ -140,7 +164,9 @@ Crystal.myWave = (() => {
       skip: (t, key) => {
         if (!t.title || !t.artist || banned(t) || heard.has(key) || queued.has(key)) return true;
         const love = taste.love(t);
-        if (love <= DISLIKE || now.warmth(t) <= COOL || mood === "discover" && love > 0) return true;
+        if (love <= DISLIKE || now.warmth(t) <= COOL || !speaks(taste, tongue, t, locals)) return true;
+        if (now.home) return key === nameOf(now.home).key;
+        if (mood === "discover" && love > 0) return true;
         return mood !== "favorite" && (mine.has(key) || titles.has(nameOf(t).plain));
       },
       love: t => Math.max(-.7, taste.love(t) * .7 + genre(t) * .25 + now.warmth(t) * .5)
@@ -180,34 +206,32 @@ Crystal.myWave = (() => {
     return out;
   };
 
-  const opener = async (list, find, { step = STEP, patience = PATIENCE } = {}) => {
-    const first = list.find(x => !x.track.preview && !x.track.needsMatch) || await new Promise(done => {
-      const line = [...list];
-      let asked = 0;
-      const end = x => {
-        line.length = 0;
-        clearInterval(more);
-        clearTimeout(late);
-        done(x);
-      };
-      const ask = async () => {
-        const x = line.shift();
-        if (!x) {
-          if (!asked) end();
-          return;
-        }
-        asked++;
-        const found = await Promise.resolve(find(x.track)).catch(() => false);
-        asked--;
-        if (found) end(x);
-        else ask();
-      };
-      const more = setInterval(ask, step);
-      const late = setTimeout(end, patience);
-      for (let i = 0; i < RACE; i++) ask();
-    });
-    return first ? [first, ...list.filter(x => x !== first)] : list;
+  const prepare = async (list, find, { want = Infinity, going = () => true, ready = () => {} } = {}) => {
+    const found = [];
+    let at = 0;
+    let got = 0;
+    let deaf = 0;
+    const work = async () => {
+      while (at < list.length && got < want && going()) {
+        const n = at++;
+        const hit = await Promise.resolve(find(list[n].track)).catch(() => null);
+        if (hit === null) deaf++;
+        if (!hit || got >= want) continue;
+        got++;
+        found[n] = list[n];
+        ready(list[n]);
+      }
+    };
+    await Promise.all(Array.from({ length: CROWD }, work));
+    return { list: found.filter(Boolean), deaf: !got && deaf > 0 };
   };
 
-  return { learn, session, seedsOf, choose, favorites, blend, spread, opener, draw, whoOf };
+  const lineUp = (batch, { before = [], after = [], heard = [] } = {}) => {
+    const past = new Set(heard);
+    const own = new Set(batch.map(x => x.track.id));
+    const others = list => list.filter(t => !own.has(t.id));
+    return [...others(before), ...batch.map(x => x.track).filter(t => !past.has(t.id)), ...others(after)];
+  };
+
+  return { learn, session, seedsOf, choose, favorites, blend, spread, prepare, lineUp, narrow, speaks, draw, whoOf };
 })();

@@ -669,10 +669,23 @@ body.mono .imp-ico { background: var(--text) !important; color: var(--bg); }
 body.native .app { padding-top: 34px; }
 .row-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; font-size: 13px; color: var(--text); cursor: pointer; }
 
-.wave-hero { --wave: var(--text); position: relative; margin: 4px 0 8px; padding: 26px 26px 22px; border-radius: 26px; border: 1px solid var(--line); background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--surface); overflow: hidden; isolation: isolate; }
-.wave-canvas { position: absolute; inset: 0 0 auto 0; width: 100%; height: 230px; z-index: -1; pointer-events: none; opacity: .9; }
-.wave-core { height: 178px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center; gap: 14px; text-align: center; }
-.wave-play { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); box-shadow: 0 0 0 10px color-mix(in srgb, var(--text) 8%, transparent), 0 20px 60px -10px color-mix(in srgb, var(--text) 50%, transparent); transition: transform .45s var(--spring), box-shadow .5s var(--ease); }
+.wave-hero { --wave: var(--text); --beat: 0; position: relative; margin: 4px 0 8px; padding: 30px 26px 22px; border-radius: 26px; border: 1px solid var(--line); background: linear-gradient(var(--surface), var(--surface)), var(--bg); overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); }
+.wave-glow { position: absolute; inset: -30% -10% auto; height: 420px; z-index: -2; pointer-events: none; background: radial-gradient(50% 50% at 50% 42%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 72%); opacity: .55; transform: scale(calc(1 + var(--beat) * .12)); transition: opacity .8s var(--ease); }
+.wave-hero.live .wave-glow { opacity: calc(.6 + var(--beat) * .4); }
+.wave-canvas { position: absolute; inset: 0 0 auto 0; width: 100%; height: 378px; z-index: -1; pointer-events: none; opacity: .85; }
+.wave-core { min-height: 266px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: space-between; gap: 18px; text-align: center; }
+.wave-keys { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.wave-key { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: color-mix(in srgb, var(--surface-2) 70%, transparent); opacity: 0; transform: scale(.7); pointer-events: none; visibility: hidden; transition: opacity .3s, transform .45s var(--spring), visibility .3s; }
+.wave-key svg { width: 20px; height: 20px; fill: currentColor; }
+.wave-key.on { color: var(--accent); }
+.wave-hero.on .wave-key { opacity: 1; transform: none; pointer-events: auto; visibility: visible; }
+.wave-hero.on .wave-key:hover { transform: scale(1.08); }
+.wave-from { justify-self: center; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin-top: 12px; }
+.wave-from[hidden] { display: none; }
+.wave-from svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+.wave-from span, .wave-from i { flex: none; font-style: normal; }
+.wave-from b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wave-play { width: 76px; height: 76px; margin: 0 4px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); box-shadow: 0 0 0 calc(8px + var(--beat) * 12px) color-mix(in srgb, var(--text) 9%, transparent), 0 20px 60px -10px color-mix(in srgb, var(--text) 50%, transparent); transition: transform .45s var(--spring); }
 .wave-play svg { width: 30px; height: 30px; fill: currentColor; }
 .wave-play:hover { transform: scale(1.07); }
 .wave-play:active { transform: scale(.95); }
@@ -680,8 +693,8 @@ body.native .app { padding-top: 34px; }
 @keyframes wave-load { 50% { transform: scale(.92); opacity: .7; } }
 .wave-title { max-width: 100%; }
 .wave-title p, .wave-title .wave-why { margin-inline: auto; }
-.wave-title h2 { font-size: 26px; letter-spacing: -.8px; }
-.wave-title p { color: var(--muted); font-size: 13px; margin-top: 4px; max-width: 460px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wave-title h2 { font-size: 34px; letter-spacing: -1.2px; }
+.wave-title p { color: var(--muted); font-size: 14px; margin-top: 4px; max-width: 460px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wave-gear { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); background: var(--surface-2); transition: color .2s, transform .5s var(--spring); }
 .wave-gear svg { width: 18px; height: 18px; fill: currentColor; }
 .wave-gear:hover { color: var(--text); transform: rotate(60deg); }
@@ -1807,12 +1820,15 @@ body.phone .row-like { opacity: 1; padding: 9px; }
 body.phone .like-cell { white-space: nowrap; text-align: right; }
 body.phone .loose tr.row td:nth-child(4) { width: 113px; border-radius: 0 12px 12px 0; }
 body.phone .loose tr.row td:last-child { display: none; }
-body.phone .wave-hero { padding-inline: 14px; }
+body.phone .wave-hero { padding-inline: 14px; overflow: clip; }
 body.phone .wave-row { grid-template-columns: 42px minmax(0, 1fr) auto auto; gap: 6px; padding: 7px 0 7px 4px; }
 body.phone .wave-row .icon { opacity: 1; }
 body.phone .wave-meta { padding: 0 4px; }
 body.phone .wave-list .wave-label { margin-left: 4px; }
-body.phone .wave-settings .seg button { padding: 10px 12px; }
+body.phone .wave-settings .seg button { padding: 10px clamp(8px, 3vw, 12px); }
+body.phone .sc-holder.sc-manual { right: 12px; bottom: calc(var(--dock, 0px) + var(--mini, 96px) + var(--low, 0px) + 12px); width: min(420px, 100vw - 24px); }
+body.phone .wave-moods { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); width: 100%; }
+body.phone .wave-moods button { padding: 11px 8px; }
 @media (hover: none) {
   .row-like { opacity: 1; padding: 9px; }
   .wave-row .icon { opacity: 1; }
@@ -2010,7 +2026,7 @@ body.phone .imp-line .imp-ico { display: none; }
 body.phone .imp-line textarea { flex: none; font-size: 16px; }
 body.phone .imp-line .btn { justify-content: center; }
 </style>
-<script src="js/lang.js?v=093298f"></script>
+<script src="js/lang.js?v=2f5d386"></script>
 <div class="backdrop" id="backdrop"></div>
 <div class="titlebar" id="titlebar" hidden>
   <div class="tb-drag" data-tauri-drag-region></div>
@@ -2133,108 +2149,108 @@ body.phone .imp-line .btn { justify-content: center; }
 <div class="toasts" id="toasts"></div>
 <div class="drop" id="drop"><div><img src="assets/crystal.png" alt=""><b>Отпусти, чтобы добавить</b><span>Плагин, тема, .lrc с текстом или файл плейлиста</span></div></div>
 
-<script src="js/config.js?v=093298f"></script>
-<script src="js/shell.js?v=093298f"></script>
-<script src="js/art.js?v=093298f"></script>
-<script src="js/loudness.js?v=093298f"></script>
-<script src="js/core.js?v=093298f"></script>
-<script src="js/community.js?v=093298f"></script>
-<script src="js/pace.js?v=093298f"></script>
-<script src="js/theme-catalog.js?v=093298f"></script>
-<script src="js/themes.js?v=093298f"></script>
-<script src="js/waves.js?v=093298f"></script>
-<script src="js/drop.js?v=093298f"></script>
-<script src="js/playlists.js?v=093298f"></script>
-<script src="js/card.js?v=093298f"></script>
-<script src="js/panel.js?v=093298f"></script>
-<script src="js/trail.js?v=093298f"></script>
-<script src="js/phone.js?v=093298f"></script>
-<script src="js/gestures.js?v=093298f"></script>
-<script src="js/keyboard.js?v=093298f"></script>
-<script src="js/lock-screen.js?v=093298f"></script>
-<script src="js/plugin-host.js?v=093298f"></script>
-<script src="js/pulse.js?v=093298f"></script>
-<script src="js/scenes.js?v=093298f"></script>
-<script src="js/plus.js?v=093298f"></script>
-<script src="js/chime.js?v=093298f"></script>
-<script src="js/live-themes.js?v=093298f"></script>
-<script src="js/app-icon.js?v=093298f"></script>
-<script src="js/motion.js?v=093298f"></script>
-<script src="js/cropper.js?v=093298f"></script>
-<script src="js/decor.js?v=093298f"></script>
-<script src="js/entrance.js?v=093298f"></script>
-<script src="js/sparks.js?v=093298f"></script>
-<script src="js/looks.js?v=093298f"></script>
-<script src="js/badges.js?v=093298f"></script>
-<script src="js/tips.js?v=093298f"></script>
-<script src="js/people.js?v=093298f"></script>
-<script src="js/profile.js?v=093298f"></script>
-<script src="js/showcase.js?v=093298f"></script>
-<script src="js/chime-page.js?v=093298f"></script>
-<script src="js/knock.js?v=093298f"></script>
-<script src="js/friends-view.js?v=093298f"></script>
-<script src="js/friends.js?v=093298f"></script>
-<script src="js/gift.js?v=093298f"></script>
-<script src="js/profile-editor.js?v=093298f"></script>
-<script src="js/smart-lists.js?v=093298f"></script>
-<script src="js/files.js?v=093298f"></script>
-<script src="js/recap.js?v=093298f"></script>
-<script src="js/merge.js?v=093298f"></script>
-<script src="js/cloud.js?v=093298f"></script>
-<script src="js/news.js?v=093298f"></script>
-<script src="js/artists.js?v=093298f"></script>
-<script src="js/explore.js?v=093298f"></script>
-<script src="js/picks.js?v=093298f"></script>
-<script src="js/smart-mix.js?v=093298f"></script>
-<script src="js/my-wave.js?v=093298f"></script>
-<script src="js/uploads.js?v=093298f"></script>
-<script src="js/shared-lists.js?v=093298f"></script>
-<script src="js/shelves.js?v=093298f"></script>
-<script src="js/games.js?v=093298f"></script>
-<script src="plugins/soundcloud.js?v=093298f"></script>
-<script src="js/youtube-frame.js?v=093298f"></script>
-<script src="plugins/youtube.js?v=093298f"></script>
-<script src="plugins/spotify.js?v=093298f"></script>
-<script src="plugins/yandex.js?v=093298f"></script>
-<script src="plugins/audius.js?v=093298f"></script>
-<script src="plugins/deezer.js?v=093298f"></script>
-<script src="plugins/lyrics-online.js?v=093298f"></script>
-<script src="plugins/taste.js?v=093298f"></script>
-<script src="plugins/wave.js?v=093298f"></script>
-<script src="plugins/advice.js?v=093298f"></script>
-<script src="plugins/playlist-import.js?v=093298f"></script>
-<script src="plugins/command-palette.js?v=093298f"></script>
-<script src="plugins/equalizer.js?v=093298f"></script>
-<script src="plugins/sleep-timer.js?v=093298f"></script>
-<script src="plugins/speed.js?v=093298f"></script>
-<script src="plugins/ab-loop.js?v=093298f"></script>
-<script src="plugins/soft-pause.js?v=093298f"></script>
-<script src="plugins/stats.js?v=093298f"></script>
-<script src="plugins/games.js?v=093298f"></script>
-<script src="plugins/live-background.js?v=093298f"></script>
-<script src="plugins/mini-player.js?v=093298f"></script>
-<script src="plugins/snowfall.js?v=093298f"></script>
-<script src="plugins/shortcuts-help.js?v=093298f"></script>
-<script src="plugins/discord.js?v=093298f"></script>
-<script src="plugins/tray.js?v=093298f"></script>
-<script src="plugins/together.js?v=093298f"></script>
-<script src="plugins/shuffle-plus.js?v=093298f"></script>
-<script src="plugins/trash.js?v=093298f"></script>
-<script src="plugins/skip-words.js?v=093298f"></script>
-<script src="plugins/bookmarks.js?v=093298f"></script>
-<script src="plugins/queue-time.js?v=093298f"></script>
-<script src="plugins/smart-mix.js?v=093298f"></script>
-<script src="plugins/history.js?v=093298f"></script>
-<script src="plugins/vinyl.js?v=093298f"></script>
-<script src="plugins/beat-ring.js?v=093298f"></script>
-<script src="plugins/copy-song.js?v=093298f"></script>
-<script src="plugins/resume.js?v=093298f"></script>
-<script src="plugins/zen.js?v=093298f"></script>
-<script src="plugins/volume-percent.js?v=093298f"></script>
-<script src="js/native.js?v=093298f"></script>
-<script src="js/updater.js?v=093298f"></script>
-<script src="js/renew.js?v=093298f"></script>
-<script src="js/home-screen.js?v=093298f"></script>
-<script src="js/boot.js?v=093298f"></script>
+<script src="js/config.js?v=2f5d386"></script>
+<script src="js/shell.js?v=2f5d386"></script>
+<script src="js/art.js?v=2f5d386"></script>
+<script src="js/loudness.js?v=2f5d386"></script>
+<script src="js/core.js?v=2f5d386"></script>
+<script src="js/community.js?v=2f5d386"></script>
+<script src="js/pace.js?v=2f5d386"></script>
+<script src="js/theme-catalog.js?v=2f5d386"></script>
+<script src="js/themes.js?v=2f5d386"></script>
+<script src="js/waves.js?v=2f5d386"></script>
+<script src="js/drop.js?v=2f5d386"></script>
+<script src="js/playlists.js?v=2f5d386"></script>
+<script src="js/card.js?v=2f5d386"></script>
+<script src="js/panel.js?v=2f5d386"></script>
+<script src="js/trail.js?v=2f5d386"></script>
+<script src="js/phone.js?v=2f5d386"></script>
+<script src="js/gestures.js?v=2f5d386"></script>
+<script src="js/keyboard.js?v=2f5d386"></script>
+<script src="js/lock-screen.js?v=2f5d386"></script>
+<script src="js/plugin-host.js?v=2f5d386"></script>
+<script src="js/pulse.js?v=2f5d386"></script>
+<script src="js/scenes.js?v=2f5d386"></script>
+<script src="js/plus.js?v=2f5d386"></script>
+<script src="js/chime.js?v=2f5d386"></script>
+<script src="js/live-themes.js?v=2f5d386"></script>
+<script src="js/app-icon.js?v=2f5d386"></script>
+<script src="js/motion.js?v=2f5d386"></script>
+<script src="js/cropper.js?v=2f5d386"></script>
+<script src="js/decor.js?v=2f5d386"></script>
+<script src="js/entrance.js?v=2f5d386"></script>
+<script src="js/sparks.js?v=2f5d386"></script>
+<script src="js/looks.js?v=2f5d386"></script>
+<script src="js/badges.js?v=2f5d386"></script>
+<script src="js/tips.js?v=2f5d386"></script>
+<script src="js/people.js?v=2f5d386"></script>
+<script src="js/profile.js?v=2f5d386"></script>
+<script src="js/showcase.js?v=2f5d386"></script>
+<script src="js/chime-page.js?v=2f5d386"></script>
+<script src="js/knock.js?v=2f5d386"></script>
+<script src="js/friends-view.js?v=2f5d386"></script>
+<script src="js/friends.js?v=2f5d386"></script>
+<script src="js/gift.js?v=2f5d386"></script>
+<script src="js/profile-editor.js?v=2f5d386"></script>
+<script src="js/smart-lists.js?v=2f5d386"></script>
+<script src="js/files.js?v=2f5d386"></script>
+<script src="js/recap.js?v=2f5d386"></script>
+<script src="js/merge.js?v=2f5d386"></script>
+<script src="js/cloud.js?v=2f5d386"></script>
+<script src="js/news.js?v=2f5d386"></script>
+<script src="js/artists.js?v=2f5d386"></script>
+<script src="js/explore.js?v=2f5d386"></script>
+<script src="js/picks.js?v=2f5d386"></script>
+<script src="js/smart-mix.js?v=2f5d386"></script>
+<script src="js/my-wave.js?v=2f5d386"></script>
+<script src="js/uploads.js?v=2f5d386"></script>
+<script src="js/shared-lists.js?v=2f5d386"></script>
+<script src="js/shelves.js?v=2f5d386"></script>
+<script src="js/games.js?v=2f5d386"></script>
+<script src="plugins/soundcloud.js?v=2f5d386"></script>
+<script src="js/youtube-frame.js?v=2f5d386"></script>
+<script src="plugins/youtube.js?v=2f5d386"></script>
+<script src="plugins/spotify.js?v=2f5d386"></script>
+<script src="plugins/yandex.js?v=2f5d386"></script>
+<script src="plugins/audius.js?v=2f5d386"></script>
+<script src="plugins/deezer.js?v=2f5d386"></script>
+<script src="plugins/lyrics-online.js?v=2f5d386"></script>
+<script src="plugins/taste.js?v=2f5d386"></script>
+<script src="plugins/wave.js?v=2f5d386"></script>
+<script src="plugins/advice.js?v=2f5d386"></script>
+<script src="plugins/playlist-import.js?v=2f5d386"></script>
+<script src="plugins/command-palette.js?v=2f5d386"></script>
+<script src="plugins/equalizer.js?v=2f5d386"></script>
+<script src="plugins/sleep-timer.js?v=2f5d386"></script>
+<script src="plugins/speed.js?v=2f5d386"></script>
+<script src="plugins/ab-loop.js?v=2f5d386"></script>
+<script src="plugins/soft-pause.js?v=2f5d386"></script>
+<script src="plugins/stats.js?v=2f5d386"></script>
+<script src="plugins/games.js?v=2f5d386"></script>
+<script src="plugins/live-background.js?v=2f5d386"></script>
+<script src="plugins/mini-player.js?v=2f5d386"></script>
+<script src="plugins/snowfall.js?v=2f5d386"></script>
+<script src="plugins/shortcuts-help.js?v=2f5d386"></script>
+<script src="plugins/discord.js?v=2f5d386"></script>
+<script src="plugins/tray.js?v=2f5d386"></script>
+<script src="plugins/together.js?v=2f5d386"></script>
+<script src="plugins/shuffle-plus.js?v=2f5d386"></script>
+<script src="plugins/trash.js?v=2f5d386"></script>
+<script src="plugins/skip-words.js?v=2f5d386"></script>
+<script src="plugins/bookmarks.js?v=2f5d386"></script>
+<script src="plugins/queue-time.js?v=2f5d386"></script>
+<script src="plugins/smart-mix.js?v=2f5d386"></script>
+<script src="plugins/history.js?v=2f5d386"></script>
+<script src="plugins/vinyl.js?v=2f5d386"></script>
+<script src="plugins/beat-ring.js?v=2f5d386"></script>
+<script src="plugins/copy-song.js?v=2f5d386"></script>
+<script src="plugins/resume.js?v=2f5d386"></script>
+<script src="plugins/zen.js?v=2f5d386"></script>
+<script src="plugins/volume-percent.js?v=2f5d386"></script>
+<script src="js/native.js?v=2f5d386"></script>
+<script src="js/updater.js?v=2f5d386"></script>
+<script src="js/renew.js?v=2f5d386"></script>
+<script src="js/home-screen.js?v=2f5d386"></script>
+<script src="js/boot.js?v=2f5d386"></script>
 </body>
 </html>

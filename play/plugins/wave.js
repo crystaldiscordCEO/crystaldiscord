@@ -29,7 +29,8 @@ Crystal.plugin({
     ];
     const COMMON = ["pop", "rap", "electronic"];
     const WHY = { song: "похоже на", artist: "ты любишь", near: "рядом с" };
-    const BATCH = 9;
+    const BATCH = 8;
+    const POOL = 16;
     const PATIENCE = 4000;
     const DEADLINE = 12000;
     const JUST = 60;
@@ -38,9 +39,11 @@ Crystal.plugin({
     const PLAYS = 100000;
 
     const sources = () => api.storage.get("sources", ["soundcloud", "audius", "deezer"]);
+    const TONGUES = [{ id: "any", name: "Любой" }, { id: "ru", name: "Русский" }, { id: "foreign", name: "Иностранный" }];
+    const tongue = () => api.storage.get("tongue", "any");
     const mood = () => api.storage.get("mood", "mix");
     const picks = Crystal.picks;
-    const { learn, session, seedsOf, choose, favorites, blend, spread, opener, draw: sample, whoOf } = Crystal.myWave;
+    const { learn, session, seedsOf, choose, favorites, blend, spread, prepare, lineUp, narrow, speaks, draw: sample, whoOf } = Crystal.myWave;
     const { nameOf } = Crystal.mixing;
     const { norm, lead } = Crystal.artists;
     const whys = new Map();
@@ -94,19 +97,27 @@ Crystal.plugin({
       return ref ? (await cloud().like(ref)).filter(t => !(t.plays < PLAYS)) : [];
     };
 
-    const QUICK = "soundcloud-all";
-    const findQuickly = async t => {
-      const hit = await Crystal.registry.upgraders.find(u => u.id === QUICK)?.find(t);
-      if (hit) Object.assign(t, hit, { preview: false, needsMatch: false, home: t.home || t.link, upgradedFrom: t.provider || t.source, matchedBy: QUICK });
+    const FULL = "soundcloud-all";
+    const findWhole = async t => {
+      if (!t.preview && !t.needsMatch) return true;
+      const place = Crystal.registry.upgraders.find(u => u.id === FULL);
+      if (!place) return null;
+      const hit = await place.find(t);
+      if (hit) Object.assign(t, hit, { preview: false, needsMatch: false, duration: t.full || hit.duration || t.duration, home: t.home || t.link, upgradedFrom: t.provider || t.source, matchedBy: FULL });
       return !!hit;
     };
 
+    const EXTRA = 12;
     const genuine = async ({ track, why }) => {
       if (track.source !== "soundcloud" || !shop()) return { track, why };
       const { performer, title, who } = nameOf(track);
       const star = await shop().artist(performer).catch(() => null);
       if (!star || star.fans < FANS) return null;
-      return { why, track: who === norm(lead(track.artist)) ? track : { ...track, artist: star.title, title } };
+      const names = api.lib.songNames(title, performer);
+      const songs = await api.lib.searchIn("deezer", `${performer} ${title}`).catch(() => null);
+      if (!songs) return { why, track: { ...track, artist: star.title, title } };
+      const real = songs.find(x => norm(lead(x.artist)) === who && api.lib.songNames(x.title, x.artist).some(name => names.includes(name)) && Math.abs((x.full || x.duration) - track.duration) <= EXTRA);
+      return real ? { why, track: { ...track, artist: real.artist, title: real.title, album: real.album, art: real.art || track.art } } : null;
     };
 
     const neighbours = async (name, mine) => {
@@ -152,25 +163,40 @@ Crystal.plugin({
       profile: taste()?.profile()
     });
 
-    const candidates = async () => {
-      const mine = known();
+    const own = t => api.lib.byId(t.id) || api.lib.makeTrack({ ...t });
+    const around = () => {
+      const mine = narrow(known(), tongue());
       const tz = taste();
       const genres = tz ? tz.top(tz.profile()?.genres, 4) : [];
       const most = genres[0]?.[1] || 1;
-      const idols = (genres.length ? genres.map(([id]) => id) : COMMON).flatMap(id => tz?.byId[id]?.artists || []);
+      const idols = (genres.length ? genres.map(([id]) => id) : COMMON).flatMap(id => tz?.byId[id]?.artists || []).filter(name => speaks(mine, tongue(), { name }));
       const history = Crystal.store.get("plugin.history.list", []).filter(t => t?.title && t.artist);
       const past = [...history.map(t => nameOf(t).key).reverse(), ...picks.past().map(t => nameOf(t).key)];
       const queued = new Set(api.player.queue().ids.map(id => api.lib.byId(id)).filter(Boolean).map(t => nameOf(t).key));
-      const line = { taste: mine, mood: mood(), now, banned: picks.banned, queued, genre: t => (tz?.profile()?.genres?.[tz.genreOf(t)] || 0) / most };
+      const line = { taste: mine, mood: mood(), tongue: tongue(), now, banned: picks.banned, queued, genre: t => (tz?.profile()?.genres?.[tz.genreOf(t)] || 0) / most };
+      return { mine, idols, past, line };
+    };
+
+    const lovedOnes = ({ mine, line, past }) => (now.home ? [] : favorites(mine, { ...line, recent: new Set(past.slice(-Math.min(JUST, mine.songs.length >> 1))) }));
+
+    const candidates = async (scene = around()) => {
+      const { mine, idols, past, line } = scene;
       let fresh = [];
       for (const heard of [new Set(past), new Set(past.slice(-JUST))]) {
         const lists = await gather(seedsOf(mine, mood(), now, { idols }), mine);
-        fresh = (await Promise.all(choose(lists, { ...line, heard, limit: BATCH * 2 }).map(genuine))).filter(Boolean).slice(0, BATCH);
-        fresh.forEach(x => queued.add(nameOf(x.track).key));
+        fresh = (await Promise.all(choose(lists, { ...line, heard, limit: POOL * 2 }).map(genuine))).filter(Boolean).slice(0, POOL);
+        fresh.forEach(x => line.queued.add(nameOf(x.track).key));
         if (fresh.length > 3) break;
       }
-      const own = favorites(mine, { ...line, recent: new Set(past.slice(-Math.min(JUST, mine.songs.length >> 1))) });
-      return spread(blend(fresh, own, mood()), upcoming().slice(-2)).slice(0, BATCH + 3).map(({ track, why }) => ({ track: api.lib.makeTrack({ ...track }), why }));
+      return spread(blend(fresh, lovedOnes(scene), mood()), upcoming().slice(-2)).map(({ track, why }) => ({ track: own(track), why }));
+    };
+
+    let ours = false;
+    const playOwn = (list, i) => {
+      ours = true;
+      const job = api.player.playList(list, i, { mix: "off" });
+      ours = false;
+      return job;
     };
 
     const upcoming = () => {
@@ -178,15 +204,29 @@ Crystal.plugin({
       return ids.slice(index + 1).filter(id => whys.has(id)).map(id => api.lib.byId(id)).filter(Boolean);
     };
 
+    const join = x => {
+      if (api.player.queue().ids.includes(x.track.id) || now.unfit(x.track, x.why)) return;
+      whys.set(x.track.id, x.why);
+      api.player.enqueue([x.track]);
+      paint();
+    };
+
+    const settle = (list, place) => {
+      const { ids, index } = api.player.queue();
+      const line = lineUp(list.filter(x => !now.unfit(x.track, x.why)), { [place]: upcoming(), heard: ids.slice(0, index + 1) });
+      list.forEach(x => { if (line.includes(x.track)) whys.set(x.track.id, x.why); });
+      api.player.dequeue(line.map(t => t.id));
+      api.player.enqueue(line);
+    };
+
     const refill = async () => {
       if (filling || upcoming().length > 3) return filling;
       const mine = now;
-      const job = candidates().then(list => {
-        if (mine !== now || filling !== job || !active) return;
-        const queued = new Set(api.player.queue().ids);
-        list = list.filter(x => !queued.has(x.track.id) && !now.unfit(x.track, x.why));
-        list.forEach(x => whys.set(x.track.id, x.why));
-        api.player.enqueue(list.map(x => x.track));
+      const going = () => mine === now && filling === job && active;
+      const job = candidates().then(async list => {
+        if (!going()) return;
+        const whole = await prepare(list, findWhole, { want: BATCH, going, ready: x => { if (going()) join(x); } });
+        if (going()) settle(whole.deaf ? list.slice(0, BATCH) : whole.list, "before");
       }).catch(e => console.warn("[wave]", e.message)).finally(() => {
         if (filling === job) filling = null;
         paint();
@@ -201,48 +241,100 @@ Crystal.plugin({
       if (gone.length) api.player.dequeue(gone);
     };
 
-    const start = async () => {
-      if (active) { api.player.toggle(); return; }
+    const OPENERS = { mix: 3, favorite: 3 };
+    const start = async ({ home = null } = {}) => {
+      if (active && !home) { api.player.toggle(); return; }
       if (loading) return;
       if (!sources().length) { api.ui.toast("Выбери, откуда брать треки"); settingsOpen = true; paint(); return; }
       loading = true;
-      paint();
-      try {
-        now = session();
-        filling = null;
-        const list = await opener(await candidates(), findQuickly);
-        if (!list.length) { api.ui.toast("Не нашлось треков. Добавь источник или проверь интернет"); return; }
+      const mine = now = session({ home });
+      const stays = home && api.player.current()?.id === home.id;
+      const going = () => mine === now;
+      filling = null;
+      let opened = null;
+      let opening = null;
+      const open = x => {
+        if (opened || !going()) return;
+        opened = x;
         whys.clear();
-        list.forEach(x => whys.set(x.track.id, x.why));
+        whys.set(x.track.id, x.why);
         active = true;
-        await api.player.playList(list.map(x => x.track), 0, { mix: "off" });
-      } finally {
+        if (stays) {
+          const { ids, index } = api.player.queue();
+          api.player.dequeue(ids.slice(index + 1));
+          if (api.audio.paused) api.player.play();
+          return;
+        }
         loading = false;
+        opening = playOwn([x.track], 0);
         paint();
+      };
+      const other = x => nameOf(x.track).key !== nameOf(opened.track).key;
+      const follow = x => {
+        if (!opened) open(x);
+        else if (going() && active && other(x)) join(x);
+      };
+      if (stays) open({ track: home, why: "home|" });
+      paint();
+      let job = null;
+      try {
+        const scene = around();
+        const soon = prepare(lovedOnes(scene).slice(0, OPENERS[mood()] || 0).map(x => ({ ...x, track: own(x.track) })), findWhole, { going, ready: follow });
+        job = filling = candidates(scene).then(async list => {
+          if (!going()) return;
+          const whole = await prepare(list, findWhole, { want: BATCH, going, ready: follow });
+          await soon;
+          if (!going()) return;
+          list = whole.deaf ? list.slice(0, BATCH) : whole.list;
+          if (!opened && list.length) open(list[0]);
+          if (!opened) { api.ui.toast("Не нашлось треков. Добавь источник или проверь интернет"); return; }
+          if (!active) return;
+          settle(list.filter(other), "after");
+        });
+        await job;
+        await opening;
+      } finally {
+        const mineStill = going() && filling === job;
+        if (mineStill) filling = null;
+        loading = false;
+        active = whys.has(api.player.current()?.id);
+        paint();
+        if (mineStill && active) refill();
       }
     };
 
+    const startFrom = track => track && start({ home: { ...track } });
+
     Crystal.services = Crystal.services || {};
-    Crystal.services.wave = { start };
+    Crystal.services.wave = { start: () => start(), from: startFrom };
     api.onDispose(() => { delete Crystal.services.wave; });
 
+    const SPARK = '<svg viewBox="0 0 24 24"><path d="M4 11h2v2H4zm3.5-4h2v10h-2zM11 4h2v16h-2zm3.5 4h2v8h-2zM18 11h2v2h-2z"/></svg>';
     const card = api.ui.element(`<section class="wave-hero" hidden>
+      <div class="wave-glow"></div>
       <canvas class="wave-canvas"></canvas>
       <button class="wave-gear" data-wave-gear title="Настроить волну">${ICON.gear}</button>
       <div class="wave-core">
-        <button class="wave-play" data-wave-play></button>
         <div class="wave-title"><h2>Моя волна</h2><p data-wave-sub></p><small class="wave-why" data-wave-why hidden></small></div>
+        <div class="wave-keys">
+          <button class="wave-key" data-wave-no title="Не предлагать этот трек">${ICON.ban}</button>
+          <button class="wave-play" data-wave-play title="Включить мою волну"></button>
+          <button class="wave-key" data-wave-yes title="Нравится"></button>
+        </div>
+        <div class="seg wave-moods" data-wave-moods></div>
       </div>
+      <button class="chip wave-from" data-wave-from hidden></button>
       <div class="wave-settings" data-wave-settings></div>
       <div class="wave-list" data-wave-list></div>
     </section>`);
     const canvas = card.querySelector("canvas");
     const ctx = canvas.getContext("2d");
+    const beating = card.querySelectorAll(".wave-glow, .wave-play");
 
     const says = t => {
       const [kind, ...name] = (whys.get(t.id) || "own|").split("|");
       if (kind === "near" && whoOf(t) === norm(lead(name.join("|")))) return `${WHY.artist} ${name.join("|")}`;
-      return WHY[kind] ? `${WHY[kind]} ${name.join("|")}` : kind === "genre" ? "твой жанр" : "из твоих любимых";
+      return kind === "home" ? "с этой песни началась волна" : WHY[kind] ? `${WHY[kind]} ${name.join("|")}` : kind === "genre" ? "твой жанр" : "из твоих любимых";
     };
 
     const paint = () => {
@@ -254,17 +346,27 @@ Crystal.plugin({
       card.querySelector("[data-wave-play]").innerHTML = playing ? ICON.pause : ICON.play;
       const cur = active && api.player.current();
       card.querySelector("[data-wave-sub]").textContent = loading ? "Подбираю музыку под тебя…" : cur ? `${cur.artist} · ${cur.title}` : "Музыка по твоему вкусу без конца";
+      card.classList.toggle("on", !!cur);
+      const heart = card.querySelector("[data-wave-yes]");
+      const liked = !!cur && api.player.isLiked(cur);
+      heart.classList.toggle("on", liked);
+      heart.innerHTML = liked ? Crystal.icons.heart : Crystal.icons.heartLine;
+      card.querySelector("[data-wave-moods]").innerHTML = MOODS.map(m => `<button class="${mood() === m.id ? "active" : ""}" data-wave-mood="${m.id}">${m.name}</button>`).join("");
+      const from = card.querySelector("[data-wave-from]");
+      const sample = api.player.current();
+      from.hidden = loading || !(active && now.home) && (active || !sample);
+      from.innerHTML = from.hidden ? "" : active ? `${SPARK}<span>Волна по песне</span><b translate="no">${esc(now.home.title)}</b><i>✕</i>` : `${SPARK}<span>Волна по песне</span><b translate="no">${esc(sample.title)}</b>`;
       const why = card.querySelector("[data-wave-why]");
       why.hidden = !cur || !whys.has(cur.id) || loading;
       why.textContent = why.hidden ? "" : says(cur);
       const set = card.querySelector("[data-wave-settings]");
       set.classList.toggle("open", settingsOpen);
-      set.innerHTML = `<div><div class="wave-label">Характер</div>
-        <div class="seg">${MOODS.map(m => `<button class="${mood() === m.id ? "active" : ""}" data-wave-mood="${m.id}">${m.name}</button>`).join("")}</div>
+      set.innerHTML = `<div><div class="wave-label">Язык песен</div>
+        <div class="seg">${TONGUES.map(x => `<button class="${tongue() === x.id ? "active" : ""}" data-wave-tongue="${x.id}">${x.name}</button>`).join("")}</div>
         <div class="wave-label">Откуда брать треки</div>
         <div class="wave-src">${SOURCES.map(s => `<button class="chip ${sources().includes(s.id) ? "active" : ""}" data-wave-src="${s.id}" title="${esc(s.hint)}"><i></i>${s.name}</button>`).join("")}</div>
         ${sources().includes("lastfm") ? `<div class="key-field"><input class="field" data-wave-lastfm placeholder="Last.fm API key" value="${esc(api.storage.get("lastfmKey", ""))}"></div>` : ""}</div>`;
-      const ups = active ? upcoming().slice(0, 5) : [];
+      const ups = active ? upcoming().slice(0, 4) : [];
       card.querySelector("[data-wave-list]").innerHTML = ups.length ? `<div class="wave-label">В волне</div>${ups.map(t => `<div class="wave-row" data-wave-go="${esc(t.id)}">
           <div class="cover" style="background:${t.cover.row}"></div>
           <div class="wave-meta"><b translate="no">${esc(t.title)}</b><span translate="no">${esc(t.artist)}</span><small class="wave-why">${esc(says(t))}</small></div>
@@ -276,6 +378,7 @@ Crystal.plugin({
     let raf = 0;
     let lastFrame = 0;
     let energy = 0.25;
+    let phase = 0;
     let color = "#ffffff";
     const readColor = () => { color = getComputedStyle(card).getPropertyValue("--wave").trim() || "#ffffff"; };
     api.on("accent", () => { readColor(); kick(); });
@@ -289,7 +392,11 @@ Crystal.plugin({
       lastFrame = now;
       const target = active && !api.audio.paused ? 1 : loading ? 0.6 : 0.25;
       energy += (target - energy) * (1 - Math.exp(-passed / 650));
-      Crystal.waves.paint(canvas, { time: now / 1000, energy, color });
+      const sound = active && !api.audio.paused ? Crystal.pulse.read(now) : null;
+      const beat = sound?.bass || 0;
+      phase += passed / 1000 * (sound ? .7 + sound.drive * .9 + beat * 1.1 : .6);
+      Crystal.waves.paint(canvas, { time: phase, energy: energy * (sound ? .55 + beat * .95 + sound.high * .25 : 1), color, height: .2 });
+      beating.forEach(el => el.style.setProperty("--beat", beat.toFixed(3)));
     };
     function kick() { if (card.isConnected) readColor(); if (!raf) raf = requestAnimationFrame(draw); }
     kick();
@@ -337,6 +444,11 @@ Crystal.plugin({
       }
       paint();
     });
+    api.on("list", () => {
+      if (ours) return;
+      whys.clear();
+      now = session();
+    });
     api.on("play", paint);
     api.on("pause", paint);
     api.on("matched", paint);
@@ -350,9 +462,19 @@ Crystal.plugin({
       if (!card.contains(el)) return;
       if (el.closest("[data-wave-play]")) { start(); return; }
       if (el.closest("[data-wave-gear]")) { settingsOpen = !settingsOpen; paint(); return; }
-      const m = el.closest("[data-wave-mood]");
+      if (el.closest("[data-wave-from]")) {
+        const home = !active && api.player.current();
+        active = false;
+        start({ home: home ? { ...home } : null });
+        return;
+      }
+      const cur = active && api.player.current();
+      if (el.closest("[data-wave-yes]")) { if (cur) api.player.toggleLike(cur); return; }
+      if (el.closest("[data-wave-no]")) { refuse(); return; }
+      const m = el.closest("[data-wave-mood], [data-wave-tongue]");
       if (m) {
-        api.storage.set("mood", m.dataset.waveMood);
+        if (m.dataset.waveMood) api.storage.set("mood", m.dataset.waveMood);
+        else api.storage.set("tongue", m.dataset.waveTongue);
         if (active) {
           const ids = upcoming().map(t => t.id);
           ids.forEach(id => whys.delete(id));
@@ -391,7 +513,7 @@ Crystal.plugin({
       if (go) {
         const list = upcoming();
         const i = list.findIndex(t => t.id === go.dataset.waveGo);
-        if (i >= 0) api.player.playList(list, i, { mix: "off" });
+        if (i >= 0) playOwn(list, i);
       }
     };
     const onInput = e => {
@@ -405,19 +527,21 @@ Crystal.plugin({
       card.remove();
     });
 
+    const refuse = () => {
+      const t = api.player.current();
+      if (!t || !active) return;
+      picks.ban(t);
+      now.skip(t, whys.get(t.id));
+      last = null;
+      turn();
+      api.player.next();
+    };
     banBtn = api.ui.addPlayerButton({
       title: "Не предлагать этот трек",
       icon: ICON.ban,
-      onClick: () => {
-        const t = api.player.current();
-        if (!t || !active) return;
-        picks.ban(t);
-        now.skip(t, whys.get(t.id));
-        last = null;
-        turn();
-        api.player.next();
-      }
+      onClick: refuse
     });
+    api.ui.addCommand({ title: "Волна по этой песне", run: () => startFrom(api.player.current()) });
     api.ui.addCommand({ title: "Включить мою волну", run: () => { if (!active) start(); else api.player.play(); } });
   }
 });
