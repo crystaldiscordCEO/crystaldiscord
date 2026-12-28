@@ -9,16 +9,30 @@ Crystal.plugin({
   start(api) {
     let at = 0;
     let savedAt = 0;
+    let line = "";
+    const BEHIND = 5;
+    const AHEAD = 200;
+    const mark = () => {
+      const t = api.player.current();
+      if (t) api.storage.set("spot", { id: t.id, time: at || api.audio.currentTime });
+      savedAt = Date.now();
+    };
     const save = () => {
       const { ids, index, source, mix, playlist } = api.player.queue();
       const t = api.player.current();
       if (!t) return;
-      const from = Math.max(0, index - 5);
-      const queue = ids.slice(from, from + 60).map(id => api.lib.byId(id)).filter(Boolean).map(api.lib.packTrack);
+      mark();
+      const from = Math.max(0, index - BEHIND);
+      const near = ids.slice(from, index + AHEAD);
+      const now = [t.id, ...near].join();
+      if (now === line) return;
+      line = now;
+      const queue = near.map(id => api.lib.byId(id)).filter(Boolean).map(api.lib.packTrack);
       api.storage.set("last", { queue, id: t.id, time: at || api.audio.currentTime, source, mix, playlist });
-      savedAt = Date.now();
     };
     const last = api.storage.get("last", null);
+    const spot = api.storage.get("spot", null);
+    if (last && spot?.id === last.id) last.time = spot.time;
     if (last?.queue?.length && !api.player.queue().ids.length) {
       const list = last.queue.map(x => api.lib.byId(x.id) || api.lib.makeTrack({ ...x }));
       const index = Math.max(0, list.findIndex(t => t.id === last.id));

@@ -888,7 +888,7 @@ async function load(autoplay, at = 0) {
   drawWave();
   events.emit("trackchange", t);
   if (autoplay && request === playRequest) await play();
-  if (state.view === "home") refreshRows(); else render();
+  refreshView();
   if (token !== loadToken) return;
   extendQueue();
   matchAhead();
@@ -1166,7 +1166,7 @@ function drawWave(force = true) {
   const from = thick / 2;
   const to = w - knob - dpr;
   const start = knob + dpr;
-  const x = start + (dur ? Math.min(1, exactTime() / dur) : 0) * (to - start);
+  const x = start + (dur ? Math.min(1, (scrub ?? exactTime()) / dur) : 0) * (to - start);
   const mid = h / 2;
   g.clearRect(0, 0, w, h);
   g.lineCap = g.lineJoin = "round";
@@ -1263,6 +1263,7 @@ function drawBars(now) {
   for (const icon of eqIcons) tall.forEach((size, i) => { icon.children[i].style.transform = `scaleY(${size.toFixed(2)})`; });
 }
 
+let scrub = null;
 let vizOn = false;
 const slim = matchMedia("(max-width: 1180px)");
 function drawViz(now) {
@@ -1650,7 +1651,7 @@ const aliasOf = q => {
 };
 
 const ROWS = 60;
-const online = { rows: ROWS, order: null, q: "", results: new Map(), versions: [], filter: store.get("searchSource", "all"), timer: 0, token: 0, hidden: new Set(store.get("hiddenSources", [])), extras: store.get("searchExtras", true), shown: new Map() };
+const online = { rows: ROWS, order: null, q: "", results: new Map(), paged: new Map(), versions: [], filter: store.get("searchSource", "all"), timer: 0, token: 0, hidden: new Set(store.get("hiddenSources", [])), extras: store.get("searchExtras", true), shown: new Map() };
 const searchMemo = new Map();
 
 function searchIn(id, q, onPart) {
@@ -1685,6 +1686,7 @@ function searchSource(id, wait = 0) {
     online.results.set(id, result);
     renderOnline();
   };
+  online.paged.delete(id);
   online.results.set(id, { status: "loading", items: [] });
   const limit = setTimeout(() => {
     late = true;
@@ -1706,8 +1708,11 @@ async function morePages(id, token) {
   const p = registry.search.get(id);
   if (!p?.page) return;
   const { q } = online;
-  const last = p.pages(q);
-  for (let n = 1; n <= last; n++) {
+  const last = p.heavy && activeSource() === "all" ? 0 : p.pages(q);
+  if (online.paged.get(id) >= last) return;
+  const from = (online.paged.get(id) || 0) + 1;
+  online.paged.set(id, last);
+  for (let n = from; n <= last; n++) {
     await new Promise(r => setTimeout(r, PAGE_REST));
     if (token !== online.token) return;
     const list = await Promise.resolve().then(() => p.page(q, n)).catch(e => { console.warn(`[page ${id}]`, e.message); return null; });
@@ -1763,12 +1768,14 @@ function pickSource(id) {
   $("#view").scrollTop = 0;
   store.set("searchSource", id);
   if (online.q) searchSources();
+  if (online.results.get(id)?.status === "ok") morePages(id, online.token);
   renderOnline();
   $("#search").focus({ preventScroll: true });
 }
 
 function searchAgain() {
   online.results = new Map();
+  online.paged.clear();
   online.token++;
   online.versions = [];
   if (online.q) searchSources();
@@ -1839,6 +1846,7 @@ function runOnlineSearch(q) {
   online.timer = setTimeout(() => {
     online.q = q;
     online.results = new Map();
+    online.paged.clear();
     online.token++;
     online.versions = [];
     online.shown.clear();
@@ -1995,8 +2003,12 @@ function renderSide() {
   $("#pluginPages").innerHTML = pages.map(([id, p]) => `<button class="nav-item ${state.view === "page" && state.param === id ? "active" : ""}" data-page="${id}">${p.icon || ""}<span>${esc(p.title)}</span></button>`).join("");
 }
 
+const place = { view: "", param: null };
 function render() {
   const view = $("#view");
+  const same = place.view === state.view && place.param === state.param;
+  const top = same ? view.scrollTop : 0;
+  Object.assign(place, { view: state.view, param: state.param });
   renderSide();
   if (state.view === "page") {
     const page = registry.pages.get(state.param);
@@ -2007,7 +2019,14 @@ function render() {
   renderPanel();
   events.emit("render", state.view);
   $$("canvas[data-soft]", view).forEach(c => softPaint(c, c.dataset.soft));
+  if (top && view.scrollTop !== top) view.scrollTop = top;
   growRows();
+}
+
+function refreshView() {
+  if (["playlist", "album"].includes(state.view)) { render(); return; }
+  renderSide();
+  refreshRows();
 }
 
 const WEBKIT_GTK = location.protocol === "tauri:" && navigator.userAgent.includes("Linux");
@@ -2200,13 +2219,13 @@ function showLength(seconds = media.duration || current()?.duration) { $("#durTi
 function onSeeked() { drawWave(); syncLyrics(true); }
 
 const mediaHandlers = {
-  timeupdate() { reachGoal(); showTime(media.currentTime); if (!liveRaf) { drawWave(false); syncLyrics(); } events.emit("time", media.currentTime); },
+  timeupdate() { reachGoal(); if (scrub === null) showTime(media.currentTime); if (!liveRaf) { drawWave(false); syncLyrics(); } events.emit("time", media.currentTime); },
   seeked: onSeeked,
   durationchange() { showLength(); },
   loadedmetadata() {
     showLength();
     const t = current();
-    if (t && isFinite(media.duration) && (!t.duration || t.preview)) { t.duration = media.duration; render(); }
+    if (t && isFinite(media.duration) && (!t.duration || t.preview)) { t.duration = media.duration; refreshBadges(t); }
   },
   play() { if (media.engine && !playbackWatch) startPlaybackWatch(loadToken); setPlayIcon(); replay($("#playBtn"), "beat"); startLive(); refreshRows(); events.emit("play"); },
   pause() { setPlayIcon(); settle(); refreshRows(); events.emit("pause"); },
@@ -2369,22 +2388,31 @@ function bindCore() {
   $("#volume").addEventListener("wheel", e => { e.preventDefault(); louder(e.deltaY < 0); }, { passive: false });
 
   const wave = $("#waveWrap");
-  const seekTo = e => {
+  const hold = e => {
     const r = wave.getBoundingClientRect();
-    seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (media.duration || 0));
+    scrub = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (media.duration || 0);
+    showTime(scrub);
+    drawWave(false);
   };
-  let dragging = false;
+  const letGo = there => {
+    if (scrub === null) return;
+    const to = scrub;
+    scrub = null;
+    if (there) seek(to);
+    showTime(there ? to : media.currentTime);
+    drawWave(false);
+  };
   wave.onpointerdown = e => {
     if (e.button !== 0) return;
     let allow = true;
     events.emit("wavepointer", { event: e, prevent: () => { allow = false; } });
     if (!allow) return;
-    dragging = true;
     wave.setPointerCapture(e.pointerId);
-    seekTo(e);
+    hold(e);
   };
-  wave.onpointermove = e => { if (dragging) seekTo(e); };
-  wave.onpointerup = () => { dragging = false; };
+  wave.onpointermove = e => { if (scrub !== null) hold(e); };
+  wave.onpointerup = () => letGo(true);
+  wave.onpointercancel = () => letGo(false);
   wave.onpointerenter = () => { line.want = 1; settle(); };
   wave.onpointerleave = () => { line.want = 0; settle(); };
 
@@ -2463,7 +2491,7 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.7.0",
+  version: "1.7.2",
   lang, state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {

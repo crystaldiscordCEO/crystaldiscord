@@ -26,7 +26,7 @@ Crystal.plugin({
     const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
     const get = async url => {
-      const r = await fetch(url);
+      const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error("lrclib " + r.status);
       return r.json();
@@ -51,9 +51,7 @@ Crystal.plugin({
       return score(best) < 2500 ? best : null;
     };
 
-    const find = async t => {
-      const title = cleanTitle(t.title);
-      const artist = cleanArtist(t.artist);
+    const search = async (t, title, artist) => {
       if (!t.preview && t.duration) {
         const exact = await get(`https://lrclib.net/api/get?${new URLSearchParams({ track_name: title, artist_name: artist, duration: Math.round(t.duration) })}`).catch(() => null);
         if (exact && (exact.syncedLyrics || exact.plainLyrics)) return exact;
@@ -63,6 +61,14 @@ Crystal.plugin({
       if (hit) return hit;
       const b = await get(`https://lrclib.net/api/search?${new URLSearchParams({ q: `${artist} ${title}` })}`);
       return pick(b, t, title, artist) || pick(b, t, title, "");
+    };
+
+    const find = async t => {
+      const told = [cleanTitle(t.title), cleanArtist(t.artist)];
+      const { title, performer } = Crystal.mixing.nameOf(t);
+      const real = [cleanTitle(title), cleanArtist(performer)];
+      const split = norm(real.join(" ")) !== norm(told.join(" "));
+      return split && await search(t, ...real) || search(t, ...told);
     };
 
     const apply = (t, hit) => {
@@ -86,8 +92,10 @@ Crystal.plugin({
       api.ui.refreshLyrics();
       let hit = cache.get(k);
       if (hit === undefined) {
-        hit = await find(t).catch(() => null);
-        cache.set(k, hit);
+        try { cache.set(k, hit = await find(t)); } catch (e) {
+          console.warn("[lyrics]", e.message);
+          hit = null;
+        }
       }
       t.lyricsStatus = hit ? "ok" : "none";
       if (hit) apply(t, hit);

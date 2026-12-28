@@ -22,25 +22,31 @@ Crystal.plugin({
     const SERVER_WAIT = 60;
     const OLD_SERVER_WAIT = 86400;
     const SECOND_TRY = 1500;
+    const MISSES = { search: 2, play: 1 };
     const rests = { search: 0, play: 0 };
+    const misses = { search: 0, play: 0 };
     const resting = what => !window.CRYSTALFY_CONFIG?.supabaseUrl || Date.now() < rests[what];
-    const callServer = async (what, body, tries = 1) => {
+    const callServer = async (what, body, tries = 2) => {
       if (resting(what)) return null;
       const { supabaseUrl, supabaseKey } = window.CRYSTALFY_CONFIG;
       let wait = SERVER_WAIT;
+      let refused = false;
       try {
         const r = await api.lib.netFetch(`${supabaseUrl}/functions/v1/soundcloud`, { method: "POST", headers: { apikey: supabaseKey, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(9000) });
         const answer = await r.json();
-        if (r.ok) return answer;
+        if (r.ok) { misses[what] = 0; return answer; }
         wait = answer.wait || (what === "play" && r.status === 400 ? OLD_SERVER_WAIT : SERVER_WAIT);
+        refused = Boolean(answer.wait) || r.status < 500;
       } catch (e) {
         console.warn("[soundcloud]", e.message);
-        if (tries > 1) {
-          await new Promise(done => setTimeout(done, SECOND_TRY));
-          return callServer(what, body, tries - 1);
-        }
-        if (navigator.onLine === false) return null;
+        if (navigator.onLine === false && tries < 2) return null;
       }
+      if (!refused && tries > 1) {
+        await new Promise(done => setTimeout(done, SECOND_TRY));
+        return callServer(what, body, tries - 1);
+      }
+      if (!refused && ++misses[what] < MISSES[what]) return null;
+      misses[what] = 0;
       rests[what] = Date.now() + wait * 1000;
       return null;
     };
@@ -732,6 +738,7 @@ Crystal.plugin({
         dur = t.duration || 0;
         paused = true;
         if (!/^\d+$/.test(ref)) throw fault("playback", "Некорректный трек SoundCloud");
+        if (navigator.onLine === false) throw fault("network", "Нет интернета");
         await loadScript();
         fresh();
         const reused = !!widget && !loading;

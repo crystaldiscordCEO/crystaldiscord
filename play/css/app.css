@@ -728,6 +728,14 @@ body.native .app { padding-top: 34px; }
   .pl-dot { width: 32px; height: 32px; }
 }
 
+@media (max-height: 760px) and (min-width: 900px) {
+  .brand { display: none; }
+  .sidebar .nav-item { padding-block: 6px; }
+  .side-title { padding: 8px 14px 4px; }
+  .side-bottom { padding-top: 6px; margin-top: 4px; }
+  .add-btn { margin-top: 6px; padding: 8px; }
+}
+
 .pl-change { position: relative; border-radius: 18px; overflow: hidden; }
 .pl-change > span:last-child { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; font-weight: 700; background: #0009; opacity: 0; transition: opacity .25s; }
 .pl-change > span:last-child svg { width: 18px; height: 18px; }

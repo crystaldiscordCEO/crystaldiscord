@@ -78,6 +78,7 @@ Crystal.plugin({
         else if (listened >= 30) bump(currentTrack, Math.min(6, listened / 30));
       }
       currentTrack = t;
+      if (t) t.ended = false;
       listened = 0;
       lastTime = null;
     });

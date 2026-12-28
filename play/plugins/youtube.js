@@ -185,7 +185,7 @@ Crystal.plugin({
     const inSlot = async job => {
       if (slots) slots--;
       else await new Promise(go => waiting.push(go));
-      try { return await job(); } finally { waiting.length ? waiting.shift()() : slots++; }
+      try { return await job(); } finally { waiting.length ? waiting.pop()() : slots++; }
     };
 
     const readList = async list => {
@@ -217,11 +217,18 @@ Crystal.plugin({
       });
     };
 
+    const EMPTY_REST = 10 * 60 * 1000;
+    const empty = new Map();
     const listOf = (list, age = 7 * DAY) => {
       const known = lists[list];
       if (known && Date.now() - known.at < age) return Promise.resolve(known.ids);
+      if (Date.now() - (empty.get(list) ?? -Infinity) < EMPTY_REST) return Promise.resolve(known?.ids || []);
       if (!reading.has(list)) reading.set(list, inSlot(() => readList(list)).then(ids => {
-        if (!ids.length) return known?.ids || [];
+        if (!ids.length) {
+          if (navigator.onLine !== false) empty.set(list, Date.now());
+          return known?.ids || [];
+        }
+        empty.delete(list);
         lists[list] = { at: Date.now(), ids: ids.slice(0, 150) };
         Object.keys(lists).sort((a, b) => lists[b].at - lists[a].at).slice(60).forEach(k => delete lists[k]);
         api.storage.set("lists", lists);
@@ -282,8 +289,7 @@ Crystal.plugin({
 
     const channelVideos = async (channel, opts) => {
       if (!channel) return [];
-      let popular = await listOf("UULP" + channel);
-      if (!popular.length) popular = await listOf("UULP" + channel);
+      const popular = await listOf("UULP" + channel);
       return named(popular.length ? popular : await listOf("UU" + channel), opts);
     };
 
@@ -424,6 +430,7 @@ Crystal.plugin({
           return find(q, onPart);
         }
       },
+      heavy: true,
       pages: () => 3,
       page: (q, n) => VIDEO.test(q) ? null : around(q, n)
     });

@@ -88,8 +88,10 @@
   };
 
   let second = "";
-  const paintTime = (time = audio.currentTime) => {
+  let scrub = null;
+  const paintTime = (heard = audio.currentTime) => {
     if (!isOpen()) return;
+    const time = scrub ?? heard;
     const dur = audio.duration || player.current()?.duration || 0;
     const p = dur ? Math.min(1, time / dur) : 0;
     $("#fsProgress").style.width = (p * 100).toFixed(3) + "%";
@@ -153,15 +155,22 @@
   stage.addEventListener("pointerleave", () => tilt(0, 0));
 
   const bar = $("#fsSeek");
-  const seekTo = e => {
+  const hold = e => {
     const r = bar.getBoundingClientRect();
-    player.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (audio.duration || 0));
+    scrub = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (audio.duration || 0);
     paintTime();
   };
-  let dragging = false;
-  bar.onpointerdown = e => { if (e.button) return; dragging = true; bar.setPointerCapture(e.pointerId); seekTo(e); };
-  bar.onpointermove = e => { if (dragging) seekTo(e); };
-  bar.onpointerup = bar.onpointercancel = () => { dragging = false; };
+  const letGo = there => {
+    if (scrub === null) return;
+    const to = scrub;
+    scrub = null;
+    if (there) player.seek(to);
+    paintTime(there ? to : audio.currentTime);
+  };
+  bar.onpointerdown = e => { if (e.button) return; bar.setPointerCapture(e.pointerId); hold(e); };
+  bar.onpointermove = e => { if (scrub !== null) hold(e); };
+  bar.onpointerup = () => letGo(true);
+  bar.onpointercancel = () => letGo(false);
 
   box.addEventListener("click", e => {
     const pick = e.target.closest("[data-fs-tab]");
@@ -179,10 +188,13 @@
   $("#fsLike").onclick = () => player.toggleLike();
   $("#fsAdd").onclick = e => Crystal.myPlaylists.chooser(e.currentTarget, player.current());
 
-  events.on("nowplaying", () => {
+  let turned = null;
+  events.on("nowplaying", t => {
     paintInfo();
+    const fresh = turned !== t.id;
+    turned = t.id;
     if (!isOpen()) return;
-    if (!state.eco) {
+    if (fresh && !state.eco) {
       box.classList.remove("swap");
       void box.offsetWidth;
       box.classList.add("swap");

@@ -47,14 +47,18 @@ Crystal.plugin({
       if (left <= 0) { api.audio.pause(); api.audio.volume = baseVolume; cancel(); api.ui.toast("Спокойной ночи 🌙"); }
     }, 500);
 
-    let stopNext = false;
-    api.on("ended", () => { if (endOfTrack) stopNext = true; });
-    api.on("beforeplay", e => {
-      if (!stopNext) return;
-      stopNext = false;
-      e.prevent();
+    const SOON = 45000;
+    let stopNext = 0;
+    api.on("ended", () => {
+      if (!endOfTrack) return;
       cancel();
+      stopNext = Date.now() + SOON;
       api.ui.toast("Спокойной ночи 🌙");
+    });
+    api.on("beforeplay", e => {
+      const stop = Date.now() < stopNext;
+      stopNext = 0;
+      if (stop) e.prevent();
     });
     api.onDispose(cancel);
   }
