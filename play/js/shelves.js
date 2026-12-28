@@ -10,6 +10,10 @@ Crystal.shelves = (() => {
   const SONGS = 50;
   const LIKED = 10;
   const VOICES = 6;
+  const RADAR_DAYS = 60;
+  const RADAR_ARTISTS = 24;
+  const RADAR_RELEASES = 30;
+  const RADAR_FROM_ALBUM = 3;
   const VIOLET = "#7b5cff";
   const KIND = { single: "Сингл", ep: "EP" };
 
@@ -106,6 +110,7 @@ Crystal.shelves = (() => {
     const add = (kind, { value = "", title, label = title, sub, who = "", tone }) => list.push({ who, card: { type: "mix", id: `${kind}~${moment()}~${encodeURIComponent(value)}`, title, label, sub, tone, art: "" } });
     if (catalog()) {
       if (artists.length || genres.length) add("day", { title: "Кристалл дня", sub: "Все любимое понемногу", who: face([...artists, ...(genres[0]?.artists || [])]), tone: VIOLET });
+      if (artists.length) add("radar", { title: "Радар новинок", sub: "Что вышло у твоих артистов", who: face(artists.toReversed()), tone: "#ff8a3d" });
       genres.forEach(g => { const names = voices(g); add("genre", { value: g.id, title: `Микс: ${g.name}`, label: g.name, sub: names.slice(0, 3).map(lang.own).join(", "), who: face(names), tone: g.color }); });
       turn(artists.slice(0, 6), 3).forEach(name => add("artist", { value: name, title: `В духе ${lang.own(name)}`, label: lang.own(name), sub: "И похожие артисты", who: name, tone: lib.coverFor(name).css.match(/hsl\([^)]+\)/)?.[0] || VIOLET }));
       if (genres.length) add("new", { title: "Открытия", sub: "Артисты, которых ты еще не включал", who: face(genres[0].artists.toReversed()), tone: "#00a884" });
@@ -132,6 +137,22 @@ Crystal.shelves = (() => {
     new: async ({ genres, artists }) => (await strangers([...artists.slice(0, 3), ...genres.slice(0, 2).flatMap(g => turn(g.artists, 1))])).slice(0, 10).map(a => topOf(a))
   };
 
+  const freshSongs = async () => {
+    const { profile, top } = taste();
+    const own = once(top(profile().artists, RADAR_ARTISTS * 2).map(([name]) => name), norm);
+    const close = own.length < RADAR_ARTISTS / 2 ? braid(await each(own.slice(0, 4), name => catalog().near(name))) : [];
+    const names = once([...own, ...close], norm).slice(0, RADAR_ARTISTS);
+    const from = Date.now() - RADAR_DAYS * DAY;
+    const fresh = once((await albumsBy(names)).flat()
+      .filter(a => a.kind !== "compile" && Date.parse(a.date) > from && Date.parse(a.date) <= Date.now())
+      .sort((a, b) => b.date.localeCompare(a.date)), sameAlbum).slice(0, RADAR_RELEASES);
+    const songs = await each(fresh, async a => {
+      const { tracks } = await catalog().open("album", a.id);
+      return a.kind === "album" ? [...tracks].sort((x, y) => (y.rank || 0) - (x.rank || 0)).slice(0, RADAR_FROM_ALBUM) : tracks.slice(0, 1);
+    });
+    return once(songs.flat().filter(t => !Crystal.picks.banned(t)), lib.trackKey).slice(0, SONGS);
+  };
+
   const about = tracks => `${explore.plural(tracks.length, "трек", "трека", "треков")} · завтра будет новый`;
   const page = tracks => ({ info: { about: about(tracks) }, tracks, albums: [], artists: [] });
 
@@ -140,6 +161,11 @@ Crystal.shelves = (() => {
     const chance = dice(seedOf(id));
     if (kind === "liked") return page(shuffled(state.tracks.filter(t => state.liked.has(t.id)), chance).slice(0, SONGS));
     if (!catalog() || !taste()?.profile()) throw new Error("Для миксов нужны плагины «Deezer: каталог» и «Мой вкус»");
+    if (kind === "radar") {
+      const tracks = await freshSongs();
+      if (!tracks.length) throw new Error("За два месяца у твоих артистов ничего не вышло. Загляни позже");
+      return { ...page(tracks), info: { about: `${explore.plural(tracks.length, "трек", "трека", "треков")} · вышли за последние два месяца, свежие первые` } };
+    }
     const done = await Promise.allSettled(await gather[kind](likes(), decodeURIComponent(value)));
     const loves = taste().profile().artists;
     const tracks = mixing.rank(done.filter(x => x.status === "fulfilled").map(x => x.value), {

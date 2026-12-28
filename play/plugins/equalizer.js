@@ -23,6 +23,7 @@ Crystal.plugin({
       SoundCloud: "До этой песни эквалайзер не достает: она играет в плеере SoundCloud. Поставь последнюю версию приложения Crystalfy, в ней он работает и на таких песнях."
     };
     const IPHONE = "На iPhone эквалайзер пока не меняет звук. Он работает в Crystalfy для Windows и Android.";
+    if (/Linux(?!; Android)/.test(globalThis.navigator?.userAgent)) SILENT.SoundCloud = "На Linux эквалайзер не достает до песен из SoundCloud: их звук идет мимо приложения. На песнях из Audius он работает.";
     let gains = [...api.storage.get("gains", PRESETS["Ровно"])];
     let preset = api.storage.get("preset", "Ровно");
     let filters = [];

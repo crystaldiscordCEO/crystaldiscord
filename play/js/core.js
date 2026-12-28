@@ -1583,21 +1583,25 @@ const coreViews = {
     renderOnline();
   },
   library(view) {
-    currentList = tracksFor("all");
-    view.innerHTML = `<h1>Медиатека</h1><div class="sub">${countSongs(currentList.length)}</div>${Crystal.phone?.small() ? `${quickLists()}<h3>Все треки</h3>` : ""}${trackTable(currentList)}`;
+    const all = tracksFor("all");
+    const { shown, html } = Crystal.sift.block(all, trackTable);
+    currentList = shown;
+    view.innerHTML = `<h1>Медиатека</h1><div class="sub">${countSongs(all.length)}</div>${Crystal.phone?.small() ? `${quickLists()}<h3>Все треки</h3>` : ""}${html}`;
   },
   playlist(view) {
     const p = playlists().find(x => x.id === state.param) || playlists()[0];
-    currentList = tracksFor(p.id);
+    const all = tracksFor(p.id);
     const mins = Math.round(p.dur / 60);
     const pr = registry.playlists.get(p.id);
+    const { shown, html } = Crystal.sift.block(all, list => trackTable(list, "main", { drop: pr?.remove ? p.id : "" }));
+    currentList = shown;
     view.innerHTML = `<div class="pl-hero"><canvas class="hero-bg" data-soft="${esc(p.coverCss)}"></canvas>${pr?.edit ? `<button class="pl-change" data-pl-edit="${esc(p.id)}" title="Изменить название и аватарку">${plCover(p, "big")}<span>${ICONS.edit}Изменить</span></button>` : plCover(p, "big")}
       <div><small>${esc(p.source ? "Плейлист · из " + p.source : p.kind || "Плейлист")}</small><h2 class="${p.name.length > 32 ? "long" : ""}"${ownName(p)}>${esc(p.name)}</h2>
       <p>${countSongs(p.n)}${mins ? ` · ${mins >= 60 ? Math.floor(mins / 60) + " ч " + (mins % 60) + " мин" : mins + " мин"}` : ""}</p>
       <div class="pl-actions">${p.n ? `<button class="btn" data-play-list="1">${PLAY_SVG}Слушать</button><button class="btn ghost" data-play-shuffle>${ICONS.shuffle}Перемешать</button>` : ""}${pr?.edit ? `<button class="btn ghost" data-pl-edit="${esc(p.id)}">${ICONS.edit}Изменить</button>` : ""}${pr?.onDelete ? `<button class="icon" data-pl-delete="${esc(p.id)}" title="Удалить плейлист">${ICONS.trash}</button>` : ""}${Crystal.shared?.button(p.id) || ""}</div><div class="pl-full" id="plFull" role="status" hidden></div></div></div>
-      ${trackTable(currentList, "main", { drop: pr?.remove ? p.id : "" })}`;
+      ${html}`;
     paintFull();
-    if (currentList.some(t => worthMatching(t))) sweep(p.id);
+    if (all.some(t => worthMatching(t))) sweep(p.id);
   },
   explore(view) {
     Crystal.explore.view(view);
@@ -2495,7 +2499,7 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.9.0",
+  version: "1.9.1",
   lang, state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {
@@ -2514,7 +2518,7 @@ window.Crystal = {
   },
   player: { toggleLike, play, pause, toggle, next: () => next(false), prev, seek, louder, current, playing, outside, deaf, passTo, park, playList, enqueue, dequeue, reorder, arrange, relay, setShuffle, restore, queue: queueInfo, isLiked, load, setFeeder: fn => { feeders.unshift(fn); return () => { const at = feeders.indexOf(fn); if (at >= 0) feeders.splice(at, 1); }; }, setPauseHook: fn => { pauseHook = fn; return () => { if (pauseHook === fn) pauseHook = null; }; } },
   icons: ICONS,
-  ui: { trackTable, countSongs, setList, searchAgain, confirmInline, pasteLyrics, shiftLyrics, refreshLyrics: () => { state.lyricIndex = -1; if (state.tab === "lyrics") renderPanel(); renderFsLyrics(); syncLyrics(true); }, renderOnline, render, renderSide, navigate, toast, popover, closePopover, renderPanel, openPanel, syncLyrics, drawWave, setTheme, setSetting, openFullscreen: () => Crystal.card.open(), paintSource, sourceName, addCommand, $, $$, esc, fmt },
+  ui: { trackTable, growRows, countSongs, setList, searchAgain, confirmInline, pasteLyrics, shiftLyrics, refreshLyrics: () => { state.lyricIndex = -1; if (state.tab === "lyrics") renderPanel(); renderFsLyrics(); syncLyrics(true); }, renderOnline, render, renderSide, navigate, toast, popover, closePopover, renderPanel, openPanel, syncLyrics, drawWave, setTheme, setSetting, openFullscreen: () => Crystal.card.open(), paintSource, sourceName, addCommand, $, $$, esc, fmt },
   lib: { netFetch, searchIn, aliasOf, makeTrack, reuse, parseLrc, byId, saveRemoteLibrary, isMono, isThemed, tracksFor, playlists, trackKey, sameTrack, packTrack, songOf, songNames, sameTake, untwin, matchTrack, findVersions, aliases: ALIASES, coverFor, artCss, collage, addFiles, accentFor },
   THEMES,
   _boot() {

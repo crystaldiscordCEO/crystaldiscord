@@ -67,7 +67,7 @@
       load.call(this);
     };
   };
-  if (navigator.vendor.startsWith("Apple")) leadPlayers();
+  if (navigator.vendor.startsWith("Apple") && !String(navigator.platform).startsWith("Linux")) leadPlayers();
 
   window.addEventListener("message", e => {
     if (e.source !== home || e.data?.crystalfy !== "tone") return;
