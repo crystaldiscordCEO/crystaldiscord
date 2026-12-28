@@ -18,10 +18,11 @@ Crystal.plugin({
       document.head.appendChild(s);
     });
 
+    const said = text => String(text || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
     const toTrack = t => ({
       id: "dz_" + t.id,
-      title: t.title,
-      artist: t.artist?.name || "Неизвестный артист",
+      title: said(t.title),
+      artist: said(t.artist?.name) || "Неизвестный артист",
       album: t.album?.title || "",
       art: t.album?.cover_xl || t.album?.cover_big || "",
       duration: 30,
@@ -68,7 +69,7 @@ Crystal.plugin({
     const fans = n => plural(n, "поклонник", "поклонника", "поклонников");
     const songs = n => plural(n, "трек", "трека", "треков");
     const KIND = { album: "Альбом", single: "Сингл", ep: "EP", compile: "Сборник" };
-    const toArtist = a => ({ type: "artist", id: a.id, title: a.name, sub: a.nb_fan ? fans(a.nb_fan) : "Артист", art: a.picture_xl || a.picture_big || "", fans: a.nb_fan || 0 });
+    const toArtist = a => ({ type: "artist", id: a.id, title: said(a.name), sub: a.nb_fan ? fans(a.nb_fan) : "Артист", art: a.picture_xl || a.picture_big || "", fans: a.nb_fan || 0 });
     const toAlbum = a => ({ type: "album", id: a.id, title: a.title, sub: [a.artist?.name && Crystal.lang.own(a.artist.name), a.release_date?.slice(0, 4), KIND[a.record_type]].filter(Boolean).join(" · "), art: a.cover_xl || a.cover_big || "" });
     const toList = p => ({ type: "playlist", id: p.id, title: p.title, sub: songs(p.nb_tracks || 0), art: p.picture_xl || p.picture_big || "", size: p.nb_tracks || 0 });
     const unique = list => { const seen = new Set(); return list.filter(x => { const key = Crystal.artists.norm(x.title + " " + x.sub); return !seen.has(key) && seen.add(key); }); };
@@ -119,7 +120,7 @@ Crystal.plugin({
     Crystal.services.catalog = {
       artist: async name => { const a = await artistOf(name); return a && { ...toArtist(a), art: a.picture_big || "" }; },
       albumsBy: releases,
-      near: async name => (await about(name, "related?limit=12")).map(a => a.name),
+      near: async (name, n = 12) => (await about(name, `related?limit=${n}`)).map(a => said(a.name)),
       top: async (name, n) => playable(await about(name, `top?limit=${n}`)),
       chart: async () => (await calmRows("chart/0/albums?limit=20")).map(a => toRelease(a)),
       listsWith: async names => {

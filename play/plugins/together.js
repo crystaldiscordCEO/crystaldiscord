@@ -155,6 +155,9 @@ Crystal.plugin({
     const keyOf = t => api.lib.trackKey(t);
     const hostOf = r => [...r.members.values()].sort((a, b) => (b.creator - a.creator) || (a.joinedAt - b.joinedAt) || (a.id < b.id ? -1 : 1))[0]?.id;
     const isHost = () => !!room && room.host === me?.id;
+    Crystal.services = Crystal.services || {};
+    Crystal.services.rooms = { guest: () => !!room && !canControl() };
+    api.onDispose(() => { delete Crystal.services.rooms; });
     const canControl = () => isHost() || room?.mode === "all";
 
     const presence = () => ({ id: me.id, nickname: me.nickname, avatar: me.avatar || "", looked: me.looked, joinedAt: room.joinedAt, creator: room.creator });

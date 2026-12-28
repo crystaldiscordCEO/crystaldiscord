@@ -179,9 +179,16 @@ Crystal.plugin({
       return entry.job;
     };
 
+    const CLOSE = 3;
     const sameSong = (list, title, artist, seconds, gap = 12) => {
       const want = api.lib.songNames(title, artist);
-      return list.find(x => x.engine && !x.preview && (!seconds || Math.abs(x.duration - seconds) < gap) && api.lib.songNames(x.title, artist).some(n => want.includes(n))) || null;
+      const who = norm(lead(artist));
+      const same = list.filter(x => x.engine && !x.preview && (!seconds || Math.abs(x.duration - seconds) < gap) && api.lib.sameTake(x.title, title) && api.lib.songNames(x.title, artist).some(n => want.includes(n)));
+      const guests = text => norm(text.match(/\b(?:feat|ft)\.?\s+([^)\]]+)/i)?.[1] || "");
+      const known = ` ${norm(`${title} ${artist}`)} `;
+      const stranger = x => { const [first] = guests(x.title).split(" "); return !!first && !known.includes(` ${first} `); };
+      const rate = x => (norm(x.artist) === who ? 0 : 100) + (seconds ? Math.floor(Math.abs(x.duration - seconds) / CLOSE) : 0) + (stranger(x) ? 4 : 0);
+      return same.reduce((best, x) => (best && rate(best) <= rate(x) ? best : x), null);
     };
 
     const slugOf = title => latin(title.replace(/\s*[([].*$/, "")).replace(/ /g, "-");

@@ -12,6 +12,13 @@ Crystal.myWave = (() => {
   const STRIKES = 2;
   const ENOUGH = 4;
   const CROWD = 3;
+  const REST = 4;
+  const LATELY = 12;
+  const MAPPED = 8;
+  const STRANGER = -.45;
+  const STAGE = /[([\s](live|acoustic|demo|commentary|unplugged)\b|концерт|акустик|живьем|живьём/i;
+  const ECHO = .3;
+  const LOOSE = .12;
   const CYRILLIC = /[а-яёіїєґ]/i;
   const MOODS = {
     mix: { songs: 3, artists: 2, near: 1, own: 3 },
@@ -95,15 +102,63 @@ Crystal.myWave = (() => {
     return { ...taste, loved, songs };
   };
 
+  const kinship = (taste, near = {}) => {
+    const ties = new Map(Object.entries(near).map(([who, names]) => [who, new Set(names.map(name => norm(lead(name))))]));
+    const found = new Map();
+    taste.loved.forEach(a => (near[a.who] || []).forEach((name, i) => {
+      const who = norm(lead(name));
+      if (!who || who === a.who) return;
+      const old = found.get(who) || { who, name, score: 0, by: new Set() };
+      old.score += a.love / (1 + i / 12);
+      old.by.add(a.who);
+      found.set(who, old);
+    }));
+    const pull = who => 1 - Math.exp(-(found.get(who)?.score || 0));
+    const shared = (a, b, most) => { let n = 0; for (const x of a) if (b.has(x)) n++; return Math.min(1, n / most); };
+    const close = (a, b) => {
+      if (!a || !b) return 0;
+      if (a === b || ties.get(a)?.has(b) || ties.get(b)?.has(a)) return 1;
+      const [mine, theirs] = [ties.get(a), ties.get(b)];
+      const [one, two] = [found.get(a)?.by, found.get(b)?.by];
+      return Math.max(
+        mine && theirs ? shared(mine, theirs, 4) * .8 : 0,
+        one && two ? shared(one, two, 2) * .7 : 0,
+        mine && two ? shared(two, mine, 2) * .6 : 0,
+        theirs && one ? shared(one, theirs, 2) * .6 : 0
+      );
+    };
+    return {
+      size: taste.loved.filter(a => ties.has(a.who)).length,
+      pull,
+      close,
+      friends: who => [...ties.get(who) || []],
+      strangers: [...found.values()].filter(x => !(taste.artists.get(x.who)?.love)).sort((a, b) => b.score - a.score)
+    };
+  };
+  const ALONE = kinship({ loved: [], artists: new Map() });
+
   const session = ({ home = null } = {}) => {
     const mood = new Map();
     const cold = new Map();
     const good = [];
-    const shift = (t, by) => { const who = whoOf(t); mood.set(who, Math.max(-1, Math.min(1, (mood.get(who) || 0) + by))); };
+    const visited = [];
+    let kin = ALONE;
+    const push = (who, by) => mood.set(who, Math.max(-1, Math.min(1, (mood.get(who) || 0) + by)));
+    const shift = (t, by) => {
+      const who = whoOf(t);
+      push(who, by);
+      kin.friends(who).forEach(friend => push(friend, by * ECHO));
+    };
     const warmth = t => mood.get(whoOf(t)) || 0;
     const tired = why => (cold.get(why) || 0) >= STRIKES;
     return {
       home,
+      visited,
+      knows(map) { kin = map; },
+      visit(who) {
+        visited.push(who);
+        if (visited.length > REST) visited.shift();
+      },
       good(t, why, strong = false) {
         shift(t, strong ? .5 : .2);
         cold.delete(why);
@@ -124,7 +179,14 @@ Crystal.myWave = (() => {
     };
   };
 
-  const seedsOf = (taste, mood, now, { idols = [], chance = Math.random } = {}) => {
+  const centerOf = (taste, now, { kin = ALONE, chance = Math.random } = {}) => {
+    const last = now.anchor() ? whoOf(now.anchor()) : now.visited.at(-1);
+    const free = taste.loved.slice(0, 40).filter(a => !now.visited.includes(a.who) && now.warmth({ title: "", artist: a.name }) > COOL);
+    return draw(free, 1, a => a.love * (.35 + (last ? kin.close(last, a.who) : 0)), chance)[0] || null;
+  };
+
+  const seedsOf = (taste, mood, now, { idols = [], chance = Math.random, kin = ALONE, center = null } = {}) => {
+    const near = who => (center && kin.size ? LOOSE + kin.close(center.who, who) : 1);
     const plan = MOODS[mood] || MOODS.mix;
     const seeds = [];
     const met = new Set();
@@ -145,38 +207,59 @@ Crystal.myWave = (() => {
       return seeds;
     }
     const anchor = plan.songs ? now.anchor() : null;
-    if (anchor) song(anchor, 2);
-    some("song", draw(taste.songs, plan.songs * 4, x => x.weight, chance), plan.songs, x => song(x.track, 1.5));
-    some("artist", draw(taste.loved, plan.artists * 2, a => a.love ** 1.5, chance), plan.artists, a => add("artist", a.name, a.who, 1 + a.love * .4, a.name));
-    some("near", draw(taste.loved.slice(0, 25), plan.near * 2, a => a.love, chance), plan.near, a => add("near", a.name, a.who, mood === "discover" ? 1.6 : 1, a.name));
+    if (anchor && (!center || near(whoOf(anchor)) > LOOSE)) song(anchor, 2);
+    if (center && plan.artists) add("artist", center.name, center.who, 1.4, center.name);
+    if (center && plan.near) add("near", center.name, center.who, 1.4, center.name);
+    some("song", draw(taste.songs, plan.songs * 4, x => x.weight * near(whoOf(x.track)), chance), plan.songs, x => song(x.track, 1.5));
+    some("artist", draw(taste.loved, plan.artists * 2, a => a.love ** 1.5 * near(a.who), chance), plan.artists, a => add("artist", a.name, a.who, 1 + a.love * .4, a.name));
+    some("near", draw(taste.loved.slice(0, 40), plan.near * 2, a => a.love * near(a.who), chance), plan.near, a => add("near", a.name, a.who, mood === "discover" ? 1.6 : 1, a.name));
     if (seeds.length < ENOUGH) draw(idols.filter(name => taste.love({ title: "", artist: name }) > DISLIKE), ENOUGH, () => 1, chance).forEach(name => add("genre", name, norm(name), .8, name));
     return seeds;
   };
 
-  const choose = (lists, { taste, mood, now, tongue = "any", heard, banned, queued, genre = () => 0, chance = Math.random, limit = 24 }) => {
+  const evenly = (list, known) => {
+    const first = !!list.length && known(list[0]);
+    const sides = [list.filter(x => known(x) === first), list.filter(x => known(x) !== first)];
+    const out = [];
+    while (sides.some(side => side.length)) sides.forEach(side => out.push(...side.splice(0, 1)));
+    return out;
+  };
+
+  const choose = (lists, { taste, mood, now, tongue = "any", heard, banned, queued, kin = ALONE, lately = [], genre = () => 0, chance = Math.random, limit = 24 }) => {
     const locals = new Set(tongue === "any" ? [] : lists.flatMap(list => list.tracks).filter(t => CYRILLIC.test(t.title + t.artist)).map(whoOf));
+    const by = new Map(lists.map(x => [x.why, x.by]));
+    const rested = new Set(taste.loved.length < ENOUGH ? [] : lately.slice(-REST));
+    const near = new Set(lately);
+    const mapped = kin.size >= MAPPED;
     const mine = new Set(taste.songs.map(x => x.key));
     const titles = new Set(taste.songs.map(x => nameOf(x.track).plain));
-    return rank(lists.filter(x => !now.tired(x.why)), {
+    const picked = rank(lists.filter(x => !now.tired(x.why)), {
       altered: taste.altered,
       chance,
       limit,
       skip: (t, key) => {
         if (!t.title || !t.artist || banned(t) || heard.has(key) || queued.has(key)) return true;
+        if (rested.has(whoOf(t))) return true;
         const love = taste.love(t);
         if (love <= DISLIKE || now.warmth(t) <= COOL || !speaks(taste, tongue, t, locals)) return true;
         if (now.home) return key === nameOf(now.home).key;
         if (mood === "discover" && love > 0) return true;
         return mood !== "favorite" && (mine.has(key) || titles.has(nameOf(t).plain));
       },
-      love: t => Math.max(-.7, taste.love(t) * .7 + genre(t) * .25 + now.warmth(t) * .5)
-    }).map(({ track, why }) => ({ track, why }));
+      love: t => {
+        const who = whoOf(t);
+        const pull = taste.love(t) || kin.pull(who);
+        return Math.max(-.8, pull * .7 + genre(t) * .25 + now.warmth(t) * .5 - (near.has(who) ? .5 : 0) + (mapped && !pull ? STRANGER : 0) - (STAGE.test(t.title) ? .4 : 0));
+      }
+    }).map(({ track, why }) => ({ track, why, by: by.get(why) }));
+    return mood === "mix" && !now.home ? evenly(picked, x => taste.love(x.track) > 0) : picked;
   };
 
-  const favorites = (taste, { now, recent, banned, queued, chance = Math.random, limit = 6 }) => {
-    const people = new Set();
-    return draw(taste.songs.filter(x => !recent.has(x.key) && !queued.has(x.key) && !banned(x.track) && now.warmth(x.track) > COOL), limit * 4, x => x.weight, chance)
-      .filter(x => { const who = whoOf(x.track); return !people.has(who) && people.add(who); }).slice(0, limit).map(x => ({ track: x.track, why: "own|" }));
+  const favorites = (taste, { now, recent, banned, queued, kin = ALONE, center = null, lately = [], chance = Math.random, limit = 6 }) => {
+    const people = new Set(taste.loved.length < ENOUGH ? [] : lately.slice(-REST));
+    const near = t => (center && kin.size ? LOOSE + kin.close(center.who, whoOf(t)) : 1);
+    return draw(taste.songs.filter(x => !recent.has(x.key) && !queued.has(x.key) && !banned(x.track) && now.warmth(x.track) > COOL), limit * 4, x => x.weight * near(x.track), chance)
+      .filter(x => { const who = whoOf(x.track); return !people.has(who) && people.add(who); }).slice(0, limit).map(x => ({ track: x.track, why: "own|", by: whoOf(x.track) }));
   };
 
   const blend = (fresh, own, mood) => {
@@ -190,18 +273,22 @@ Crystal.myWave = (() => {
     return every ? [...out, ...spare] : out;
   };
 
-  const spread = (list, before = []) => {
-    const left = [...list];
+  const flow = (list, before = [], kin = ALONE) => {
+    const left = list.map((x, i) => ({ ...x, i, who: whoOf(x.track) }));
+    const line = before.map(t => ({ who: whoOf(t) }));
     const out = [];
-    const line = before.map(whoOf);
+    const close = (a, b) => Math.max(kin.close(a.who, b.who), .8 * kin.close(a.by, b.who), .8 * kin.close(a.who, b.by), .6 * kin.close(a.by, b.by));
     while (left.length) {
-      const far = n => { const near = line.slice(-n); return left.findIndex(x => !near.includes(whoOf(x.track))); };
-      const crowd = who => left.filter(x => whoOf(x.track) === who).length;
-      const pressed = left.findIndex(x => { const who = whoOf(x.track); return who !== line.at(-1) && crowd(who) * 2 > left.length; });
-      const at = Math.max(0, [pressed, far(2), far(1)].find(i => i >= 0) ?? 0);
-      const [x] = left.splice(at, 1);
-      line.push(whoOf(x.track));
-      out.push(x);
+      const last = line.at(-1);
+      const back = who => { const at = line.slice(-LATELY).reverse().findIndex(x => x.who === who); return at < 0 ? 0 : 1 / (1 + at); };
+      const crowd = who => left.filter(x => x.who === who).length * 2 > left.length;
+      const value = x => (last ? close(last, x) : 0) - 4 * back(x.who) - x.i / (left.length + 4)
+        + (crowd(x.who) && x.who !== last?.who ? 8 : 0)
+        - (x.why === "own|" && last?.why === "own|" ? .8 : 0);
+      const best = left.reduce((a, b) => (value(b) > value(a) ? b : a));
+      left.splice(left.indexOf(best), 1);
+      line.push(best);
+      out.push({ track: best.track, why: best.why, by: best.by });
     }
     return out;
   };
@@ -233,5 +320,5 @@ Crystal.myWave = (() => {
     return [...others(before), ...batch.map(x => x.track).filter(t => !past.has(t.id)), ...others(after)];
   };
 
-  return { learn, session, seedsOf, choose, favorites, blend, spread, prepare, lineUp, narrow, speaks, draw, whoOf };
+  return { learn, kinship, session, centerOf, seedsOf, choose, favorites, blend, flow, prepare, lineUp, narrow, speaks, draw, whoOf };
 })();

@@ -34,6 +34,14 @@ Crystal.plugin({
     const PATIENCE = 4000;
     const DEADLINE = 12000;
     const JUST = 60;
+    const NEAR = 3;
+    const LATELY = 12;
+    const AHEAD = 4;
+    const MONTH = 30 * 24 * 3600 * 1000;
+    const MAPPED = 32;
+    const TIES = 30;
+    const MAP_WAIT = 1200;
+    const MAP_PACE = 300;
     const TOP = 40;
     const FANS = 300;
     const PLAYS = 100000;
@@ -43,7 +51,7 @@ Crystal.plugin({
     const tongue = () => api.storage.get("tongue", "any");
     const mood = () => api.storage.get("mood", "mix");
     const picks = Crystal.picks;
-    const { learn, session, seedsOf, choose, favorites, blend, spread, prepare, lineUp, narrow, speaks, draw: sample, whoOf } = Crystal.myWave;
+    const { learn, session, seedsOf, choose, favorites, blend, flow, kinship, centerOf, prepare, lineUp, narrow, speaks, draw: sample, whoOf } = Crystal.myWave;
     const { nameOf } = Crystal.mixing;
     const { norm, lead } = Crystal.artists;
     const whys = new Map();
@@ -58,7 +66,6 @@ Crystal.plugin({
     const shop = () => Crystal.services?.catalog;
     const cloud = () => Crystal.services?.soundcloud;
     const has = id => sources().includes(id);
-    const pick = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
     const wait = ms => new Promise(done => setTimeout(done, ms));
 
     const lastfm = async (method, about) => {
@@ -108,26 +115,75 @@ Crystal.plugin({
     };
 
     const EXTRA = 12;
-    const genuine = async ({ track, why }) => {
-      if (track.source !== "soundcloud" || !shop()) return { track, why };
+    const CHECKED = 400;
+    const RETRY = 1200;
+    const answers = new Map();
+    const again = ask => ask().catch(() => wait(RETRY).then(ask));
+    const lookUp = async ({ track, why, by }) => {
+      if (track.source !== "soundcloud" || !shop()) return { track, why, by };
       const { performer, title, who } = nameOf(track);
-      const star = await shop().artist(performer).catch(() => null);
+      const star = await again(() => shop().artist(performer));
       if (!star || star.fans < FANS) return null;
       const names = api.lib.songNames(title, performer);
       const songs = await api.lib.searchIn("deezer", `${performer} ${title}`).catch(() => null);
-      if (!songs) return { why, track: { ...track, artist: star.title, title } };
+      if (!songs) return { why, by, track: { ...track, artist: star.title, title } };
       const real = songs.find(x => norm(lead(x.artist)) === who && api.lib.songNames(x.title, x.artist).some(name => names.includes(name)) && Math.abs((x.full || x.duration) - track.duration) <= EXTRA);
-      return real ? { why, track: { ...track, artist: real.artist, title: real.title, album: real.album, art: real.art || track.art } } : null;
+      return real ? { why, by, track: { ...track, artist: real.artist, title: real.title, album: real.album, art: real.art || track.art } } : null;
+    };
+    const genuine = async x => {
+      const key = `${x.track.id}|${Math.round(x.track.duration || 0)}`;
+      if (!answers.has(key)) {
+        const found = await lookUp(x).catch(() => undefined);
+        if (found === undefined) return null;
+        if (answers.size >= CHECKED) answers.delete(answers.keys().next().value);
+        answers.set(key, found?.track || null);
+      }
+      const track = answers.get(key);
+      return track && { ...x, track: { ...track } };
+    };
+    const verify = async list => {
+      const out = [];
+      for (let i = 0; i < list.length && out.length < POOL; i += POOL) out.push(...(await Promise.all(list.slice(i, i + POOL).map(genuine))).filter(Boolean));
+      return out.slice(0, POOL);
+    };
+
+    const ties = api.storage.get("kin", {});
+    let mapping = null;
+    let kin = kinship({ loved: [], artists: new Map() });
+    const stale = who => !(ties[who]?.at > Date.now() - MONTH);
+    const relate = mine => {
+      kin = kinship(mine, Object.fromEntries(Object.entries(ties).map(([who, x]) => [who, x.names])));
+      now.knows(kin);
+      return kin;
+    };
+    const explore = mine => {
+      if (mapping || !shop() || !has("deezer")) return mapping;
+      const left = mine.loved.slice(0, MAPPED).filter(a => stale(a.who));
+      if (!left.length) return null;
+      const job = (async () => {
+        for (const { name, who } of left) {
+          if (!active && !loading) break;
+          const names = await shop()?.near(name, TIES).catch(() => null);
+          if (names) ties[who] = { at: Date.now(), names };
+          await wait(MAP_PACE);
+        }
+        const most = Object.entries(ties).sort((a, b) => b[1].at - a[1].at).slice(0, MAPPED * 3);
+        api.storage.set("kin", Object.fromEntries(most));
+      })().finally(() => { if (mapping === job) mapping = null; });
+      mapping = job;
+      return job;
     };
 
     const neighbours = async (name, mine) => {
-      const known = [...await shop()?.near(name).catch(() => []) || []];
+      const known = [...ties[norm(lead(name))]?.names || await shop()?.near(name).catch(() => []) || []];
       if (!known.length && has("lastfm")) known.push(...((await lastfm("artist.getsimilar", { artist: name })).similarartists?.artist || []).map(a => a.name));
-      return pick(known.filter(near => { const love = mine.love({ title: "", artist: near }); return mood() === "discover" ? love === 0 : love >= 0; }), 2);
+      const open = known.filter(near => { const love = mine.love({ title: "", artist: near }); return mood() === "discover" ? love === 0 : love >= 0; });
+      return sample(open, NEAR, near => .15 + kin.pull(norm(lead(near))), Math.random);
     };
 
     const jobsOf = (seed, mine) => {
-      const list = (job, share = 1) => ({ job, weight: seed.weight * share, why: seed.why });
+      const by = seed.kind === "song" ? whoOf(seed.value) : norm(lead(seed.value));
+      const list = (job, share = 1) => ({ job, weight: seed.weight * share, why: seed.why, by });
       const radio = name => (has("deezer") ? [list(() => Crystal.services?.similar?.radio(name) || [], .7)] : []);
       if (seed.kind === "song") {
         const { artist, title } = seed.value;
@@ -139,15 +195,15 @@ Crystal.plugin({
       }
       if (seed.kind !== "near") return sources().map(source => list(() => songsBy(source, seed.value)));
       const names = neighbours(seed.value, mine);
-      return [...radio(seed.value), ...sources().flatMap(source => [0, 1].map(i => list(async () => { const name = (await names)[i]; return name ? songsBy(source, name) : []; })))];
+      return [...radio(seed.value), ...sources().flatMap(source => Array.from({ length: NEAR }, (_, i) => list(async () => { const name = (await names)[i]; return name ? songsBy(source, name) : []; })))];
     };
 
     const gather = async (seeds, mine) => {
       const lists = [];
-      const jobs = seeds.flatMap(seed => jobsOf(seed, mine)).map(async ({ job, weight, why }) => {
+      const jobs = seeds.flatMap(seed => jobsOf(seed, mine)).map(async ({ job, weight, why, by }) => {
         try {
           const tracks = await job();
-          if (tracks?.length) lists.push({ weight, why, tracks });
+          if (tracks?.length) lists.push({ weight, why, by, tracks });
         } catch (e) { console.warn("[wave]", e.message); }
       });
       const all = Promise.all(jobs);
@@ -173,22 +229,34 @@ Crystal.plugin({
       const history = Crystal.store.get("plugin.history.list", []).filter(t => t?.title && t.artist);
       const past = [...history.map(t => nameOf(t).key).reverse(), ...picks.past().map(t => nameOf(t).key)];
       const queued = new Set(api.player.queue().ids.map(id => api.lib.byId(id)).filter(Boolean).map(t => nameOf(t).key));
-      const line = { taste: mine, mood: mood(), tongue: tongue(), now, banned: picks.banned, queued, genre: t => (tz?.profile()?.genres?.[tz.genreOf(t)] || 0) / most };
+      const lately = [...past.slice(-LATELY).map(key => key.split("|")[0]), ...upcoming().map(whoOf)];
+      const line = { taste: mine, lately, mood: mood(), tongue: tongue(), now, banned: picks.banned, queued, genre: t => (tz?.profile()?.genres?.[tz.genreOf(t)] || 0) / most };
       return { mine, idols, past, line };
     };
 
-    const lovedOnes = ({ mine, line, past }) => (now.home ? [] : favorites(mine, { ...line, recent: new Set(past.slice(-Math.min(JUST, mine.songs.length >> 1))) }));
+    const lovedOnes = ({ mine, line, past }, center = null) => (now.home ? [] : favorites(mine, { ...line, kin, center, recent: new Set(past.slice(-Math.min(JUST, mine.songs.length >> 1))) }));
 
     const candidates = async (scene = around()) => {
       const { mine, idols, past, line } = scene;
+      relate(mine);
+      const learning = explore(mine);
+      if (learning) {
+        await Promise.race([learning, wait(MAP_WAIT)]);
+        relate(mine);
+      }
+      let center = now.home ? null : centerOf(mine, now, { kin });
+      if (center) now.visit(center.who);
       let fresh = [];
       for (const heard of [new Set(past), new Set(past.slice(-JUST))]) {
-        const lists = await gather(seedsOf(mine, mood(), now, { idols }), mine);
-        fresh = (await Promise.all(choose(lists, { ...line, heard, limit: POOL * 2 }).map(genuine))).filter(Boolean).slice(0, POOL);
+        const lists = await gather(seedsOf(mine, mood(), now, { idols, kin, center }), mine);
+        fresh = await verify(choose(lists, { ...line, kin, heard, limit: POOL * 2 }));
         fresh.forEach(x => line.queued.add(nameOf(x.track).key));
         if (fresh.length > 3) break;
+        center = null;
       }
-      return spread(blend(fresh, lovedOnes(scene), mood()), upcoming().slice(-2)).map(({ track, why }) => ({ track: own(track), why }));
+      const { ids, index } = api.player.queue();
+      const before = ids.slice(Math.max(0, index + 1 - LATELY)).map(id => api.lib.byId(id)).filter(Boolean);
+      return flow(blend(fresh, lovedOnes(scene, center), mood()), before, kin).map(x => ({ ...x, track: own(x.track) }));
     };
 
     let ours = false;
@@ -204,23 +272,40 @@ Crystal.plugin({
       return ids.slice(index + 1).filter(id => whys.has(id)).map(id => api.lib.byId(id)).filter(Boolean);
     };
 
+    const homes = new Map();
+    const arrivals = [];
+    const arrive = () => arrivals.splice(0).forEach(done => done());
     const join = x => {
       if (api.player.queue().ids.includes(x.track.id) || now.unfit(x.track, x.why)) return;
       whys.set(x.track.id, x.why);
+      homes.set(x.track.id, x.by);
       api.player.enqueue([x.track]);
+      arrive();
       paint();
     };
 
     const settle = (list, place) => {
       const { ids, index } = api.player.queue();
-      const line = lineUp(list.filter(x => !now.unfit(x.track, x.why)), { [place]: upcoming(), heard: ids.slice(0, index + 1) });
-      list.forEach(x => { if (line.includes(x.track)) whys.set(x.track.id, x.why); });
+      let line = lineUp(list.filter(x => !now.unfit(x.track, x.why)), { [place]: upcoming(), heard: ids.slice(0, index + 1) });
+      list.forEach(x => {
+        if (!line.includes(x.track)) return;
+        whys.set(x.track.id, x.why);
+        homes.set(x.track.id, x.by);
+      });
+      if (place === "after") line = flow(line.map(t => ({ track: t, why: whys.get(t.id), by: homes.get(t.id) })), [api.player.current()].filter(Boolean), kin).map(x => x.track);
       api.player.dequeue(line.map(t => t.id));
       api.player.enqueue(line);
+      arrive();
     };
+    api.onDispose(api.player.setFeeder(() => {
+      if (!active) return undefined;
+      const { ids, index } = api.player.queue();
+      if (index < ids.length - 1) return null;
+      return Promise.race([refill(), new Promise(done => arrivals.push(done))]);
+    }));
 
     const refill = async () => {
-      if (filling || upcoming().length > 3) return filling;
+      if (filling || upcoming().length >= AHEAD) return filling;
       const mine = now;
       const going = () => mine === now && filling === job && active;
       const job = candidates().then(async list => {
@@ -334,6 +419,7 @@ Crystal.plugin({
     const says = t => {
       const [kind, ...name] = (whys.get(t.id) || "own|").split("|");
       if (kind === "near" && whoOf(t) === norm(lead(name.join("|")))) return `${WHY.artist} ${name.join("|")}`;
+      if (kind === "artist" && !norm(t.artist).includes(norm(lead(name.join("|"))))) return `${WHY.near} ${name.join("|")}`;
       return kind === "home" ? "с этой песни началась волна" : WHY[kind] ? `${WHY[kind]} ${name.join("|")}` : kind === "genre" ? "твой жанр" : "из твоих любимых";
     };
 

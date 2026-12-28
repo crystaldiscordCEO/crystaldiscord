@@ -120,9 +120,10 @@ Crystal.merge = (() => {
     "plugin.trash.data": [dict, maps(named)],
     "plugin.bookmarks.marks": [some(x => isId(x?.track?.id)), marks],
     "plugin.wave.banned": [plain, picks],
+    "plugin.edges.songs": [dict, named],
     badges: [dict, badges]
   };
-  ["theme", "calmTheme", "dynAccent", "viz", "recapLook", "plugin.wave.mood", "plugin.wave.sources", "plugin.skip-words.words", "plugin.equalizer.gains", "plugin.equalizer.preset", "plugin.discord.enabled", "plugin.discord.showLyrics", "plugin.discord.showJoin", "plugin.discord.showLink", "plugin.discord.joinText", "plugin.discord.joinUrl"].forEach(key => { RULES[key] = [any, one]; });
+  ["theme", "calmTheme", "dynAccent", "viz", "recapLook", "plugin.wave.mood", "plugin.wave.sources", "plugin.wave.tongue", "plugin.skip-words.words", "plugin.equalizer.gains", "plugin.equalizer.preset", "plugin.discord.enabled", "plugin.discord.showLyrics", "plugin.discord.showJoin", "plugin.discord.showLink", "plugin.discord.joinText", "plugin.discord.joinUrl"].forEach(key => { RULES[key] = [any, one]; });
 
   const merge = (base, mine, theirs, { copy = false } = {}) => {
     const out = {};
