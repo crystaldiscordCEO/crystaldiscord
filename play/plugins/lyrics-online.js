@@ -21,7 +21,7 @@ Crystal.plugin({
       .replace(/["«»“”]/g, "")
       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
       .replace(/\s+/g, " ")
-      .trim();
+      .trim() || s;
 
     const cleanArtist = s => s
       .replace(/\s*-\s*Topic$/i, "")
@@ -92,6 +92,7 @@ Crystal.plugin({
       const way = pace(t);
       if (!way) return 1;
       const times = t.duration / hit.duration;
+      if (Math.abs(times - 1) < 0.03) return times;
       const fits = way > 0 ? times > 0.99 && times < 1.8 : times > 0.55 && times < 1.01;
       return fits ? times : 0;
     };

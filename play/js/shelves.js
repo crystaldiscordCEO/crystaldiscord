@@ -143,6 +143,7 @@ Crystal.shelves = (() => {
     const close = own.length < RADAR_ARTISTS / 2 ? braid(await each(own.slice(0, 4), name => catalog().near(name))) : [];
     const names = once([...own, ...close], norm).slice(0, RADAR_ARTISTS);
     const from = Date.now() - RADAR_DAYS * DAY;
+    const before = losses;
     const fresh = once((await albumsBy(names)).flat()
       .filter(a => a.kind !== "compile" && Date.parse(a.date) > from && Date.parse(a.date) <= Date.now())
       .sort((a, b) => b.date.localeCompare(a.date)), sameAlbum).slice(0, RADAR_RELEASES);
@@ -150,6 +151,7 @@ Crystal.shelves = (() => {
       const { tracks } = await catalog().open("album", a.id);
       return a.kind === "album" ? [...tracks].sort((x, y) => (y.rank || 0) - (x.rank || 0)).slice(0, RADAR_FROM_ALBUM) : tracks.slice(0, 1);
     });
+    if (!songs.length && losses > before) throw new Error("Каталог сейчас не отвечает, попробуй чуть позже");
     return once(songs.flat().filter(t => !Crystal.picks.banned(t)), lib.trackKey).slice(0, SONGS);
   };
 

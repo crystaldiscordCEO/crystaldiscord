@@ -1857,6 +1857,8 @@ CRYSTALFY_LANG.learn({
     "В духе {A}": "In the spirit of {A}",
     "И похожие артисты": "And similar artists",
     "Радар новинок": "Release radar",
+    "Починили ночные новинки": "The new things got fixes",
+    "«Музыка на время» заканчивается вовремя даже с повтором очереди и на другой скорости, а «Повторы» не путают разные песни с одним названием": "Music for a set time ends on time even with queue repeat or at another speed, and Duplicates no longer mix up different songs with one name",
     "Найди песню в своем списке": "Find a song in your list",
     "В медиатеке и плейлистах появились поиск, порядок по названию, артисту или длине и кнопка «Повторы»: она покажет одну и ту же песню из разных мест": "The library and playlists now have search, sorting by title, artist or length and a Duplicates button that shows the same song from different places",
     "Микс на главной из того, что вышло у твоих артистов за последние два месяца": "A mix on the home page of what your artists released in the last two months",

@@ -27,7 +27,7 @@ Crystal.plugin({
     let first = true;
     api.storage.watch("songs", next => { edges = next || {}; draw(); });
 
-    const guest = () => Crystal.services?.rooms?.guest();
+    const guest = () => Crystal.services?.rooms?.guest() || !!play?.t.preview;
     const keyOf = t => (t.engine && t.ref ? `${t.engine}|${t.ref}` : t.id);
     const newest = box => Object.fromEntries(Object.entries(box).sort((a, b) => b[1].at - a[1].at).slice(0, KEPT));
     const edgeOf = t => (t && edges[keyOf(t)]) || null;
@@ -155,6 +155,7 @@ Crystal.plugin({
 
     Crystal.services = Crystal.services || {};
     Crystal.services.edges = {
+      end: t => edgeOf(t)?.end || 0,
       length: t => { const edge = edgeOf(t); return edge ? (edge.end || t.duration || 0) - (edge.start || 0) : t.duration || 0; }
     };
     api.onDispose(() => { delete Crystal.services.edges; });

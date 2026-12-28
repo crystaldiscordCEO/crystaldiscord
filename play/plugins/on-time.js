@@ -28,6 +28,8 @@ Crystal.plugin({
     let timer = 0;
 
     const lengthOf = t => (Crystal.services?.edges?.length(t) || t.duration) + GAP;
+    const speed = () => api.audio.playbackRate || 1;
+    const endOf = t => Crystal.services?.edges?.end(t) || api.audio.duration || t.duration;
     const whoOf = t => norm(lead(t.artist));
     const total = list => list.reduce((sum, t) => sum + lengthOf(t), 0);
     const fits = t => t && !t.preview && !t.needsMatch && t.duration >= SHORT && t.duration <= LONG && !Crystal.picks.banned(t);
@@ -103,15 +105,15 @@ Crystal.plugin({
       try {
         const at = Date.now() + seconds * 1000;
         let pool = own();
-        if (pool.length < ENOUGH || total(pool) < seconds * 1.5) pool = once([...pool, ...await wider()]);
-        const left = (at - Date.now()) / 1000;
+        if (pool.length < ENOUGH || total(pool) < seconds * speed() * 1.5) pool = once([...pool, ...await wider()]);
+        const left = (at - Date.now()) / 1000 * speed();
         const { list } = fit(pool, left);
         if (!list.length || total(list) < left - TAIL) {
           api.ui.toast("Не хватает песен на это время. Лайкни побольше и попробуй еще раз");
           return;
         }
         plan = { at, pool, used: new Set() };
-        await api.player.playList(list, 0, { source: SOURCE, mix: "off" });
+        await api.player.playList(list, 0, { source: SOURCE, mix: "off", once: true });
         api.ui.toast(`Музыка закончится в ${clock(at)}`);
       } finally {
         busy = false;
@@ -127,7 +129,7 @@ Crystal.plugin({
       const ahead = ids.slice(index + 1).map(id => api.lib.byId(id)).filter(Boolean);
       const passed = new Set(ids.slice(0, index + 1));
       passed.forEach(id => plan.used.add(id));
-      const left = (plan.at - Date.now()) / 1000 - Math.max(0, lengthOf({ ...now, duration: api.audio.duration || now.duration }) - api.audio.currentTime);
+      const left = (plan.at - Date.now()) / 1000 * speed() - Math.max(0, endOf(now) + GAP - api.audio.currentTime);
       if (Math.abs(total(ahead) - left) <= DRIFT) return;
       if (left < LAST) { if (ahead.length) api.player.arrange([]); return; }
       const kept = [];

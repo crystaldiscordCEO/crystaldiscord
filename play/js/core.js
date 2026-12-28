@@ -462,14 +462,14 @@ function extendQueue() {
   }).catch(e => playbackDiagnostic("more", id, e)));
 }
 
-async function playList(list, i = 0, { source = null, mix = "in", playlist = null } = {}) {
+async function playList(list, i = 0, { source = null, mix = "in", playlist = null, once = false } = {}) {
   if (!list.length) return;
   if (registry.search.get(source)?.pure) {
     const first = list[i];
     list = list.filter(t => t === first || !t.preview && !t.needsMatch);
     i = list.indexOf(first);
   }
-  origin = { source, mix, playlist };
+  origin = { source, mix, playlist, once };
   extending = null;
   straight = null;
   state.queue = admit(list);
@@ -994,7 +994,7 @@ function next(auto) {
   if (auto && state.repeat === 2) { media.currentTime = 0; play(); return; }
   if (state.index < state.queue.length - 1) state.index++;
   else if (state.repeat !== 1 && extendQueue()) { awaitMore(auto); return; }
-  else if (state.repeat === 1 || !auto) state.index = 0;
+  else if (state.repeat === 1 && !origin.once || !auto) state.index = 0;
   else { media.pause(); return; }
   load(true);
 }
@@ -2453,7 +2453,7 @@ function bindCore() {
 
   document.addEventListener("keydown", e => {
     if (e.defaultPrevented) return;
-    const typing = (e.target.tagName === "INPUT" && e.target.type !== "range" && e.target.type !== "checkbox") || e.target.tagName === "TEXTAREA";
+    const typing = (e.target.tagName === "INPUT" && e.target.type !== "range" && e.target.type !== "checkbox") || ["TEXTAREA", "SELECT"].includes(e.target.tagName);
     if (typing) { if (e.code === "Escape") e.target.blur(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === "Space") { e.preventDefault(); toggle(); }
@@ -2499,7 +2499,7 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.9.1",
+  version: "1.9.2",
   lang, state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {

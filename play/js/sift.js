@@ -6,6 +6,7 @@ Crystal.sift = (() => {
   const ENOUGH = 10;
   const PAUSE = 120;
   const LAST = 1e9;
+  const NEAR = 25;
   const ORDERS = {
     own: "По порядку",
     fresh: "Сначала новые",
@@ -33,7 +34,8 @@ Crystal.sift = (() => {
       const key = keyOf(t);
       if (key) met.set(key, [...(met.get(key) || []), t]);
     });
-    return [...met.values()].filter(same => same.length > 1).flat();
+    const near = (a, b) => !long(a) || !long(b) || Math.abs(long(a) - long(b)) <= NEAR;
+    return [...met.values()].flatMap(same => same.filter(t => same.some(x => x !== t && near(x, t))));
   };
 
   const byText = pick => {
@@ -66,9 +68,12 @@ Crystal.sift = (() => {
   };
 
   let whole = [];
+  let typing = null;
   let table = null;
 
   const block = (list, draw) => {
+    const field = document.activeElement;
+    typing = field?.id === "siftWords" ? { at: place(), from: field.selectionStart, to: field.selectionEnd } : null;
     whole = list;
     table = draw;
     if (list.length < ENOUGH) return { shown: list, html: draw(list) };
@@ -120,7 +125,15 @@ Crystal.sift = (() => {
     document.querySelector("#siftOrder").disabled = twins;
     redraw();
   });
-  events.on("render", view => { if (view === "home") chosen.clear(); });
+  events.on("render", view => {
+    if (view === "home") chosen.clear();
+    const field = typing?.at === place() && document.querySelector("#siftWords");
+    if (field && field !== document.activeElement) {
+      field.focus({ preventScroll: true });
+      field.setSelectionRange(typing.from, typing.to);
+    }
+    typing = null;
+  });
 
   return { block, pick, twinsOf };
 })();
