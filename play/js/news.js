@@ -5,6 +5,12 @@ Crystal.news = (() => {
   const { esc } = ui;
   const MOST = 6;
   const NEWS = {
+    "1.9.4": [
+      ["home", "Crystalfy советует не одну песню", "На главной теперь подборка от нас. Нажми на любую песню, дальше они играют подряд"]
+    ],
+    "1.9.3": [
+      ["plugins:island", "Островок поверх окон", "Маленький плеер, который висит над другими программами: обложка, название, кнопки и строчки песни в такт. Включается кнопкой рядом с громкостью, выключается крестиком, три размера на выбор"]
+    ],
     "1.9.2": [
       ["home", "Починили ночные новинки", "«Музыка на время» заканчивается вовремя даже с повтором очереди и на другой скорости, а «Повторы» не путают разные песни с одним названием"]
     ],
@@ -162,7 +168,7 @@ Crystal.news = (() => {
     .slice(0, MOST);
 
   const show = (version, before) => {
-    const homes = { page: registry.pages, panel: registry.tabs };
+    const homes = { page: registry.pages, panel: registry.tabs, plugins: new Set(window.__TAURI__?.event ? ["island"] : []) };
     const deaf = !window.__TAURI__ || Crystal.phone?.platform === "ios";
     const here = ([to]) => { const [place, name] = to.split(":"); return !(deaf && to === "panel:eq") && (homes[place]?.has(name) ?? true); };
     const list = since(before, version).filter(here);

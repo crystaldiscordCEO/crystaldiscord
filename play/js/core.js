@@ -340,6 +340,7 @@ async function addFiles(files) {
     current().lyrics = parseLrc([...lrcs.values()][0]);
     current().lyricsPlain = false;
     state.lyricIndex = -1;
+    events.emit("words", current());
     renderPanel();
     renderFsLyrics();
     toast("Текст песни подключен");
@@ -1340,6 +1341,7 @@ function shiftLyrics(delta) {
   const b = $("#lyrOffset");
   if (b) b.textContent = offsetLabel(t);
   syncLyrics(true);
+  events.emit("words", t);
 }
 
 const offsetLabel = t => (t.lyricsOffset ? (t.lyricsOffset > 0 ? "+" : "") + t.lyricsOffset.toFixed(1) + "с" : "0.0с");
@@ -2499,7 +2501,7 @@ function coreCommands() {
 }
 
 window.Crystal = {
-  version: "1.9.2",
+  version: "1.9.4",
   lang, state, audio: media, audioElement: audio, graph, events, registry, store,
   engines: {
     register(name, engine) {
@@ -2518,7 +2520,7 @@ window.Crystal = {
   },
   player: { toggleLike, play, pause, toggle, next: () => next(false), prev, seek, louder, current, playing, outside, deaf, passTo, park, playList, enqueue, dequeue, reorder, arrange, relay, setShuffle, restore, queue: queueInfo, isLiked, load, setFeeder: fn => { feeders.unshift(fn); return () => { const at = feeders.indexOf(fn); if (at >= 0) feeders.splice(at, 1); }; }, setPauseHook: fn => { pauseHook = fn; return () => { if (pauseHook === fn) pauseHook = null; }; } },
   icons: ICONS,
-  ui: { trackTable, growRows, countSongs, setList, searchAgain, confirmInline, pasteLyrics, shiftLyrics, refreshLyrics: () => { state.lyricIndex = -1; if (state.tab === "lyrics") renderPanel(); renderFsLyrics(); syncLyrics(true); }, renderOnline, render, renderSide, navigate, toast, popover, closePopover, renderPanel, openPanel, syncLyrics, drawWave, setTheme, setSetting, openFullscreen: () => Crystal.card.open(), paintSource, sourceName, addCommand, $, $$, esc, fmt },
+  ui: { trackTable, growRows, countSongs, setList, searchAgain, confirmInline, pasteLyrics, shiftLyrics, refreshLyrics: () => { state.lyricIndex = -1; if (state.tab === "lyrics") renderPanel(); renderFsLyrics(); syncLyrics(true); events.emit("words", current()); }, renderOnline, render, renderSide, navigate, toast, popover, closePopover, renderPanel, openPanel, syncLyrics, drawWave, setTheme, setSetting, openFullscreen: () => Crystal.card.open(), paintSource, sourceName, addCommand, $, $$, esc, fmt },
   lib: { netFetch, searchIn, aliasOf, makeTrack, reuse, parseLrc, byId, saveRemoteLibrary, isMono, isThemed, tracksFor, playlists, trackKey, sameTrack, packTrack, songOf, songNames, sameTake, untwin, matchTrack, findVersions, aliases: ALIASES, coverFor, artCss, collage, addFiles, accentFor },
   THEMES,
   _boot() {

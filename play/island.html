@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title translate="no">Crystalfy</title>
+<link rel="stylesheet" href="css/island.css">
+</head>
+<body>
+<script src="js/lang.js"></script>
+<main class="island" id="island" data-shape="small">
+  <div class="glow" id="glow"></div>
+  <button class="cover" id="cover" data-do="player" title="Открыть Crystalfy"></button>
+  <div class="names">
+    <b id="title" translate="no"></b>
+    <span id="artist" translate="no"></span>
+  </div>
+  <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="keys">
+    <button data-do="prev" title="Назад"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zm3.5 7L19 5v14z"/></svg></button>
+    <button data-do="toggle" id="toggle" title="Играть или пауза"><svg viewBox="0 0 24 24"><path class="go" d="M7 4.5v15l13-7.5z"/><path class="rest" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+    <button data-do="next" title="Вперед"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l9.5 7L5 19z"/></svg></button>
+    <button data-do="close" class="off" title="Выключить островок"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg></button>
+  </div>
+  <div class="seek" id="seek"><div class="rail"><i id="done"></i></div><span id="now">0:00</span><span id="long">0:00</span></div>
+  <div class="words" id="words"><div class="roll" id="roll"></div></div>
+  <div class="tools">
+    <button data-do="like" id="like" title="Мне нравится"><svg viewBox="0 0 24 24"><path d="M12 20.3 4.7 13a4.8 4.8 0 0 1 6.8-6.8l.5.5.5-.5a4.8 4.8 0 0 1 6.8 6.8z"/></svg></button>
+    <button data-do="less" id="less" title="Меньше"><svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button>
+    <button data-do="more" id="more" title="Больше"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+    <button data-do="close" title="Выключить островок"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg></button>
+  </div>
+</main>
+<script src="js/island.js"></script>
+</body>
+</html>

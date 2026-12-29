@@ -1,4 +1,4 @@
-Crystal.plugin({
+if (!window.__TAURI__?.event) Crystal.plugin({
   id: "mini-player",
   name: "Мини-плеер поверх окон",
   icon: "🪟",
